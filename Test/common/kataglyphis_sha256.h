@@ -11,10 +11,8 @@
 
 namespace kataglyphis::test {
 
-// SHA-256 (FIPS 180-4) as lowercase hex: ModelANT's full-size frames compare a tensor by its digest (CON288 (e)).
-inline auto sha256_hex(std::span<const unsigned char> bytes) -> std::string
-{
-    static constexpr std::array<std::uint32_t, 64> kRound{ 0x428a2f98,
+namespace detail {
+    inline constexpr std::array<std::uint32_t, 64> kRound{ 0x428a2f98,
         0x71374491,
         0xb5c0fbcf,
         0xe9b5dba5,
@@ -78,23 +76,30 @@ inline auto sha256_hex(std::span<const unsigned char> bytes) -> std::string
         0xa4506ceb,
         0xbef9a3f7,
         0xc67178f2 };
-    std::array<std::uint32_t, 8> state{
-        0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19
-    };
-    const auto rotr = [](std::uint32_t value, int bits) -> std::uint32_t {
-        return (value >> bits) | (value << (32 - bits));
-    };
-    std::vector<unsigned char> message(bytes.begin(), bytes.end());
-    const auto length_bits = static_cast<std::uint64_t>(bytes.size()) * 8U;
-    message.push_back(0x80U);
-    while (message.size() % 64 != 56) { message.push_back(0U); }
-    for (int shift = 56; shift >= 0; shift -= 8) {
-        message.push_back(static_cast<unsigned char>(length_bits >> shift));
+
+    inline constexpr std::array<std::uint32_t, 8>
+      kInitialState{ 0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19 };
+
+    inline auto rotr(std::uint32_t value, int bits) -> std::uint32_t
+    { return (value >> bits) | (value << (32 - bits)); }
+
+    inline auto padded(std::span<const unsigned char> bytes) -> std::vector<unsigned char>
+    {
+        std::vector<unsigned char> message(bytes.begin(), bytes.end());
+        const auto length_bits = static_cast<std::uint64_t>(bytes.size()) * 8U;
+        message.push_back(0x80U);
+        while (message.size() % 64 != 56) { message.push_back(0U); }
+        for (int shift = 56; shift >= 0; shift -= 8) {
+            message.push_back(static_cast<unsigned char>(length_bits >> shift));
+        }
+        return message;
     }
-    for (std::size_t block = 0; block < message.size(); block += 64) {
+
+    inline auto message_schedule(const unsigned char *block) -> std::array<std::uint32_t, 64>
+    {
         std::array<std::uint32_t, 64> words{};
         for (std::size_t i = 0; i < 16; ++i) {
-            const auto *at = &message[block + (4 * i)];
+            const auto *at = &block[4 * i];
             words[i] = (std::uint32_t{ at[0] } << 24U) | (std::uint32_t{ at[1] } << 16U)
                        | (std::uint32_t{ at[2] } << 8U) | std::uint32_t{ at[3] };
         }
@@ -103,6 +108,11 @@ inline auto sha256_hex(std::span<const unsigned char> bytes) -> std::string
             const auto high = rotr(words[i - 2], 17) ^ rotr(words[i - 2], 19) ^ (words[i - 2] >> 10U);
             words[i] = words[i - 16] + low + words[i - 7] + high;
         }
+        return words;
+    }
+
+    inline void compress(std::array<std::uint32_t, 8> &state, const std::array<std::uint32_t, 64> &words)
+    {
         auto work = state;
         for (std::size_t i = 0; i < 64; ++i) {
             const auto [a, b, c, d, e, f, g, h] = work;
@@ -112,6 +122,16 @@ inline auto sha256_hex(std::span<const unsigned char> bytes) -> std::string
             work = { first + second, a, b, c, d + first, e, f, g };
         }
         for (std::size_t i = 0; i < state.size(); ++i) { state[i] += work[i]; }
+    }
+}// namespace detail
+
+// SHA-256 (FIPS 180-4) as lowercase hex: ModelANT's full-size frames compare a tensor by its digest (CON288 (e)).
+inline auto sha256_hex(std::span<const unsigned char> bytes) -> std::string
+{
+    const auto message = detail::padded(bytes);
+    auto state = detail::kInitialState;
+    for (std::size_t block = 0; block < message.size(); block += 64) {
+        detail::compress(state, detail::message_schedule(&message[block]));
     }
     static constexpr std::string_view kHex = "0123456789abcdef";
     std::string hex;
