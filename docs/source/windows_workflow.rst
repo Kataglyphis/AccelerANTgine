@@ -160,4 +160,4 @@ callers request direct submodules; the build needs no nested documentation tree,
 checkout can cycle through ANTfrastructure and DocumANTation. The
 x64 lane then runs ``Start-Windows.ps1 -Config Debug|Profile|Release`` on the runner host, which
 has the desktop the container lacks; the arm64 cross build runs on GitHub's ``windows-11-arm``
-runner. Both lanes, their targets, artifacts and side jobs: ``AGENTS.md`` § 5.
+runner. Both lanes, their targets, artifacts and side jobs: :doc:`ci`.

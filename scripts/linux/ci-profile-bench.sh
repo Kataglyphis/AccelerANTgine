@@ -63,7 +63,7 @@ if [[ -z "${STACK_WALKER}" && "$(uname -m)" == "aarch64" ]]; then
   STACK_WALKER="generic_fp"
 fi
 
-# Sets PERF_SKIP_REASON when this host cannot run perf, as on a CI runner (AGENTS.md section 4).
+# Sets PERF_SKIP_REASON when this host cannot run perf, as on a CI runner (docs/source/engineering_notes.md, Profiling).
 perf_probe() {
   PERF_SKIP_REASON=""
   if ! command -v perf >/dev/null 2>&1; then
@@ -80,7 +80,7 @@ perf_probe() {
   fi
 }
 
-# With no signalling server the CLI fails about 200 ms in; not 8443, a dev box's own port (AGENTS.md section 4).
+# With no signalling server the CLI fails about 200 ms in; not 8443, a dev box's own port (docs/source/engineering_notes.md, Profiling).
 SIGNALLING_PID=""
 WORKLOAD_ARGS=("${PROFILE_ARGS_ARR[@]}")
 

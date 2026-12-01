@@ -297,8 +297,8 @@ runs:
   window without a recorder, then runs the benchmarks. The profiled workload, the CLI's WebRTC
   producer, streams only while a signalling server answers, so the script starts one on
   ``127.0.0.1:18443`` for the window (``--signalling-port`` moves it) unless
-  ``--profile-args`` names a ``--server`` of its own. Why, with the measurements:
-  ``AGENTS.md`` § 4.
+  ``--profile-args`` names a ``--server`` of its own. Why:
+  :doc:`engineering_notes`.
 
 Installing the tools is not this project's subject; the upstream install instructions for
 `gperftools <https://github.com/gperftools/gperftools>`__,

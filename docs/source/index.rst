@@ -55,6 +55,8 @@ tested on Linux x64, arm64 and riscv64 and on Windows x64 and arm64.
    text_generation
    development_workflow
    windows_workflow
+   ci
+   engineering_notes
    third_party_licenses
    api_reference
    graphviz_files
