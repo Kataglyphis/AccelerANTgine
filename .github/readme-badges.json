@@ -1,0 +1,19 @@
+{
+ "workflows": {
+  "code-quality-report.yml": {"label": "Code quality"},
+  "cxx-mutations.yml": {"label": "C++ mutations"},
+  "docs-linkcheck.yml": {"label": "Docs links"},
+  "fuzz.yml": {"label": "Fuzzing", "group": "Quality"},
+  "linux-gpu-candidate.yml": {"label": "Linux GPU"},
+  "powershell-quality.yml": {"label": "PowerShell"},
+  "python-refactor.yml": {"label": "Refactor preview"},
+  "python-static.yml": {"label": "Python static"},
+  "renovate-entrypoint.yml": {"label": "Renovate"},
+  "retry-disk-refusal.yml": {"label": "Disk retry"},
+  "windows-gpu-candidates.yml": {"label": "Windows GPU"}
+ },
+ "extra": [
+  {"path": "github-code-scanning/codeql", "label": "CodeQL"},
+  {"path": "dependency-graph/auto-submission", "label": "Dependency graph"}
+ ]
+}
