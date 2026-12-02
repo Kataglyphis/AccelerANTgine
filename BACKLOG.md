@@ -6,13 +6,6 @@ says what each means). Effort S/M/L, impact ★ … ★★★.
 
 ## Open
 
-- [b] **A C++ mutant that does not compile still counts as caught** (S, ★★; blocked on the hub pin). For such a
-  mutant `cxx-mutation-test.sh` exits 3, but `verify_mutations.py` at the pinned hub (b224ed005) grades every non-zero
-  exit as a bite, so `cxx-mutations.yml` would pass a recipe whose edit only broke the build. Hub b1ccc563b fails it
-  with `FAIL: <id> -- the mutant does not build (test exit 3)`, proven by its `test-mutation-parse.sh` case. Done when
-  that commit is green on hub `develop` and pinned here with `pin-antfrastructure-submodule.py`; until then, check by
-  hand that a new recipe's mutant compiles.
-
 - [ ] **LAI-A4: a GStreamer audio appsink and Whisper captions** (L, ★★). Captions as `textoverlay`
   and WebRTC data, from the hub's language-AI milestone 3 (`docs/language-ai.md`).
 
@@ -62,47 +55,33 @@ says what each means). Effort S/M/L, impact ★ … ★★★.
   `docs/gpu-artifact-receipts.md` has the commands. DirectML on an NVIDIA card is unproven too.
   The owner runs this on a machine with an NVIDIA GPU. No release until this and the Linux AMD check are done.
 
-- [ ] **AMD's plugin MIGraphX provider has not run from this library, on a card or in the rocm image** (M, ★★★; hub
-  CON231 step 2). `ExecutionProvider::MigraphX` registers `libmigraphx-ep.so` since 2026-11-12. Proven here, on arm64
-  without a card: the module search, the guard, the option set and the three error paths against the real ONNX Runtime
-  1.31.1, with a missing module, a file that is no ELF and the stand-in `Test/common/plugin_ep_stub.cpp`, also from
-  eight threads at once and after another library registered the name; the script suites with fixtures in the new
-  layout. Not proven: every line that needs AMD's module. The 2026-11-07 parity pass was the in-tree provider's.
-  Under WSL on the RX 9070 XT even a plain HIP copy does not return (hub CON202), so the card run takes native
-  Linux: the owner runs it under Ubuntu on that machine.
+- [ ] **AMD's plugin MIGraphX provider has not run from a package on a card** (M, ★★★; hub CON231 step 2).
+  `ExecutionProvider::MigraphX` registers `libmigraphx-ep.so` through the hub's `Src/ort_plugin_eps.hpp`; with that
+  change (783eff5) the demo detector passed detector parity against the CPU on the RX 9070 XT. Since b133250 (hub
+  2106f44c compares the AMD AppImage's ORT core after the image's strip) and e6cf3bd, `[ci gpu-lin]` builds the
+  amd-x64 packages in `:latest-rocm` and their clean-host job passes (run 45987755762). Under WSL on the RX 9070 XT
+  even a plain HIP copy does not return (hub CON202), so the card run takes native Linux: the owner runs it under
+  Ubuntu on that machine.
 
-  Done when `linux-gpu-candidate.yml` builds the amd-x64 packages in `:latest-rocm`, their clean-host job passes
-  (`--device migraphx` must fail there on the packaged module), and on the card `profile-gpu-candidate.sh <dir>
-  models/deim_dfine_n_coco.onnx migraphx` passes: `compare_detector_parity.py` against the CPU, and the plugin's
-  operators in the profile under the provider name `MIGraphX`. Then run the commit suite once with
+  Done when on the card `profile-gpu-candidate.sh <dir> models/deim_dfine_n_coco.onnx migraphx` passes on those
+  packages: `compare_detector_parity.py` against the CPU, and the plugin's operators in the profile under the provider
+  name `MIGraphX` (the hub's `verify_ort_profile.py` expects that name, and `test-diagnose-migraphx-detector.sh` reads
+  it from the pinned hub's table, so only a card shows a mismatch). Then run the commit suite once with
   `-DKATAGLYPHIS_TEST_MIGRAPHX=ON`.
 
-  The first run (43409259960, a2345f4, hub pin ed3d170) built the amd-x64 tarball and DEB in `:latest-rocm` with
-  their licence proofs, and stopped where item 1 expected. What stops it, in order:
-  1. Seen: `verify-ort-appimage-payload.sh … amd` in CPack's AppImage check fails with `expected one wheel matching
-     every native library; found 0`. It asks for the wheel's exact bytes where the image strips the CPU core: hub
-     BACKLOG CON256 (i), whose fix needs an x86-64 host. Until then the amd leg is red on every `[ci gpu-lin]` and
-     `[ci all]` run, and its clean-host job with it. This repo calls no census on its Linux packages; if it adds
-     one, the hub's `--library-path` (pin ed3d170 holds it) names the launcher's directory.
-  2. The profile's provider name: the hub's `verify_ort_profile.py` expects `MIGraphX`, and
-     `test-diagnose-migraphx-detector.sh` reads the name from the pinned hub's table, so only a card shows a mismatch.
-  3. Never run anywhere: the hub's `stage_ort_runtime … amd` in `CPackOptions.cmake`, the ELF closure with the module
-     protected, the install-time proof against the image's module, and the plugin's licence tree, which nobody here
-     has seen (the inventory takes whatever `licenses/` holds).
-  4. Read, not run: AMD's module takes the registration name as its provider name, takes the card from `device_id`,
-     refuses a second device and any option it does not list, and its registration calls HIP.
-
-  Remove with the hub's fix: `accelerantgine_keep_module_in_appimage` (`cmake/OrtPackageVariant.cmake`) keeps CPack's
-  AppImage step from patching the module, because the hub's `patchelf-keep-glibc.sh --keep-ort` keeps
-  `libonnxruntime*` only; `verify_plugin_texts` (`verify-gpu-packages.sh`) and the inventory's `tree` text stand in
-  for a hub helper that stages the plugin's `licenses/` and `provenance.txt`.
+  Stand-ins the pinned hub may now replace: `accelerantgine_keep_module_in_appimage` (`cmake/OrtPackageVariant.cmake`),
+  as the hub's `patchelf-keep-glibc.sh --keep-ort` keeps `libmigraphx-ep.so` too; `verify_plugin_texts`
+  (`verify-gpu-packages.sh`) and the inventory's `tree` text, as the hub has `stage_plugin_ep_notices`
+  (`ort-runtime-bundle.sh`) and `ort_package_verify_amdgpu` (`ort-package-proof.sh`) for the plugin's `licenses/` and
+  `provenance.txt`.
 
 - [b] **CUDA still loads through the in-tree provider** (M, ★★; blocked on the hub's new NVIDIA image, CON233). Owner
   decision 2026-11-12: only AMD moves now. The hub's contract (`docs/consumer-image-contract.md` § *The CUDA plugin
   EP*) says the new `:latest-nvidia` builds `libonnxruntime_providers_cuda.so` as a plugin without `GetProvider`, so
   `SessionOptionsAppendExecutionProvider_CUDA` stops working there: a C++ consumer registers that file once per
-  process as `CUDAExecutionProvider`. Here that is one more row in `Src/ort_plugin.hpp` (the name, a root variable,
-  the module file; the module already sits beside `libonnxruntime.so.1` in the GPU prefix and in a package), and the
+  process as `CUDAExecutionProvider`. Here that is one more row in `Src/ort_plugin.hpp`, naming a CUDA
+  `PluginLibrary` that the hub's `ort_plugin_eps.hpp` would have to add beside `migraphx` (the module already sits
+  beside `libonnxruntime.so.1` in the GPU prefix and in a package), and the
   CUDA branch and `run_one_cuda_kernel` in `Src/onnx_inference_engine.cpp` then go through `append_plugin`.
   `CPackOptions.cmake` and `verify-gpu-packages.sh` keep the wheel proof, since that module is the GPU wheel's.
   Done when the NVIDIA packages' card run (two entries up) passes on that image. Until it is published, a build may
@@ -123,66 +102,36 @@ says what each means). Effort S/M/L, impact ★ … ★★★.
   unread fields (`class_confidences`, `output_path`, `PipelineConfig::timeout_ms`) are deleted.
 
 - [ ] **C++ gates from the BeschleunigerBallett comparison** (M in all, ★★★; owner D1 to D12, 2026-11-21, as
-  recommended). Each step is one commit, cheapest first; the shared pieces are hub CON290 to CON296. (1) **Fuzzing on
-  a schedule before 2026-11-24** (D1): twice a week at 5 min per target (dispatches and the release keep 3), a
-  concurrency group per caller, `ACCELERANTGINE_LOG_LEVEL=off`, reproducers from `FUZZTEST_REPRODUCERS_OUT_DIR`
-  uploaded. **Done 2026-11-21** (64a7638): its first 5-minute run refreshed the corpus cache and found TOML nested
-  past the stack limit (fixed in 9df9c9b). (2) **Done** (b318e76): a lone element gets a pipeline, and run 44910072889
-  logged 0 GStreamer-CRITICAL lines where 444 a ctest pass were. (3) **Done** (457b753): the error_code overloads at
-  the three throwing `std::filesystem` sites (FileNotFound kept, the message logged), a 300-byte path test in both
-  config suites, and a `throwing_filesystem_calls` pattern row with max = 0. (4) **Done** (66c7247): the perf suite
-  counts every failure `SkipWithError` (ten paths, which exited 0) and returns 1 above zero; a missing model still
-  skips unless `KATAGLYPHIS_REQUIRE_MODEL=1`. No lane fails today: the last runs of every lane logged only those model
-  skips (Windows x64 three a run, which the Windows round (11) takes up). (5) **Done** (6f8e70a3, lint gates and the
-  wheel green): the wheel reads `CMakeLists.txt`'s through the hub's project() pattern (scikit-build-core's regex
-  provider), uv.lock relocked, `test-version-single-source.sh` against `version_util.sh` in the lint gates with two
-  lane recipes, the MSIX with `-Required`. (6) **In source:** an upload runs after a failed build when its files exist
-  (`failure() && hashFiles(...)`; on success an empty one still fails), the docs after the release, HTML only on
-  pushes and the external link check weekly in `docs-linkcheck.yml` (D6), the wheel step named without a Python
-  version. Left: a red run that still uploads its packages. (7) **Done** (1e63d51 and the next commit): LOCKED on
-  `corrosion_import_crate`, and `build.rs` with its duplicate `cxx_build` is gone, as Corrosion hands `rusty_bridge`
-  to every consumer of `rusty_code`. (8) **Done** (a683832): permissions per job in the three Linux lanes (read only
-  by default, reusable-linux.yml too), no `--privileged` in fuzz.yml and cxx-mutations.yml (runs 44926735719 and
-  44926738386 green without it), `second_deadlock_stack=1`. (9) **Done** (2a2a8a7, 15920f36): riscv64 run 44930240626
-  is green with 0 skips and 0 criticals after the scanner death test's fix for the lane's `GST_REGISTRY_FORK=no`; the
-  hub pin moved to d3661575 (CON290, CON291); `--fail-on-log-pattern '[A-Za-z0-9-]+-CRITICAL \*\*'` on every Linux
-  ctest run (Debug, second, TSan, riscv64) and `--fail-on-skipped .` on riscv64. (10) **Done** (63d6c58; run
-  45130047779 green on both x64 legs, every part its own step): the lane split, one step per part (CON293),
-  `ci-run-all.sh --part` through `run_gate`, later parts under `!cancelled()` and the build's outcome, the Cargo home
-  in `.cache/cargo`, `perfTestSuite` inside `capture_crash`. (11) **Done** (0fbfbc2, 1040b94, ae2c92b, 4ca414e,
-  3a16c0b; run 45130048154): the Windows round (CON290, CON292, CON294), with hardening in the clang-cl presets and
-  the PE gate over the engine's three binaries, gstplayback and gstwebrtc staged with the exact seven-test skip list
-  (none in the compile and fuzz suites), no perf run in the container and `KATAGLYPHIS_REQUIRE_MODEL=1` around the
-  host and staged ones, and the clang-cl fuzz harness without ASan, trapping on undefined behaviour. x64: 228 staged
-  tests passed with exactly the seven listed skips; windows-11-arm: 434 passed, the seven skips in each commit suite,
-  the fuzz suite 11 of 11. (12) The GPU candidate lanes once after 11 (owner hardware). (13) With the first real
-  bridge: an unwinding `[profile.bridge]` with a configure-time check (D4), scoped cargo gates, the crate budget and
-  forbid list, a parity suite as the deletion gate. (14) After CON145: no configure-time `cargo install
-  cxxbridge-cmd`. Beyond the detector-math target the owner placed after the add demo (below), no new C++ fuzz targets
-  or mutation recipes for `yolo_math.cpp`, which moves to OxidANT later. **In source since 2026-11-21, beside the
-  steps:** the hub pin at 8912128d, whose `Hardening.cmake` and `verify-elf-hardening.sh` (CON294) replace this repo's
-  own PIE, BIND_NOW and ELF checks.
+  recommended). Each step is one commit, cheapest first; the shared pieces are hub CON290 to CON296. Steps 1 to 5 and
+  7 to 11 are done (64a7638 to 3a16c0b, 2026-11-21 to 11-23). (6) **In source:** an upload runs after a failed build
+  when its files exist (`failure() && hashFiles(...)`; on success an empty one still fails), the docs after the
+  release, HTML only on pushes and the external link check weekly in `docs-linkcheck.yml` (D6), the wheel step named
+  without a Python version. Left: a red run that still uploads its packages. (12) The GPU candidate lanes once after
+  11 (owner hardware). (13) With the first real bridge: an unwinding `[profile.bridge]` with a configure-time check
+  (D4), scoped cargo gates, the crate budget and forbid list, a parity suite as the deletion gate. (14) After CON145:
+  no configure-time `cargo install cxxbridge-cmd`. Beyond the detector-math target the owner placed after the add
+  demo (below), no new C++ fuzz targets or mutation recipes for `yolo_math.cpp`, which moves to OxidANT later.
 
-- [b] **The detector's math has no target of its own** (S, ★). Since 2026-11-16 `Src/yolo_math.cpp` holds it as a unit
+- [ ] **The detector's math has no target of its own** (S, ★). Since 2026-11-16 `Src/yolo_math.cpp` holds it as a unit
   of `kataglyphis.yolo_detector`. A separate static target is wanted for coverage-guided fuzzing; its flags must match
-  on every compiler, the riscv64 cross build and the Flutter plugin. Owner 2026-11-21: after OmniAccelerANT drops this
-  submodule (its add-demo item), which takes the plugin's build out of those conditions. The detector stays in C++ for
-  months (the oxidation item below), and the fuzz target then serves as an oracle against the Rust port.
+  on every compiler and the riscv64 cross build. Unblocked: the owner placed it after OmniAccelerANT drops this
+  submodule (2026-11-21), which it did in ce9f9db91 (2026-11-23), taking the Flutter plugin's build out of those
+  conditions. The detector stays in C++ for months (the oxidation item below), and the fuzz target then serves as an
+  oracle against the Rust port.
 
 - [ ] **Oxidation: the text engine is the pilot** (L, ★★; owner D2 to D4, D6, D16, D17, 2026-11-21). The oxidation
   review found one subsystem OxidANT already does in full: `kataglyphis_text` matches `text_generation.cpp` call for
   call and checks more strictly, and no family program calls this text path. Until the pilot the C++ engine is
-  frozen: new text features go into OxidANT only. Order: (1) OmniAccelerANT drops this submodule first, or its app
-  would carry two OxidANT pins. (2) `third_party/OxidANT` and a new bridge crate in OxidANT's workspace (one area per
+  frozen: new text features go into OxidANT only. Order: (1) is done, OmniAccelerANT dropped this submodule
+  (ce9f9db91, 2026-11-23). (2) `third_party/OxidANT` and a new bridge crate in OxidANT's workspace (one area per
   file, every call one `guarded()`, errors as values, text as bytes, imported LOCKED with the bridge profile, as
   BeschleunigerBallett does) replace `Src/rusty_code` in the same commit, so libAccelerANTgine holds one Rust
   staticlib (D4); licenses come from OxidANT's policy with BB's forbid list and a package budget, the audit covers
   OxidANT's lock, and every lane runs, ASan and TSan included. (3) A pull API (`next_piece()`) with lock-step cancel
   behind a run-time switch read once from the environment, and a differential suite over `fixture.json` and
   text-generation-v1. (4) The flip on evidence, then about 735 lines of `text_generation.cpp` go; the `.ixx`, the C ABI
-  and the nanobind wheel stay as adapters. The detector's decode and preprocessing stay here until ModelANT holds the
-  raw-head cases (D6 keeps the layouts; `yolo_math.cpp:217` moves to `stable_sort`) and OxidANT has a crate without
-  ORT for them. D16: a usable CPU is the smaller of the affinity mask and the cgroup quota, in all three languages.
+  and the nanobind wheel stay as adapters. The detector's decode and preprocessing stay here until OxidANT has a crate
+  without ORT for them; ModelANT's raw-head cases replay here and NMS sorts stably (cedb886, D6).
 
 ## Recorded probes
 
