@@ -49,9 +49,8 @@ myproject_setup_options()
 myproject_global_options()
 
 option(KATAGLYPHIS_ENABLE_TIME_TRACE "Enable Clang -ftime-trace for build profiling" OFF)
-# The arm64 cross lane builds Release only, and its windows-11-arm job is the only place an arm64 test can run.
-option(KATAGLYPHIS_RELEASE_TESTS
-       "Also build the commit, compile, fuzz and perf suites in Release (the arm64 cross lane)" OFF)
+# KATAGLYPHIS_RELEASE_TESTS and KATAGLYPHIS_FUZZING_MODE; the arm64 cross lane's windows-11-arm job runs the Release suites.
+include(KataglyphisFuzzTest)
 if(KATAGLYPHIS_ENABLE_TIME_TRACE AND CMAKE_CXX_COMPILER_ID MATCHES ".*Clang")
   message(STATUS "=== ENABLING CLANG TIME TRACE PROFILING ===")
   message(STATUS "Look for .json trace files next to the compiled objects.")
@@ -132,17 +131,7 @@ if(KATAGLYPHIS_BUILD_PYTHON_BINDINGS)
   find_package(Python 3.12 REQUIRED COMPONENTS Interpreter Development.Module)
 endif()
 
-option(KATAGLYPHIS_FUZZING_MODE
-       "Coverage-guided FuzzTest: its ASan and coverage on every target, the project's sanitizers off" OFF)
-if(KATAGLYPHIS_FUZZING_MODE)
-  if(myproject_ENABLE_SANITIZER_ADDRESS OR myproject_ENABLE_SANITIZER_UNDEFINED)
-    message(FATAL_ERROR "KATAGLYPHIS_FUZZING_MODE brings FuzzTest's own ASan; turn myproject's sanitizers off")
-  endif()
-  # The macro reads FUZZTEST_FUZZING_MODE, which third_party sets only later.
-  set(FUZZTEST_FUZZING_MODE ON)
-  include(${CMAKE_CURRENT_SOURCE_DIR}/third_party/FUZZTEST/cmake/FuzzTestFlagSetup.cmake)
-  fuzztest_setup_fuzzing_flags()
-endif()
+kataglyphis_fuzztest_setup_flags("${CMAKE_CURRENT_SOURCE_DIR}/third_party/FUZZTEST")
 
 add_subdirectory(third_party)
 
@@ -165,15 +154,16 @@ if(BUILD_TESTING)
   if(CMAKE_BUILD_TYPE STREQUAL "Debug")
     add_subdirectory(Test/commit)
     add_subdirectory(Test/compile)
-    if(NOT myproject_ENABLE_SANITIZER_THREAD)
+    kataglyphis_fuzztest_enabled(_kataglyphis_fuzz)
+    if(_kataglyphis_fuzz)
       add_subdirectory(Test/fuzz)
-      message(STATUS "Building test suites: commit, compile, fuzz (Debug)")
-      # The real model runs natively on the Linux lanes, which fetch it before ctest; QEMU would take too long.
-      if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND NOT CMAKE_CROSSCOMPILING)
-        add_subdirectory(Test/golden)
-      endif()
-    else()
-      message(STATUS "Building test suites: commit, compile (Debug, skipped fuzz due to TSAN)")
+    endif()
+    message(STATUS "Building test suites: commit, compile, fuzz=${_kataglyphis_fuzz} (Debug)")
+    # The real model runs natively on the Linux lanes, which fetch it before ctest; QEMU would take too long.
+    if(NOT myproject_ENABLE_SANITIZER_THREAD
+       AND CMAKE_SYSTEM_NAME STREQUAL "Linux"
+       AND NOT CMAKE_CROSSCOMPILING)
+      add_subdirectory(Test/golden)
     endif()
   elseif(CMAKE_BUILD_TYPE STREQUAL "RelWithDebInfo")
     add_subdirectory(Test/perf)
@@ -181,7 +171,10 @@ if(BUILD_TESTING)
   elseif(CMAKE_BUILD_TYPE STREQUAL "Release" AND KATAGLYPHIS_RELEASE_TESTS)
     add_subdirectory(Test/commit)
     add_subdirectory(Test/compile)
-    add_subdirectory(Test/fuzz)
+    kataglyphis_fuzztest_enabled(_kataglyphis_fuzz)
+    if(_kataglyphis_fuzz)
+      add_subdirectory(Test/fuzz)
+    endif()
     add_subdirectory(Test/perf)
     message(STATUS "Building test suites: commit, compile, fuzz, perf (Release, KATAGLYPHIS_RELEASE_TESTS)")
   else()

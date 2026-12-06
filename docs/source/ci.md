@@ -141,7 +141,8 @@ Each runs through fixture inputs and stub tools on a hosted runner, and it build
 on dispatch it builds the clang Debug tree once. It then proves each recipe in place on an incremental
 rebuild (`scripts/linux/cxx-mutation-test.sh <ctest regex>`). On a small host run one recipe with `--only`.
 
-`fuzz.yml` fuzzes every FuzzTest target in fuzzing mode (`linux-fuzz-clang`, `scripts/linux/ci-fuzz.sh`).
+`fuzz.yml` fuzzes every FuzzTest target in fuzzing mode (`linux-fuzz-clang`, through the hub's `fuzz.yml` and
+`third_party/ANTfrastructure/linux/scripts/fuzztest-run.sh`).
 Each target keeps a corpus in the Actions cache. It runs by hand, as a job `release.yml` waits for, so a
 finding stops the release. It also runs on Tuesdays and Fridays at 5 minutes a target, which keeps the cache
 entry inside its 7 unused days. A finding's reproducers are uploaded.

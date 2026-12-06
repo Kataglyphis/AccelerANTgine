@@ -85,83 +85,9 @@ endif()
 
 add_subdirectory(GOOGLE_BENCHMARK)
 
-# Release too under KATAGLYPHIS_RELEASE_TESTS: the arm64 cross lane runs the fuzz suite in unit mode on windows-11-arm.
-if(BUILD_TESTING
-   AND (CMAKE_BUILD_TYPE STREQUAL "Debug" OR KATAGLYPHIS_RELEASE_TESTS)
-   AND CMAKE_CXX_COMPILER_ID MATCHES ".*Clang"
-   AND (CMAKE_SYSTEM_NAME STREQUAL "Linux" OR WIN32))
-  message(STATUS "Adding FuzzTest")
-
-  # Off except in the KATAGLYPHIS_FUZZING_MODE tree: beside the project's own ASan it recursed on arm64 (cab3934).
-  set(FUZZTEST_FUZZING_MODE
-      ${KATAGLYPHIS_FUZZING_MODE}
-      CACHE BOOL "" FORCE)
-  set(RE2_INSTALL
-      OFF
-      CACHE BOOL "Disable RE2 install rules for the vendored FuzzTest dependency graph" FORCE)
-  if(WIN32)
-    set(FUZZTEST_BUILD_GRAMMAR_TOOLS
-        OFF
-        CACHE BOOL "Disable optional FuzzTest grammar/codegen tools on Windows" FORCE)
-    # Newer FUZZTEST fetches the ANTLR runtime unconditionally. ANTLR's
-    # WITH_STATIC_CRT defaults ON, which flips CMAKE_MSVC_RUNTIME_LIBRARY to the
-    # static (Debug) CRT and poisons its objects vs our /MD world — keep it on
-    # the dynamic CRT and skip its own gtest-based test executable entirely.
-    set(WITH_STATIC_CRT
-        OFF
-        CACHE BOOL "Use the dynamic CRT for the vendored ANTLR runtime" FORCE)
-    set(ANTLR_BUILD_CPP_TESTS
-        OFF
-        CACHE BOOL "Skip ANTLR runtime's own tests" FORCE)
-    set(ANTLR_BUILD_SHARED
-        OFF
-        CACHE BOOL "Static-only vendored ANTLR runtime (no shared lib to build or install)" FORCE)
-  endif()
-
-  # FUZZTEST currently expects older Abseil headers/token annotations that are
-  # no longer provided by the pinned top-level Abseil snapshot. Keep the
-  # compatibility layer project-owned instead of editing the submodule.
-  set(_fuzztest_absl_compat_dir "${CMAKE_SOURCE_DIR}/cmake/fuzztest_compat")
-  get_directory_property(_saved_external_include_dirs INCLUDE_DIRECTORIES)
-  include_directories(BEFORE "${_fuzztest_absl_compat_dir}")
-  # EXCLUDE_FROM_ALL also drops its install rules (ANTLR's names a runtime nobody builds) from the packaged Release tree.
-  add_subdirectory(FUZZTEST EXCLUDE_FROM_ALL)
-  set_directory_properties(PROPERTIES INCLUDE_DIRECTORIES "${_saved_external_include_dirs}")
-
-  # Newer FUZZTEST adds its grammar-codegen tooling unconditionally (the former
-  # FUZZTEST_BUILD_GRAMMAR_TOOLS switch is gone), dragging in an ANTLR runtime
-  # that does not compile under clang-cl. Our fuzz targets do not use grammar
-  # domains, so keep those targets out of the default/install build graph.
-  # json_grammar runs the generator at build time, which a cross build cannot execute; only FuzzTest's own tests use it.
-  if(TARGET json_grammar)
-    set_target_properties(json_grammar PROPERTIES EXCLUDE_FROM_ALL TRUE)
-  endif()
-  foreach(_grammar_target antlr4_static antlr4_shared grammar_domain_code_generator)
-    if(TARGET ${_grammar_target})
-      set_target_properties(${_grammar_target} PROPERTIES EXCLUDE_FROM_ALL TRUE)
-      if(MSVC)
-        # ANTLR's ProfilingATNSimulator.cpp relies on <chrono> arriving
-        # transitively; make it explicit so clang-cl builds are deterministic.
-        target_compile_options(${_grammar_target} PRIVATE /FIchrono)
-      endif()
-    endif()
-  endforeach()
-
-  # ANTLR's install rule references LICENSE.txt two directory levels above its
-  # source (a monorepo-layout assumption) which resolves to the build root when
-  # fetched standalone — stage the file where the install script looks for it.
-  if(EXISTS "${CMAKE_BINARY_DIR}/_deps/antlr_cpp-src/LICENSE.txt" AND NOT EXISTS "${CMAKE_BINARY_DIR}/LICENSE.txt")
-    file(COPY_FILE "${CMAKE_BINARY_DIR}/_deps/antlr_cpp-src/LICENSE.txt" "${CMAKE_BINARY_DIR}/LICENSE.txt")
-  endif()
-
-  # FuzzTest public headers still rely on the compatibility overlay, so expose
-  # it to external consumers like our own first_fuzz_test target as well.
-  if(TARGET fuzztest_fuzztest)
-    target_include_directories(fuzztest_fuzztest INTERFACE "${_fuzztest_absl_compat_dir}")
-  endif()
-  if(TARGET fuzztest_fuzztest_core)
-    target_include_directories(fuzztest_fuzztest_core INTERFACE "${_fuzztest_absl_compat_dir}")
-  endif()
+kataglyphis_fuzztest_enabled(_kataglyphis_fuzz)
+if(_kataglyphis_fuzz)
+  kataglyphis_add_fuzztest("${CMAKE_CURRENT_SOURCE_DIR}/FUZZTEST")
 endif()
 
 FetchContent_Declare(

@@ -18,6 +18,18 @@ belongs in the **Changed** list below with that consequence spelled out.
 
 ## [Unreleased]
 
+### Changed (2026-12-06, FuzzTest comes from the hub)
+
+- FuzzTest, its options and the fuzz suite come from ANTfrastructure's `cmake/KataglyphisFuzzTest.cmake`,
+  which BeschleunigerBallett uses too. `cmake/fuzztest_compat/` goes: FuzzTest `704efb3` builds against
+  abseil `20260817.0` without it. `fuzz.yml` calls the hub's reusable fuzz lane, and
+  `scripts/linux/ci-fuzz.sh` gives way to the hub's `linux/scripts/fuzztest-run.sh`; the kept corpus, its
+  cache key, the schedule and the release gate stay.
+- Under clang-cl ASan, abseil and FuzzTest now build with the tree's ASan, like the fuzz suite, instead of
+  the suite dropping ASan to match them. The same 11 fuzz tests run.
+- The clang-cl fallback test registration put only the first `PATH` entry in front of a test; the hub's
+  `GTestDiscovery.cmake` now prepends every one, so this repository's own override goes.
+
 ### Changed (2026-12-05, the README keeps to the family's README rule)
 
 - The README is one paragraph, six highlights, quick start and the documentation table again. Its

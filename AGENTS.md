@@ -64,7 +64,7 @@ Each wrapper's driver: [`ci.md` § The wrappers](docs/source/ci.md#the-wrappers)
   source-structure tests use the hub's `Get-TestScriptAst` and share `BuildAstFixture.psm1`.
 - CMake modules: this repo's `cmake/` first, then the hub's, so a local module of the same name
   wins. Local `cmake/` holds only this project's policy (`ProjectOptions.cmake`, `CPackOptions.cmake`,
-  `SystemLibDependencies.cmake`, `OrtPackageVariant.cmake`, `MsvcRuntime.cmake`, `fuzztest_compat/`);
+  `SystemLibDependencies.cmake`, `OrtPackageVariant.cmake`, `MsvcRuntime.cmake`);
   everything else resolves from [`third_party/ANTfrastructure/cmake`](third_party/ANTfrastructure/cmake/README.md).
 - Every hub PowerShell module declares `#requires -Version 7.0`, so the Windows entry scripts do too:
   launch with `pwsh`, never `powershell`.
@@ -84,8 +84,8 @@ is what you want, update the gitlink and fix the fallout in the same change.
 
 - The abseil `FetchContent` pin in `third_party/CMakeLists.txt` must stay at or above the `absl_TAG`
   that `third_party/FUZZTEST/cmake/BuildDependencies.cmake` pins: this declaration wins, and an older
-  Abseil lacks targets FuzzTest links (`absl::random_mocking_access`). Re-check `cmake/fuzztest_compat/`
-  on every move of either.
+  Abseil lacks targets FuzzTest links (`absl::random_mocking_access`). FuzzTest itself comes from the
+  hub's `KataglyphisFuzzTest.cmake`.
 - A FetchContent archive carries `URL_HASH SHA256=` of the exact URL it names. Renovate refuses to
   move a hashed archive, so move the URL and its hash together by hand; a stale hash fails configure
   with `does not match expected value`.
