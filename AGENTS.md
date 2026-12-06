@@ -203,6 +203,8 @@ The why and the detail behind each rule: [`docs/source/engineering_notes.md`](do
 
 ## 5. Build, run, test
 
+Prefer local runs: [how](https://github.com/Kataglyphis/ANTfrastructure/blob/develop/docs/consumer-image-contract.md#run-it-locally-first).
+
 Programs: the CLI `AccelerANTgine_cli` (`cli_main.cpp`) and the demo `AccelerANTgine_demo`
 (`inference_demo.cpp`), installed when this is the top-level project. The CLI's `--webrtc` exits 1 when the stream
 fails and 0 on a stop signal or a finite source's end.
