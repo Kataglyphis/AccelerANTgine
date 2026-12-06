@@ -18,6 +18,17 @@ belongs in the **Changed** list below with that consequence spelled out.
 
 ## [Unreleased]
 
+### Changed (2026-12-17, FuzzTest comes from the hub)
+
+- FuzzTest, its options and the fuzz suite come from ANTfrastructure's `cmake/KataglyphisFuzzTest.cmake`,
+  which BeschleunigerBallett uses too. It fails the configure when the abseil pin is below FuzzTest's
+  `absl_TAG`. `cmake/fuzztest_compat/` goes: FuzzTest builds against abseil `20260817.0` without it. The
+  fuzzing tree's `-O1` comes from the hub, so `cmake/ProjectOptions.cmake` keeps `-O0` alone.
+- `fuzz.yml` calls the hub's reusable fuzz lane, and `scripts/linux/ci-fuzz.sh` gives way to the hub's
+  `linux/scripts/fuzztest-run.sh`; the kept corpus, its cache key, the schedule and the release gate stay.
+- Under clang-cl ASan, abseil and FuzzTest now build with the tree's ASan, like the fuzz suite, instead of
+  the suite dropping ASan to match them.
+
 ## [0.0.5] - 2026-12-16
 
 ### Changed
