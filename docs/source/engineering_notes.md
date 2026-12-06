@@ -304,7 +304,8 @@ docutils gives its labels (lowercase, no dots).
 
 Renovate: the default run checks every direct `.gitmodules` entry against its remote default branch.
 `--apply` initializes missing direct checkouts and moves their gitlinks to those exact tips, even when
-`branch =` names another line. FUZZTEST's release branch remains for the separate branch-sync command. The
+`branch =` names another line. FUZZTEST tracks `main` too: its `release_2026-06-29` line lacks the empty
+byte-vector fix, and the Renovate App follows `branch =`. The
 wrapper initializes an absent hub submodule only for a real `--apply`; report and dry-run need it checked
 out already. The CMake pins come from the hub preset's `custom.regex` managers and are detected by the
 default run. This repo has no `.github/dependabot.yml`.
