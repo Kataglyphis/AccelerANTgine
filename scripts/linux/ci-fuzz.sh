@@ -20,8 +20,9 @@ mkdir -p logs/fuzz-reproducers
 FUZZTEST_REPRODUCERS_OUT_DIR="${FUZZTEST_REPRODUCERS_OUT_DIR:-$(pwd)/logs/fuzz-reproducers}"
 export FUZZTEST_REPRODUCERS_OUT_DIR
 cd build-fuzz
-mapfile -t targets < <(./fuzzTestSuite --list_fuzz_tests 2>/dev/null | sed -n 's/^\[\*\] Fuzz test: //p')
-[ "${#targets[@]}" -gt 0 ] || { echo "ci-fuzz.sh: the suite lists no fuzz test" >&2; exit 1; }
+listing="$(./fuzzTestSuite --list_fuzz_tests 2>&1)" || true
+mapfile -t targets < <(printf '%s\n' "${listing}" | sed -n 's/^\[\*\] Fuzz test: //p')
+[ "${#targets[@]}" -gt 0 ] || { printf '%s\n' "${listing}" | tail -n 40 >&2; echo "ci-fuzz.sh: the suite lists no fuzz test; its output is above" >&2; exit 1; }
 # The engine only appends; this keeps the inputs that add coverage (470 to 271 in 1 s on the Pi, 2026-11-18).
 minimize_corpus() {
     local target="$1" dir="$2" kept
