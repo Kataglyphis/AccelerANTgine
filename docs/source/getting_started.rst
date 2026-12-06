@@ -195,6 +195,16 @@ Packaging derives the provider's direct host dependencies from its ELF imports a
 unexpected imports or a host GPU SDK library copied into the package. Dynamically loaded
 vendor files are also the host runtime's responsibility.
 
+.. _gpu-package-candidates:
+
+GPU package candidates run on request:
+`Linux <https://github.com/Kataglyphis/AccelerANTgine/actions/workflows/linux-gpu-candidate.yml>`__
+(NVIDIA x64 and arm64, AMD x64) and
+`Windows <https://github.com/Kataglyphis/AccelerANTgine/actions/workflows/windows-gpu-candidates.yml>`__
+(NVIDIA and AMD x64). Download a successful run's artifacts after signing in. They are unverified,
+separate from releases, and need the host's GPU driver and runtime. Open blockers are in
+``BACKLOG.md``; the CPU lanes are unaffected.
+
 For a top-level Windows x64 GPU candidate, run
 ``Build-Windows.ps1 -BuildTargets clangcl-release -OrtVariant nvidia`` inside the registry's
 ``:winamd64-nvidia`` image, or use ``-OrtVariant amd`` inside ``:winamd64-rocm``. The optional

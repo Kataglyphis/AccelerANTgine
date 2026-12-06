@@ -18,6 +18,13 @@ belongs in the **Changed** list below with that consequence spelled out.
 
 ## [Unreleased]
 
+### Changed (2026-12-05, the README keeps to the family's README rule)
+
+- The README is one paragraph, six highlights, quick start and the documentation table again. Its
+  *GPU package candidates* section moves to `docs/source/getting_started.rst` (`#gpu-package-candidates`), and
+  four paragraphs (licence notices, log level, Renovate, the docs environment) leave it: each already had a
+  page, which the documentation table now links.
+
 ### Changed (2026-11-28, the Pester suites run on Linux in CI)
 
 - Linux x64's `pester-linux` job (ed6de55) passed in run 46121177411: 51 cases, 48 pass and 3 skip off Windows, so
