@@ -93,12 +93,12 @@
     {
       "name": "linux-fuzz-clang",
       "displayName": "Linux Fuzz Clang",
-      "description": "FuzzTest's coverage-guided fuzzing mode with its own ASan; the project's sanitizers and coverage off",
+      "description": "FuzzTest's coverage-guided fuzzing mode with its own ASan, optimized as FuzzTest builds it: at -O0 its trace-cmp hook recursed through an uninlined std::atomic load; the project's sanitizers and coverage off",
       "inherits": "linux-clang",
       "binaryDir": "${sourceDir}/build-fuzz/",
       "installDir": "${sourceDir}/build-fuzz/",
       "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "Debug",
+        "CMAKE_BUILD_TYPE": "RelWithDebInfo",
         "KATAGLYPHIS_FUZZING_MODE": "ON",
         "myproject_ENABLE_SANITIZER_ADDRESS": "OFF",
         "myproject_ENABLE_SANITIZER_UNDEFINED": "OFF",
