@@ -18,6 +18,14 @@ belongs in the **Changed** list below with that consequence spelled out.
 
 ## [Unreleased]
 
+### Changed (2026-12-07, the log writes through spdlog, the level policy comes from the hub)
+
+- `kataglyphis::log` takes its level names, parse, environment override and release default from the hub's
+  `shared/native/log_level.hpp` (asset `log-level-native`). Its default writer and its sink run on spdlog.
+  The line format `[accelerantgine:<level>] <text>` is unchanged: `TheDefaultWriterPrintsOneLinePerMessageInTheSameFormat` pins it.
+- The hub's levels gain `trace` below `debug`. A debug build now defaults to trace; AccelerANTgine writes no
+  trace line, so its output does not change.
+
 ### Removed (2026-12-07, EmbedTextFile.cmake is the hub's)
 
 - `cmake/EmbedTextFile.cmake` moved to the hub with `test-embed-text-file.sh` and its four `embed.*` mutations;

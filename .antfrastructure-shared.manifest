@@ -40,3 +40,4 @@ install-paths-native Src/install_paths.hpp
 utf8-path-native Src/utf8_path.hpp
 usable-cpus-native Src/usable_cpus.hpp
 file-read-native Src/file_read.hpp
+log-level-native Src/log_level.hpp

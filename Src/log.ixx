@@ -1,6 +1,7 @@
 module;
 
 #include "kataglyphis_export.h"
+#include "log_level.hpp"
 #include <cstdint>
 #include <filesystem>
 #include <format>
@@ -14,7 +15,8 @@ export module kataglyphis.log;
 
 export namespace kataglyphis::log {
 
-enum class Level : std::uint8_t { Debug = 0, Info = 1, Warning = 2, Error = 3, Off = 4 };
+/// The hub's level policy (log_level.hpp): trace, debug, info, warning, error, off.
+using Level = antfrastructure::log_level::Level;
 
 using Sink = std::function<void(Level, std::string_view)>;
 

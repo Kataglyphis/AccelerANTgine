@@ -1,18 +1,21 @@
 module;
 
-#include <algorithm>
-#include <array>
 #include <atomic>
-#include <cctype>
+#include <cstddef>
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
+#include <memory>
 #include <mutex>
 #include <optional>
 #include <string>
 #include <string_view>
 #include <utility>
 
+#include "log_level.hpp"
+#include "spdlog/logger.h"
+#include "spdlog/sinks/callback_sink.h"
+#include "spdlog/sinks/stdout_sinks.h"
 #include "utf8_path.hpp"
 
 module kataglyphis.log;
@@ -20,29 +23,13 @@ module kataglyphis.log;
 namespace kataglyphis::log {
 
 namespace {
-    constexpr int kUnresolved = -1;
     constexpr const char *kEnvironmentVariable = "ACCELERANTGINE_LOG_LEVEL";
+    constexpr const char *kLinePattern = "[accelerantgine:%l] %v";
+    constexpr int kUnresolved = -1;
 
     std::atomic<int> g_level{ kUnresolved };
     std::mutex g_sink_mutex;
     Sink g_sink;
-
-    auto level_name(Level message_level) noexcept -> std::string_view
-    {
-        switch (message_level) {
-        case Level::Debug:
-            return "debug";
-        case Level::Info:
-            return "info";
-        case Level::Warning:
-            return "warning";
-        case Level::Error:
-            return "error";
-        case Level::Off:
-            return "off";
-        }
-        return "unknown";
-    }
 
     auto environment_value() -> std::optional<std::string>
     {
@@ -59,6 +46,59 @@ namespace {
         return std::string(value);
 #endif
     }
+
+    auto to_spdlog(Level message_level) -> spdlog::level::level_enum
+    {
+        switch (message_level) {
+        case Level::Trace:
+            return spdlog::level::trace;
+        case Level::Debug:
+            return spdlog::level::debug;
+        case Level::Info:
+            return spdlog::level::info;
+        case Level::Warning:
+            return spdlog::level::warn;
+        case Level::Error:
+            return spdlog::level::err;
+        case Level::Off:
+            break;
+        }
+        return spdlog::level::off;
+    }
+
+    auto from_spdlog(spdlog::level::level_enum message_level) -> Level
+    {
+        switch (message_level) {
+        case spdlog::level::trace:
+            return Level::Trace;
+        case spdlog::level::debug:
+            return Level::Debug;
+        case spdlog::level::info:
+            return Level::Info;
+        case spdlog::level::warn:
+            return Level::Warning;
+        case spdlog::level::err:
+        case spdlog::level::critical:
+            return Level::Error;
+        case spdlog::level::off:
+        case spdlog::level::n_levels:
+            break;
+        }
+        return Level::Off;
+    }
+
+    // The threshold lives in enabled(), so the logger passes on everything it is given.
+    auto backend() -> std::shared_ptr<spdlog::logger> &
+    {
+        static std::shared_ptr<spdlog::logger> logger = [] {
+            auto created =
+              std::make_shared<spdlog::logger>("accelerantgine", std::make_shared<spdlog::sinks::stderr_sink_mt>());
+            created->set_pattern(kLinePattern);
+            created->set_level(spdlog::level::trace);
+            return created;
+        }();
+        return logger;
+    }
 }// namespace
 
 auto release_build() noexcept -> bool
@@ -70,31 +110,13 @@ auto release_build() noexcept -> bool
 #endif
 }
 
-auto build_default_level() noexcept -> Level { return release_build() ? Level::Warning : Level::Debug; }
+auto build_default_level() noexcept -> Level { return antfrastructure::log_level::build_default(release_build()); }
 
 auto parse_level(std::string_view text) noexcept -> std::optional<Level>
-{
-    static constexpr std::array<Level, 5> kLevels{
-        Level::Debug, Level::Info, Level::Warning, Level::Error, Level::Off
-    };
-    for (const Level candidate : kLevels) {
-        const std::string_view name = level_name(candidate);
-        if (std::ranges::equal(text, name, [](char lhs, char rhs) -> bool {
-                return std::tolower(static_cast<unsigned char>(lhs)) == static_cast<unsigned char>(rhs);
-            })) {
-            return candidate;
-        }
-    }
-    return std::nullopt;
-}
+{ return antfrastructure::log_level::parse(text); }
 
 auto level_from_environment(std::optional<std::string_view> value) noexcept -> Level
-{
-    if (value) {
-        if (auto parsed = parse_level(*value)) { return *parsed; }
-    }
-    return build_default_level();
-}
+{ return antfrastructure::log_level::from_environment(value, release_build()); }
 
 auto level() noexcept -> Level
 {
@@ -117,23 +139,26 @@ void set_sink(Sink sink)
 {
     const std::scoped_lock lock(g_sink_mutex);
     g_sink = std::move(sink);
+    auto &logger = backend();
+    logger->sinks().clear();
+    if (g_sink) {
+        logger->sinks().push_back(
+          std::make_shared<spdlog::sinks::callback_sink_mt>([](const spdlog::details::log_msg &msg) {
+              if (g_sink) { g_sink(from_spdlog(msg.level), std::string_view(msg.payload.data(), msg.payload.size())); }
+          }));
+    } else {
+        logger->sinks().push_back(std::make_shared<spdlog::sinks::stderr_sink_mt>());
+    }
+    // A sink added after set_pattern has no formatter of its own, so the pattern is set again.
+    logger->set_pattern(kLinePattern);
 }
 
 void write(Level message_level, std::string_view message)
 {
     if (!enabled(message_level)) { return; }
+    // Held across the log call: the callback sink reads g_sink on this thread, and set_sink swaps both.
     const std::scoped_lock lock(g_sink_mutex);
-    if (g_sink) {
-        g_sink(message_level, message);
-        return;
-    }
-    const std::string_view name = level_name(message_level);
-    std::fprintf(stderr,
-      "[accelerantgine:%.*s] %.*s\n",
-      static_cast<int>(name.size()),
-      name.data(),
-      static_cast<int>(message.size()),
-      message.data());
+    backend()->log(to_spdlog(message_level), spdlog::string_view_t(message.data(), message.size()));
 }
 
 auto path_text(const std::filesystem::path &path) -> std::string

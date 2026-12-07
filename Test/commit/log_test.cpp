@@ -42,10 +42,11 @@ class LogLevelTest : public ::testing::Test
 
 // The staged arm64 Debug suite loads the Release library, so the library's own NDEBUG decides.
 TEST(Log, ReleaseBuildsDefaultToWarningsAndDebugBuildsToEverything)
-{ EXPECT_EQ(klog::build_default_level(), klog::release_build() ? klog::Level::Warning : klog::Level::Debug); }
+{ EXPECT_EQ(klog::build_default_level(), klog::release_build() ? klog::Level::Warning : klog::Level::Trace); }
 
 TEST(Log, ParsesEveryLevelNameCaseInsensitively)
 {
+    EXPECT_EQ(klog::parse_level("trace"), klog::Level::Trace);
     EXPECT_EQ(klog::parse_level("debug"), klog::Level::Debug);
     EXPECT_EQ(klog::parse_level("INFO"), klog::Level::Info);
     EXPECT_EQ(klog::parse_level("Warning"), klog::Level::Warning);
@@ -96,6 +97,19 @@ TEST_F(LogLevelTest, TheDebugThresholdKeepsEveryMessage)
     klog::error("d");
     EXPECT_EQ(captured_.size(), 4U);
     EXPECT_TRUE(klog::enabled(klog::Level::Debug));
+}
+
+// Scripts parse this line, so the default writer's format is the contract: one "[accelerantgine:<level>] text" line each.
+TEST_F(LogLevelTest, TheDefaultWriterPrintsOneLinePerMessageInTheSameFormat)
+{
+    klog::set_sink({});
+    klog::set_level(klog::Level::Info);
+    testing::internal::CaptureStderr();
+    klog::info("loaded {}", "model");
+    klog::warning("fallback {}", 1);
+    klog::error("failed");
+    EXPECT_EQ(testing::internal::GetCapturedStderr(),
+      "[accelerantgine:info] loaded model\n[accelerantgine:warning] fallback 1\n[accelerantgine:error] failed\n");
 }
 
 TEST_F(LogLevelTest, OffSilencesEverything)
