@@ -18,6 +18,13 @@ belongs in the **Changed** list below with that consequence spelled out.
 
 ## [Unreleased]
 
+### Fixed (2026-12-07, a config path that is a device or a folder)
+
+- `load_webrtc_config` opened whatever existed: `con` on Windows or `/dev/zero` blocked it forever, and a
+  directory read as empty text, a `ParseError`. It now reads through the hub's `shared/native/file_read.hpp`
+  (asset `file-read-native`, from BeschleunigerBallett's fuzz-found guards), so both are `FileNotFound`; the
+  GenAI `genai_config.json` reads use it too. `WebRtcConfig.ADirectoryOrADeviceIsFileNotFound` covers it.
+
 ### Removed (2026-12-07, the hub keeps a clang-cl suite's PATH)
 
 - `kataglyphis_configure_gtest_discovery` is gone: the hub's `kataglyphis_register_gtest_target` now prepends the

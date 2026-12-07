@@ -2,12 +2,12 @@ module;
 
 #include <expected>
 #include <filesystem>
-#include <fstream>
 #include <initializer_list>
 #include <limits>
-#include <sstream>
 #include <string>
 #include <system_error>
+
+#include "file_read.hpp"
 
 module kataglyphis.config_loader;
 
@@ -163,13 +163,10 @@ auto load_webrtc_config(const std::filesystem::path &config_path) -> std::expect
         return std::unexpected(ConfigError::FileNotFound);
     }
 
-    std::ifstream file(config_path);
-    if (!file.is_open()) { return std::unexpected(ConfigError::FileNotFound); }
-
-    std::stringstream buffer;
-    buffer << file.rdbuf();
-
-    return parse_webrtc_config(buffer.str());
+    // A directory or a device (con, /dev/tty) would open and then never end; the hub's reader refuses both.
+    const auto text = antfrastructure::file_read::read_text(config_path);
+    if (!text) { return std::unexpected(ConfigError::FileNotFound); }
+    return parse_webrtc_config(*text);
 }
 
 }// namespace kataglyphis::config

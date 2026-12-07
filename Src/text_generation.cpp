@@ -1,5 +1,6 @@
 module;
 
+#include "file_read.hpp"
 #include "kataglyphis_export.h"
 #include "utf8_path.hpp"
 #include <ort_genai_c.h>
@@ -14,7 +15,6 @@ module;
 #include <expected>
 #include <filesystem>
 #include <format>
-#include <fstream>
 #include <memory>
 #include <mutex>
 #include <optional>
@@ -326,8 +326,8 @@ namespace {
     // genai_config.json's model.context_length, or 0: then a greedy generator is not capped by it.
     auto context_length(const std::filesystem::path &model_dir) -> std::size_t
     {
-        std::ifstream file(model_dir / "genai_config.json");
-        const auto config = nlohmann::json::parse(file, nullptr, false);
+        const auto text = antfrastructure::file_read::read_text(model_dir / "genai_config.json");
+        const auto config = nlohmann::json::parse(text.value_or(std::string{}), nullptr, false);
         if (config.is_discarded()) { return 0; }
         const auto length = config.value(nlohmann::json::json_pointer("/model/context_length"), std::int64_t{ 0 });
         return length > 0 ? static_cast<std::size_t>(length) : 0;
@@ -594,8 +594,8 @@ auto TextGenerator::initialize(const std::filesystem::path &model_dir, Execution
 
 KATAGLYPHIS_CPP_API auto text_intra_op_threads(const std::filesystem::path &model_dir) -> std::optional<int>
 {
-    std::ifstream file(model_dir / "genai_config.json");
-    const auto config = nlohmann::json::parse(file, nullptr, false);
+    const auto text = antfrastructure::file_read::read_text(model_dir / "genai_config.json");
+    const auto config = nlohmann::json::parse(text.value_or(std::string{}), nullptr, false);
     // Decoding is memory-bound: on a Pi 5 one thread answered fastest and slowed a detector beside it least (hub CON218).
     const nlohmann::json::json_pointer set_by_model("/model/decoder/session_options/intra_op_num_threads");
     if (!config.is_discarded() && config.value(set_by_model, std::int64_t{ -1 }) >= 0) { return std::nullopt; }

@@ -212,6 +212,21 @@ TEST(WebRtcConfig, APathTheSystemRefusesIsFileNotFound)
     EXPECT_EQ(config.error(), cfg::ConfigError::FileNotFound);
 }
 
+// A directory read as empty text and a device never ended; neither is a config file.
+TEST(WebRtcConfig, ADirectoryOrADeviceIsFileNotFound)
+{
+    const auto directory = cfg::load_webrtc_config(std::filesystem::temp_directory_path());
+    ASSERT_FALSE(directory.has_value());
+    EXPECT_EQ(directory.error(), cfg::ConfigError::FileNotFound);
+#ifdef _WIN32
+    const auto device = cfg::load_webrtc_config("con");
+#else
+    const auto device = cfg::load_webrtc_config("/dev/zero");
+#endif
+    ASSERT_FALSE(device.has_value());
+    EXPECT_EQ(device.error(), cfg::ConfigError::FileNotFound);
+}
+
 TEST(WebRtcConfig, MalformedFileIsAParseError)
 {
     const TempFile file("kataglyphis-webrtc-broken", ".json", "{\"video\": ");
