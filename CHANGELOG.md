@@ -18,6 +18,14 @@ belongs in the **Changed** list below with that consequence spelled out.
 
 ## [Unreleased]
 
+### Fixed (2026-12-07, GLib gets UTF-8 paths on Windows)
+
+- The WebRTC file source and the detector demo's image handed GStreamer `path::string()`, the ANSI code page
+  on Windows, where GLib reads UTF-8: a name with characters outside that code page aborted the program,
+  since this build has no exceptions. Both take the hub's `shared/native/utf8_path.hpp` (asset
+  `utf8-path-native`), which BeschleunigerBallett shares, as do the log's `path_text`, the GenAI model folder
+  and the Windows plugin folders.
+
 ### Changed (2026-12-07, the install paths are the hub's)
 
 - The program's own folder, the demo model beside it, the Windows plugin isolation and the GStreamer

@@ -1,5 +1,7 @@
 #pragma once
 
+#include "utf8_path.hpp"
+
 #include <algorithm>
 #include <chrono>
 #include <cstddef>
@@ -41,7 +43,8 @@ static auto decode_detector_image(const std::filesystem::path &image_path) -> st
         return std::nullopt;
     }
     std::ostringstream location;
-    location << std::quoted(absolute_image.string());
+    // gst_parse reads the description as UTF-8; string() is the ANSI code page on Windows.
+    location << std::quoted(antfrastructure::utf8_paths::utf8_text(absolute_image));
     gstreamer::PipelineConfig pipeline_config;
     pipeline_config.pipeline_description =
       "filesrc location=" + location.str()

@@ -13,6 +13,8 @@ module;
 #include <string_view>
 #include <utility>
 
+#include "utf8_path.hpp"
+
 module kataglyphis.log;
 
 namespace kataglyphis::log {
@@ -135,9 +137,6 @@ void write(Level message_level, std::string_view message)
 }
 
 auto path_text(const std::filesystem::path &path) -> std::string
-{
-    const std::u8string utf8 = path.u8string();
-    return { utf8.begin(), utf8.end() };
-}
+{ return antfrastructure::utf8_paths::utf8_text(path); }
 
 }// namespace kataglyphis::log

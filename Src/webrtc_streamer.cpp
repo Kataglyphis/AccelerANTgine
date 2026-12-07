@@ -3,6 +3,7 @@ module;
 #include "kataglyphis_export.h"
 #if defined(__linux__) || defined(_WIN32)
 #include "bundled_gstreamer.hpp"
+#include "utf8_path.hpp"
 #endif
 #include <array>
 #include <atomic>
@@ -68,7 +69,8 @@ namespace {
             return {};
         }
         GError *error = nullptr;
-        gchar *uri = gst_filename_to_uri(absolute_path.string().c_str(), &error);
+        // GLib takes a UTF-8 file name on Windows too, where string() is the ANSI code page.
+        gchar *uri = gst_filename_to_uri(antfrastructure::utf8_paths::utf8_text(absolute_path).c_str(), &error);
         if (uri == nullptr) {
             if (error != nullptr) {
                 log::error("Failed to convert file path to URI: {}", error->message);

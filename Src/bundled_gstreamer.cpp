@@ -82,6 +82,7 @@ __attribute__((constructor)) void use_bundled_gstreamer()
 
 #if defined(_WIN32)
 #include "bundled_gstreamer.hpp"
+#include "utf8_path.hpp"
 #include <filesystem>
 #include <gst/gst.h>
 #include <mutex>
@@ -118,8 +119,7 @@ auto plugin_dir() -> std::string
         std::error_code error;
         const auto path = std::filesystem::canonical(candidate, error);
         if (error || !std::filesystem::is_directory(path, error) || error) { continue; }
-        const auto utf8 = path.generic_u8string();
-        return { reinterpret_cast<const char *>(utf8.data()), utf8.size() };
+        return antfrastructure::utf8_paths::generic_utf8_text(path);
     }
     return {};
 }
@@ -136,8 +136,7 @@ void configure()
         const auto scanner = module_dir() / "gst-plugin-scanner.exe";
         std::error_code error;
         if (std::filesystem::is_regular_file(scanner, error) && !error) {
-            const auto utf8 = scanner.generic_u8string();
-            const std::string path(reinterpret_cast<const char *>(utf8.data()), utf8.size());
+            const std::string path = antfrastructure::utf8_paths::generic_utf8_text(scanner);
             g_setenv("GST_PLUGIN_SCANNER_1_0", path.c_str(), FALSE);
         } else {
             g_setenv("GST_REGISTRY_FORK", "no", FALSE);
