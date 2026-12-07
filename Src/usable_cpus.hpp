@@ -43,7 +43,7 @@ inline auto usable_of(int affinity, const std::vector<std::optional<std::string>
     std::int64_t usable = affinity;
     for (const auto &text : cpu_max) {
         if (!text) { continue; }
-        if (const auto cpus = quota_cpus(*text)) { usable = std::min(usable, *cpus); }
+        if (const auto cpus = quota_cpus(*text)) { usable = (std::min)(usable, *cpus); }
     }
     return static_cast<int>(std::max<std::int64_t>(usable, 1));
 }
@@ -64,7 +64,7 @@ inline auto cgroup_cpu_max(const std::filesystem::path &root = "/sys/fs/cgroup",
     if (!path) { return {}; }
     std::vector<std::string> parts;
     for (std::size_t start = 0; start <= path->size();) {
-        const auto end = std::min(path->find('/', start), path->size());
+        const auto end = (std::min)(path->find('/', start), path->size());
         if (end > start) { parts.push_back(path->substr(start, end - start)); }
         start = end + 1;
     }
