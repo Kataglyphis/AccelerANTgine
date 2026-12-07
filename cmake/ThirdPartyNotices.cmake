@@ -1,6 +1,7 @@
 # Third-party notices for every installed tree; the inventory and its gate: docs/source/third_party_licenses.rst.
 include_guard(GLOBAL)
 include(FetchContent)
+include(CargoLicenseStager)
 
 get_filename_component(_ACCELERANTGINE_ROOT "${CMAKE_CURRENT_LIST_DIR}/.." ABSOLUTE)
 set(_ACCELERANTGINE_NOTICES_SCRIPT "${_ACCELERANTGINE_ROOT}/scripts/packaging/third_party_notices.py")
@@ -12,9 +13,10 @@ function(_accelerantgine_cargo_notice_args out_var)
   if(NOT Rust_CARGO_TARGET_CACHED OR NOT Rust_CARGO_CACHED)
     message(FATAL_ERROR "Third-party notices need Corrosion's Rust_CARGO_TARGET_CACHED and Rust_CARGO_CACHED.")
   endif()
+  kataglyphis_cargo_license_stager(_stager)
   set(${out_var}
       --cargo-stager
-      "${_ACCELERANTGINE_HUB}/linux/scripts/06-packaging/stage-cargo-licenses.py"
+      "${_stager}"
       --cargo-workspace
       "${_ACCELERANTGINE_ROOT}/Src/rusty_code"
       --cargo-root-package

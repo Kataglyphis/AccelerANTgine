@@ -18,6 +18,11 @@ belongs in the **Changed** list below with that consequence spelled out.
 
 ## [Unreleased]
 
+### Changed (2026-12-07, the Cargo notice stager's path comes from the hub's `CargoLicenseStager.cmake`)
+
+- `cmake/ThirdPartyNotices.cmake` names the hub's `stage-cargo-licenses.py` through `kataglyphis_cargo_license_stager`
+  instead of a copy of its path. The file is the same, and the notices' flags are unchanged.
+
 ### Changed (2026-12-07, the log writes through spdlog, the level policy comes from the hub)
 
 - `kataglyphis::log` takes its level names, parse, environment override and release default from the hub's
