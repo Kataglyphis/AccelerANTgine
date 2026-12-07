@@ -69,7 +69,7 @@ endif()
 kataglyphis_use_tiny_genai_model(${COMMIT_TEST_SUITE})
 kataglyphis_use_text_contract_model(${COMMIT_TEST_SUITE})
 
-kataglyphis_configure_gtest_discovery(${COMMIT_TEST_SUITE})
+kataglyphis_register_gtest_target(${COMMIT_TEST_SUITE})
 
 # The CLI's chat mode on the tiny model: the reply first, then the speed figures.
 if(TARGET ${PROJECT_NAME}_cli)

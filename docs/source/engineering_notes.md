@@ -190,11 +190,10 @@ TSan dies at start (`unable to disable ASLR`); the CI container has it.
 ## Windows test runs
 
 clang-cl registers each suite as one ctest test through the hub's `add_test` fallback
-(`GTestDiscovery.cmake`). Its `ENVIRONMENT "PATH=<exe dir>;<build>/bin;..."` is a CMake list, so ctest splits
-it at those semicolons and the test runs with `PATH=<exe dir>` alone. The suites then died with
-`0xc0000135`. `kataglyphis_configure_gtest_discovery` prepends `bin\` and appends the compiler's directory
-through `ENVIRONMENT_MODIFICATION` until the hub fixes it. `Build-Windows.ps1` runs the Profile benchmarks
-with `bin\` on `PATH` for the same reason.
+(`GTestDiscovery.cmake`). It prepends the suite's folder, `bin\`, `lib\` and the compiler's directory to `PATH`
+through `ENVIRONMENT_MODIFICATION`; a plain `ENVIRONMENT "PATH=a;b"` is a CMake list that ctest split at its
+semicolons, and the suites died with `0xc0000135`. `Build-Windows.ps1` runs the Profile benchmarks with `bin\` on
+`PATH` for the same reason.
 
 On the runner host `PATH` is not enough for ONNX Runtime. The loader looks in System32 before `PATH`, and a
 desktop Windows has Windows ML's `onnxruntime.dll` 1.17 there. Every ORT test then died with

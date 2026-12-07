@@ -23,5 +23,5 @@ if(COMMAND link_fuzztest)
   endif()
 
   link_fuzztest(${FUZZ_TEST_SUITE})
-  kataglyphis_configure_gtest_discovery(${FUZZ_TEST_SUITE})
+  kataglyphis_register_gtest_target(${FUZZ_TEST_SUITE})
 endif()

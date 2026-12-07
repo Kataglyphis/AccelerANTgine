@@ -18,6 +18,12 @@ belongs in the **Changed** list below with that consequence spelled out.
 
 ## [Unreleased]
 
+### Removed (2026-12-07, the hub keeps a clang-cl suite's PATH)
+
+- `kataglyphis_configure_gtest_discovery` is gone: the hub's `kataglyphis_register_gtest_target` now prepends the
+  suite's folder, `bin\`, `lib\` and the compiler's directory through `ENVIRONMENT_MODIFICATION` itself, so the
+  three suites call it directly.
+
 ### Changed (2026-12-07, the usable CPUs come from the hub)
 
 - `Src/usable_cpus.hpp` is now the hub's `shared/native/usable_cpus.hpp` (asset `usable-cpus-native`), an exact
