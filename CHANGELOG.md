@@ -18,6 +18,11 @@ belongs in the **Changed** list below with that consequence spelled out.
 
 ## [Unreleased]
 
+### Removed (2026-12-07, EmbedTextFile.cmake is the hub's)
+
+- `cmake/EmbedTextFile.cmake` moved to the hub with `test-embed-text-file.sh` and its four `embed.*` mutations;
+  `include(EmbedTextFile)` finds the hub's copy on `CMAKE_MODULE_PATH`.
+
 ### Fixed (2026-12-07, a config path that is a device or a folder)
 
 - `load_webrtc_config` opened whatever existed: `con` on Windows or `/dev/zero` blocked it forever, and a

@@ -133,8 +133,9 @@ alike. It also times SmolLM2-135M's first token and decode rate through the C++ 
 
 `mutations.yml` proves the gates can fail. It calls the hub's `mutation-gates.yml` over
 `scripts/linux/tests/lane-mutations.json`. The recipes cover the skip gate, the coverage floors, the
-chain-only ORT proof (`accelerantgine_assert_ort_chain_build`), the static-analysis gates, the
-embedded-text include (`test-embed-text-file.sh`) and the one version (`test-version-single-source.sh`).
+chain-only ORT proof (`accelerantgine_assert_ort_chain_build`), the static-analysis gates and
+the one version (`test-version-single-source.sh`). The embedded-text include's recipes moved to the hub with
+`EmbedTextFile.cmake`.
 Each runs through fixture inputs and stub tools on a hosted runner, and it builds no C++.
 
 `cxx-mutations.yml` holds the recipes against `Src/` (`scripts/linux/tests/cxx-mutations.json`). Weekly and
