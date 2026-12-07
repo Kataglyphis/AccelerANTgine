@@ -2,27 +2,19 @@
 
 // Standalone programs isolate packaged plugins; library embedders retain their environment.
 #if defined(_WIN32)
+#include "install_paths.hpp"
+
 #include <cstdlib>
 #include <filesystem>
-#include <string>
 #include <system_error>
-#include <vector>
-#ifndef WIN32_LEAN_AND_MEAN
-#define WIN32_LEAN_AND_MEAN
-#endif
-#ifndef NOMINMAX
-#define NOMINMAX
-#endif
-#include <windows.h>
 
 namespace kataglyphis::standalone_gstreamer {
 
 inline auto isolate_packaged_plugins() -> bool
 {
-    std::vector<wchar_t> filename(32768);
-    const DWORD length = GetModuleFileNameW(nullptr, filename.data(), static_cast<DWORD>(filename.size()));
-    if (length == 0 || length >= filename.size()) { return false; }
-    const auto bin = std::filesystem::path(std::wstring(filename.data(), length)).parent_path();
+    const auto directory = antfrastructure::install_paths::executable_directory();
+    if (!directory.has_value()) { return false; }
+    const auto &bin = *directory;
     bool packaged = false;
     for (const auto &candidate : { bin / "gstreamer-1.0", bin / "lib/gstreamer-1.0", bin / "../lib/gstreamer-1.0" }) {
         std::error_code error;

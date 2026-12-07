@@ -18,6 +18,14 @@ belongs in the **Changed** list below with that consequence spelled out.
 
 ## [Unreleased]
 
+### Changed (2026-12-07, the install paths are the hub's)
+
+- The program's own folder, the demo model beside it, the Windows plugin isolation and the GStreamer
+  registry cache come from the hub's `shared/native/install_paths.hpp` (asset `install-paths-native`), which
+  BeschleunigerBallett shares. Four own lookups are gone. A relative `XDG_CACHE_HOME` now counts as unset, as
+  the XDG spec says, so the registry goes to `~/.cache/kataglyphis-gstreamer` instead of a folder below the
+  working directory. The C ABI does not move.
+
 ### Changed (2026-12-05, the README keeps to the family's README rule)
 
 - The README is one paragraph, six highlights, quick start and the documentation table again. Its

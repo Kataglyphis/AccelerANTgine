@@ -36,3 +36,4 @@ antfrastructure-sh
 renovate-git-mode-sh
 resolve-build-module
 ort-plugin-registration-native Src/ort_plugin_eps.hpp
+install-paths-native Src/install_paths.hpp

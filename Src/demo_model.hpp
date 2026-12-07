@@ -1,19 +1,9 @@
 #pragma once
 
+#include "install_paths.hpp"
+
 #include <filesystem>
 #include <system_error>
-
-#if defined(_WIN32)
-#ifndef WIN32_LEAN_AND_MEAN
-#define WIN32_LEAN_AND_MEAN
-#endif
-#ifndef NOMINMAX
-#define NOMINMAX
-#endif
-#include <string>
-#include <vector>
-#include <windows.h>
-#endif
 
 namespace kataglyphis::demo {
 
@@ -60,21 +50,12 @@ inline auto default_model(const std::filesystem::path &configured) -> std::files
     const std::filesystem::path from_bin;
 #endif
 #if defined(_WIN32)
-    std::vector<wchar_t> filename(32768);
-    const DWORD length = GetModuleFileNameW(nullptr, filename.data(), static_cast<DWORD>(filename.size()));
-    if (length == 0 || length >= filename.size()) {
-        return default_model_from_executable({}, true, required, configured, from_private, from_bin);
-    }
-    return default_model_from_executable(
-      std::filesystem::path(std::wstring(filename.data(), length)), true, required, configured, from_private, from_bin);
-#elif defined(__linux__)
-    std::error_code error;
-    const auto executable = std::filesystem::read_symlink("/proc/self/exe", error);
-    return default_model_from_executable(
-      error ? std::filesystem::path{} : executable, false, required, configured, from_private, from_bin);
+    constexpr bool windows = true;
 #else
-    return default_model_from_executable({}, false, required, configured, from_private, from_bin);
+    constexpr bool windows = false;
 #endif
+    const auto executable = antfrastructure::install_paths::executable_path().value_or(std::filesystem::path{});
+    return default_model_from_executable(executable, windows, required, configured, from_private, from_bin);
 }
 
 }// namespace kataglyphis::demo

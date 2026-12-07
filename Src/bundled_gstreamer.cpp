@@ -1,6 +1,7 @@
 // A Linux package carries the image's own GStreamer and plugins; see AGENTS.md.
 #if defined(__linux__)
 #include "bundled_gstreamer.hpp"
+#include "install_paths.hpp"
 
 #include <dlfcn.h>
 #include <sys/stat.h>
@@ -48,13 +49,11 @@ void set_unless_set(const char *name, const std::string &value)
 
 auto registry_path(const std::string &plugins) -> std::string
 {
-    const char *cache = ::getenv("XDG_CACHE_HOME");
-    const char *home = ::getenv("HOME");
-    if ((cache == nullptr || *cache == '\0') && home == nullptr) { return {}; }
-    const std::filesystem::path base =
-      (cache != nullptr && *cache != '\0') ? std::filesystem::path(cache) : std::filesystem::path(home) / ".cache";
+    namespace paths = antfrastructure::install_paths;
+    const auto cache = paths::user_directory(paths::UserDirectoryKind::Cache, "kataglyphis-gstreamer");
+    if (!cache.has_value()) { return {}; }
     // One registry per installed copy: a shared one is rescanned whenever another GStreamer used it last.
-    const std::filesystem::path dir = base / "kataglyphis-gstreamer";
+    const std::filesystem::path &dir = *cache;
     std::error_code ignored;
     std::filesystem::create_directories(dir, ignored);
     return (dir / ("registry-" + std::to_string(std::hash<std::string>{}(plugins)) + ".bin")).string();
