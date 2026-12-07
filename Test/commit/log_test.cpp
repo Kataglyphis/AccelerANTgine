@@ -108,7 +108,10 @@ TEST_F(LogLevelTest, TheDefaultWriterPrintsOneLinePerMessageInTheSameFormat)
     klog::info("loaded {}", "model");
     klog::warning("fallback {}", 1);
     klog::error("failed");
-    EXPECT_EQ(testing::internal::GetCapturedStderr(),
+    auto captured = testing::internal::GetCapturedStderr();
+    // The C runtime's text mode ends each line with CRLF on Windows; the line format is what is compared.
+    std::erase(captured, '\r');
+    EXPECT_EQ(captured,
       "[accelerantgine:info] loaded model\n[accelerantgine:warning] fallback 1\n[accelerantgine:error] failed\n");
 }
 
