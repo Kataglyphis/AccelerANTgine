@@ -37,6 +37,9 @@ auto json_string(std::string_view text) -> std::string
     return quoted;
 }
 
+// Named, because doxygen warns on FUZZ_TEST(...).WithDomains(<a call>) written on one line.
+const auto kPrintableAscii = fuzztest::PrintableAsciiString();
+
 }// namespace
 
 // Untrusted settings files: any bytes either parse or come back as an error, never a crash or a hang.
@@ -71,7 +74,7 @@ void StringSettingsRoundTrip(const std::string &text)
     ASSERT_TRUE(config.has_value()) << text;
     EXPECT_EQ(config->stream.device, text);
 }
-FUZZ_TEST(ConfigFuzz, StringSettingsRoundTrip).WithDomains(fuzztest::PrintableAsciiString());
+FUZZ_TEST(ConfigFuzz, StringSettingsRoundTrip).WithDomains(kPrintableAscii);
 
 // Untrusted inference configs: broken TOML is ParseError, a value of the wrong type or range InvalidValue.
 void ParseInferenceConfigNeverCrashes(const std::string &bytes)

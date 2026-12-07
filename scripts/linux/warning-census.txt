@@ -2,5 +2,3 @@
 # CON295 (c)). A new warning fails its lane; a fixed one fails it too until its row is lowered here.
 # Rewrite a lane: python3 third_party/ANTfrastructure/linux/scripts/verify_warning_census.py --lane x64-gcc
 #   --census scripts/linux/warning-census.txt --write <build log>
-x64-clang | -W(unnamed) | 1
-x64-gcc | -W(unnamed) | 1
