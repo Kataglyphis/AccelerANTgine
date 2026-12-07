@@ -1,6 +1,7 @@
 #include "kataglyphis_test_support.h"
 
 #include "cuda_probe.hpp"
+#include "usable_cpus.hpp"
 
 #include <gtest/gtest.h>
 
@@ -78,7 +79,10 @@ TEST(OnnxEngine, ShippedThreadsAreTheUsableCpusButOneFromOneToEight)
     cpu_set_t allowed;
     CPU_ZERO(&allowed);
     ASSERT_EQ(sched_getaffinity(0, sizeof(allowed), &allowed), 0);
-    EXPECT_EQ(shipped, std::clamp(CPU_COUNT(&allowed) - 1, 1, 8));
+    // A container's cgroup quota caps the count below the affinity; usable_cpus_test.cpp covers usable_of itself.
+    const int usable = kataglyphis::inference::usable_cpus::usable_of(
+      CPU_COUNT(&allowed), kataglyphis::inference::usable_cpus::cgroup_cpu_max());
+    EXPECT_EQ(shipped, std::clamp(usable - 1, 1, 8));
 #else
     EXPECT_GE(shipped, 1);
     EXPECT_LE(shipped, 8);
