@@ -14,8 +14,8 @@ module;
 
 #include "log_level.hpp"
 #include "spdlog/logger.h"
+#include "spdlog/sinks/base_sink.h"
 #include "spdlog/sinks/callback_sink.h"
-#include "spdlog/sinks/stdout_sinks.h"
 #include "utf8_path.hpp"
 
 module kataglyphis.log;
@@ -87,12 +87,24 @@ namespace {
         return Level::Off;
     }
 
+    // The C runtime's stderr, which the test harness redirects; spdlog's Windows sink writes the Win32 handle.
+    class CRuntimeStderrSink final : public spdlog::sinks::base_sink<std::mutex>
+    {
+      protected:
+        void sink_it_(const spdlog::details::log_msg &message) override
+        {
+            spdlog::memory_buf_t formatted;
+            formatter_->format(message, formatted);
+            std::fwrite(formatted.data(), 1, formatted.size(), stderr);
+        }
+        void flush_() override { std::fflush(stderr); }
+    };
+
     // The threshold lives in enabled(), so the logger passes on everything it is given.
     auto backend() -> std::shared_ptr<spdlog::logger> &
     {
         static std::shared_ptr<spdlog::logger> logger = [] {
-            auto created =
-              std::make_shared<spdlog::logger>("accelerantgine", std::make_shared<spdlog::sinks::stderr_sink_mt>());
+            auto created = std::make_shared<spdlog::logger>("accelerantgine", std::make_shared<CRuntimeStderrSink>());
             created->set_pattern(kLinePattern);
             created->set_level(spdlog::level::trace);
             return created;
@@ -147,7 +159,7 @@ void set_sink(Sink sink)
               if (g_sink) { g_sink(from_spdlog(msg.level), std::string_view(msg.payload.data(), msg.payload.size())); }
           }));
     } else {
-        logger->sinks().push_back(std::make_shared<spdlog::sinks::stderr_sink_mt>());
+        logger->sinks().push_back(std::make_shared<CRuntimeStderrSink>());
     }
     // A sink added after set_pattern has no formatter of its own, so the pattern is set again.
     logger->set_pattern(kLinePattern);
