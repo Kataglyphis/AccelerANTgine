@@ -100,18 +100,18 @@ analyse() {
 expect() { SUITE_OUTPUT_LINES=30 suite_expect "$1" "$2" analyse "${@:3}"; }
 
 expect pass 'a clean tree with analysed units passes'
-grep '^clang-tidy ' "${work}/calls" | grep -qw -- '-fix' && fail 'clang-tidy ran with -fix'
+grep -qw -- '-fix' < <(grep '^clang-tidy ' "${work}/calls") && fail 'clang-tidy ran with -fix'
 grep -q 'bugprone-integer-division' "${work}/tree/logs/code-quality/clang-tidy.txt" 2>/dev/null \
   || fail 'the clang-tidy findings did not reach logs/code-quality/clang-tidy.txt'
 grep -q 'scan-build: 2 translation unit(s) analysed' "${work}/out" || fail 'the analysed unit count is not printed'
-grep '^scan-build .*cmake --build' "${work}/calls" | grep -q -- '--status-bugs' || fail 'scan-build runs without --status-bugs'
+grep -q -- '--status-bugs' < <(grep '^scan-build .*cmake --build' "${work}/calls") || fail 'scan-build runs without --status-bugs'
 grep -qxF "cmake --preset linux-debug-clang -B build-scan-build -D COMPILER_CACHE= -D CMAKE_C_COMPILER=/stub/ccc-analyzer -D CMAKE_CXX_COMPILER=${root}/scripts/linux/scan-build-cxx.sh" "${work}/calls" \
   || fail 'the scan tree is not configured uncached with scan-build'"'"'s compiler wrappers'
 grep '^scan-build ' "${work}/calls" | grep -v -- '--use-c++=clang++' && fail 'a scan-build call lets ccc-analyzer fall back to g++'
 grep -q '^cmake --build build-scan-build --target AccelerANTgine$' "${work}/calls" || fail 'scan-build does not build the library target'
 
-grep '^iwyu_tool ' "${work}/calls" | grep -q 'Src/engine.cpp' || fail 'IWYU did not read the plain unit'
-grep '^iwyu_tool ' "${work}/calls" | grep -q 'engine_module.cpp' && fail 'IWYU was handed a module unit it cannot read'
+grep -q 'Src/engine.cpp' < <(grep '^iwyu_tool ' "${work}/calls") || fail 'IWYU did not read the plain unit'
+grep -q 'engine_module.cpp' < <(grep '^iwyu_tool ' "${work}/calls") && fail 'IWYU was handed a module unit it cannot read'
 grep -q 'IWYU: 1 file(s) with include suggestions' "${work}/out" || fail 'the IWYU suggestions are not reported'
 grep -q 'should remove these lines' "${work}/tree/logs/code-quality/iwyu.txt" 2>/dev/null \
   || fail 'the IWYU report did not reach logs/code-quality/iwyu.txt'

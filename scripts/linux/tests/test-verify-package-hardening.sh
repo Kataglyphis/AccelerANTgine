@@ -71,7 +71,7 @@ expect() {
 # A mutant fixture that still carries the dropped property would make its case prove nothing.
 require_absent() {
   local file="$1" pattern="$2" what="$3"
-  if readelf -dW --dyn-syms -hlW "$file" | grep -Eq -e "$pattern"; then
+  if grep -Eq -e "$pattern" < <(readelf -dW --dyn-syms -hlW "$file"); then
     printf 'FAIL fixture %s still shows %s\n' "${file##*/}" "$what" >&2
     exit 1
   fi

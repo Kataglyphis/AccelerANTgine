@@ -109,7 +109,7 @@ jobs:
           fi
           test -f third_party/ANTfrastructure/shared/python/compare_detector_parity.py || { echo 'Pinned ANTfrastructure lacks detector parity comparison' >&2; exit 1; }
           test -f third_party/ANTfrastructure/shared/python/tests/test_compare_detector_parity.py || { echo 'Pinned ANTfrastructure lacks detector parity tests' >&2; exit 1; }
-          python3 -I third_party/ANTfrastructure/shared/python/compare_detector_parity.py --help | grep -q -- --pairwise
+          grep -q -- --pairwise < <(python3 -I third_party/ANTfrastructure/shared/python/compare_detector_parity.py --help)
           bash scripts/linux/tests/test-ci-gpu-candidate.sh
           bash scripts/linux/tests/test-profile-gpu-candidate.sh
           python3 scripts/linux/tests/test-profile-parity-mutations.py
@@ -124,7 +124,7 @@ jobs:
           bash scripts/linux/tests/test-verify-gpu-packages.sh
           cmake -DHUB_DIR="$GITHUB_WORKSPACE/third_party/ANTfrastructure" -P cmake/VerifyGpuPackagingHub.cmake
           test -f third_party/ANTfrastructure/shared/python/verify_ort_profile.py
-          python3 -I third_party/ANTfrastructure/shared/python/verify_ort_profile.py --help | grep -q -- --min-runs
+          grep -q -- --min-runs < <(python3 -I third_party/ANTfrastructure/shared/python/verify_ort_profile.py --help)
           python3 -I third_party/ANTfrastructure/shared/python/tests/test_verify_ort_profile.py
       - name: Select registry image
         id: image

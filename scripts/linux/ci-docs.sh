@@ -94,7 +94,7 @@ if [[ "${COMPILER}" == "clang" && "${RUNNER}" == "ubuntu-26.04" ]]; then
   mkdir -p "$SITE_DIR"
   if [[ -d "${WORKSPACE_DIR}/docs/coverage" ]]; then
     mkdir -p "$SITE_DIR/coverage"
-    cp -r "${WORKSPACE_DIR}/docs/coverage/." "$SITE_DIR/coverage/"
+    cp -R "${WORKSPACE_DIR}/docs/coverage/." "$SITE_DIR/coverage/"
   fi
 
   info "Documentation build complete"
