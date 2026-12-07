@@ -79,9 +79,9 @@ TEST(OnnxEngine, ShippedThreadsAreTheUsableCpusButOneFromOneToEight)
     cpu_set_t allowed;
     CPU_ZERO(&allowed);
     ASSERT_EQ(sched_getaffinity(0, sizeof(allowed), &allowed), 0);
-    // A container's cgroup quota caps the count below the affinity; usable_cpus_test.cpp covers usable_of itself.
-    const int usable = kataglyphis::inference::usable_cpus::usable_of(
-      CPU_COUNT(&allowed), kataglyphis::inference::usable_cpus::cgroup_cpu_max());
+    // A cgroup quota caps the count below the affinity; the hub's test-usable-cpus-native.sh covers usable_of.
+    const int usable =
+      antfrastructure::usable_cpus::usable_of(CPU_COUNT(&allowed), antfrastructure::usable_cpus::cgroup_cpu_max());
     EXPECT_EQ(shipped, std::clamp(usable - 1, 1, 8));
 #else
     EXPECT_GE(shipped, 1);

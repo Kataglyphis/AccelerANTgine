@@ -38,3 +38,4 @@ resolve-build-module
 ort-plugin-registration-native Src/ort_plugin_eps.hpp
 install-paths-native Src/install_paths.hpp
 utf8-path-native Src/utf8_path.hpp
+usable-cpus-native Src/usable_cpus.hpp

@@ -18,6 +18,14 @@ belongs in the **Changed** list below with that consequence spelled out.
 
 ## [Unreleased]
 
+### Changed (2026-12-07, the usable CPUs come from the hub)
+
+- `Src/usable_cpus.hpp` is now the hub's `shared/native/usable_cpus.hpp` (asset `usable-cpus-native`), an exact
+  copy. `shipped_ort_threads()` takes `process_usable()` from it instead of counting the affinity mask itself.
+  The `UsableCpus` suite left with the header: the hub's `test-usable-cpus-native.sh` replays the contract now.
+- A shellcheck 0.12 pin flagged four scripts and one workflow: their `grep -q` reads a process substitution, not
+  a pipe, and `ci-docs.sh` copies with `cp -R`.
+
 ### Fixed (2026-12-07, GLib gets UTF-8 paths on Windows)
 
 - The WebRTC file source and the detector demo's image handed GStreamer `path::string()`, the ANSI code page

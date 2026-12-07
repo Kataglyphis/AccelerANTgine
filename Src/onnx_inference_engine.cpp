@@ -15,7 +15,6 @@ module;
 
 #ifndef _WIN32
 #include <dlfcn.h>
-#include <sched.h>
 #else
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
@@ -27,7 +26,6 @@ module;
 #endif
 
 #include <algorithm>
-#include <bit>
 #include <chrono>
 #include <cstdint>
 #include <cstdio>
@@ -41,7 +39,6 @@ module;
 #include <span>
 #include <string>
 #include <string_view>
-#include <thread>
 #include <utility>
 #include <vector>
 
@@ -824,21 +821,8 @@ KATAGLYPHIS_CPP_API auto provider_available(ExecutionProvider provider) -> bool
 KATAGLYPHIS_CPP_API auto shipped_ort_threads() -> int
 {
     constexpr int kMaxThreads = 8;
-    auto usable = static_cast<int>(std::thread::hardware_concurrency());
-#ifdef _WIN32
-    DWORD_PTR process_mask = 0;
-    DWORD_PTR system_mask = 0;
-    if (GetProcessAffinityMask(GetCurrentProcess(), &process_mask, &system_mask) != 0) {
-        usable = std::popcount(static_cast<std::uint64_t>(process_mask));
-    }
-#else
-    cpu_set_t allowed;
-    CPU_ZERO(&allowed);
-    if (sched_getaffinity(0, sizeof(allowed), &allowed) == 0) { usable = CPU_COUNT(&allowed); }
-    usable = usable_cpus::usable_of(usable, usable_cpus::cgroup_cpu_max());
-#endif
     // A pool that fills the mask loses its tail latency to whatever else needs a CPU.
-    return std::clamp(usable - 1, 1, kMaxThreads);
+    return std::clamp(antfrastructure::usable_cpus::process_usable() - 1, 1, kMaxThreads);
 }
 
 KATAGLYPHIS_CPP_API auto create_default_session_config(const std::filesystem::path &model_path) -> SessionConfig
