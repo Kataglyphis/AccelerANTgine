@@ -1,7 +1,7 @@
 # Engineering notes
 
 What is true only in this repository, and why. The one-line rules are in
-[`AGENTS.md` § 4](https://github.com/Kataglyphis/AccelerANTgine/blob/develop/AGENTS.md#4-pitfalls-specific-to-this-project);
+[`AGENTS.md` § 4](https://github.com/Kataglyphis/AccelerANTgine/blob/develop/AGENTS.md);
 this page holds the detail behind them.
 
 ## Detection
@@ -264,7 +264,7 @@ and `provenance.txt`. That is the inventory's `tree` text, read from the plugin 
 names with `accelerantgine_add_notice_text_root`.
 
 The Linux packages carry the image's own GStreamer, by the mechanism of the hub's
-[`linux-build-basics.md`](https://github.com/Kataglyphis/ANTfrastructure/blob/develop/docs/linux-build-basics.md#gstreamer-loads-from-the-package-alone).
+[`linux-build-basics.md`](https://github.com/Kataglyphis/ANTfrastructure/blob/develop/docs/linux-build-basics.md).
 `cmake/CPackOptions.cmake` installs the plugins the pipelines and `webrtcsink` load into
 `lib/accelerantgine/gstreamer-1.0`. openh264 and libcamerasrc join when the image has them, and NSS's
 softokn and freebl sit beside `libnss3`. The `.deb` depends on glibc and EGL alone, which the arm64
