@@ -13,6 +13,6 @@ Describe 'Windows build parallelism' {
         if ($calls.Count -ne 1 -or -not $helper.Contains($calls[0].Extent.Text) -or $calls[0].Extent.Text -notmatch '-ParallelJobs\s+\$ParallelJobs') {
             throw 'Each Windows CMake build must go through Invoke-WorkspaceCmakeBuild, which forwards ParallelJobs.'
         }
-        @(Get-TestAstCommands -Ast $ast -Name 'Invoke-WorkspaceCmakeBuild').Count | Should -Be 3
+        @(Get-TestAstCommands -Ast $ast -Name 'Invoke-WorkspaceCmakeBuild').Count | Should -Be 2  # Debug and Profile share one step, Release has its own
     }
 }
