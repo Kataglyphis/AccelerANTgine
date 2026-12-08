@@ -338,8 +338,8 @@ Most Linux presets share ``build/``; ``linux-debug-clang-tsan``, ``linux-fuzz-cl
 Release Hardening
 ^^^^^^^^^^^^^^^^^
 
-``linux-release-clang``, ``linux-release-GNU`` and every clang-cl preset set
-``myproject_ENABLE_HARDENING``. With GCC or Clang on Linux it adds:
+``myproject_ENABLE_HARDENING`` is on by default, so every preset hardens. The release presets
+and every clang-cl preset also set it explicitly. With GCC or Clang on Linux it adds:
 
 - ANTfrastructure's ``Hardening.cmake`` flags: ``-D_FORTIFY_SOURCE=3``,
   ``-fstack-protector-strong``, ``-fstack-clash-protection``, ``-fcf-protection`` where the target

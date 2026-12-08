@@ -87,7 +87,7 @@ Coverage has a floor per compiler. `ci-coverage.sh` fails below 83 % lines and 6
 `build/`. Each Linux leg uploads `test-reports-<arch>-<compiler>` (every JUnit report, the coverage
 summary, the clang-tidy log), which `quality-report.toml` reads.
 
-The release presets harden. `linux-release-clang`, `linux-release-GNU` and every clang-cl preset (the
+Hardening is on by default, so every preset hardens. `linux-release-clang`, `linux-release-GNU` and every clang-cl preset (the
 hidden `windows-clangcl`) set `myproject_ENABLE_HARDENING`. The hub's `Hardening.cmake` then flags project
 targets and statically linked dependencies. On Linux that is PIE and `-z relro -z now`. On Windows it is
 `/sdl /guard:cf` and the link's `/NXCOMPAT /DYNAMICBASE /guard:cf`, with `/CETCOMPAT` on x64.
