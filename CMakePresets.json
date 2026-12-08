@@ -229,6 +229,7 @@
       "installDir": "${sourceDir}/build-msvc-debug/",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Debug",
+        "myproject_ENABLE_SANITIZER_ADDRESS": "OFF",
         "BUILD_TESTING": "TRUE"
       }
     },
