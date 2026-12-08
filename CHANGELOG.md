@@ -18,6 +18,13 @@ belongs in the **Changed** list below with that consequence spelled out.
 
 ## [Unreleased]
 
+### Changed (2026-12-07, the MSVC runtime is pinned by the hub's `cmake/MsvcRuntime.cmake`)
+
+- Every compiled target takes the runtime that `CMAKE_MSVC_RUNTIME_LIBRARY` names, and a configure that would still link
+  another one fails. The pin and the check are the hub's `kataglyphis_force_msvc_runtime` and
+  `kataglyphis_check_msvc_runtime`, which replace this repo's `cmake/MsvcRuntime.cmake`. The runtime itself is
+  unchanged: `cmake/ProjectOptions.cmake` still chooses it.
+
 ### Changed (2026-12-07, the Cargo notice stager's path comes from the hub's `CargoLicenseStager.cmake`)
 
 - `cmake/ThirdPartyNotices.cmake` names the hub's `stage-cargo-licenses.py` through `kataglyphis_cargo_license_stager`

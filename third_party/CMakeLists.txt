@@ -313,5 +313,5 @@ if(CXXBRIDGE STREQUAL "CXXBRIDGE-NOTFOUND")
 endif()
 
 # One MSVC runtime for every dependency above (abseil pins its own otherwise);
-# the root CMakeLists checks the whole build after this. cmake/MsvcRuntime.cmake.
-myproject_force_msvc_runtime("${CMAKE_CURRENT_SOURCE_DIR}")
+# the root CMakeLists checks the whole build after this (the hub's cmake/MsvcRuntime.cmake).
+kataglyphis_force_msvc_runtime("${CMAKE_CURRENT_SOURCE_DIR}")

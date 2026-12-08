@@ -268,6 +268,6 @@ if(UNIX AND NOT APPLE)
 endif()
 
 # This tree only: embedded in a Flutter runner, CMAKE_SOURCE_DIR is the runner's, whose targets are not ours.
-myproject_check_msvc_runtime("${CMAKE_CURRENT_SOURCE_DIR}")
+kataglyphis_check_msvc_runtime("${CMAKE_CURRENT_SOURCE_DIR}")
 
 include(CPackOptions)

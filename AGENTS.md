@@ -64,7 +64,7 @@ Each wrapper's driver: [`ci.md` § The wrappers](docs/source/ci.md#the-wrappers)
   source-structure tests use the hub's `Get-TestScriptAst` and share `BuildAstFixture.psm1`.
 - CMake modules: this repo's `cmake/` first, then the hub's, so a local module of the same name
   wins. Local `cmake/` holds only this project's policy (`ProjectOptions.cmake`, `CPackOptions.cmake`,
-  `SystemLibDependencies.cmake`, `OrtPackageVariant.cmake`, `MsvcRuntime.cmake`, `fuzztest_compat/`);
+  `SystemLibDependencies.cmake`, `OrtPackageVariant.cmake`, `fuzztest_compat/`);
   everything else resolves from [`third_party/ANTfrastructure/cmake`](third_party/ANTfrastructure/cmake/README.md).
 - Every hub PowerShell module declares `#requires -Version 7.0`, so the Windows entry scripts do too:
   launch with `pwsh`, never `powershell`.
