@@ -140,8 +140,7 @@ The why and the detail behind each rule: [`docs/source/engineering_notes.md`](do
 - **Rust is in every build, with no switch.** Never add back a `RUST_FEATURES` option, a `USE_RUST` define
   or a Rust-less preset.
 - Presets are per-compiler and per-sanitizer (`linux-{debug,profile,RelWithDebInfo,release}-{clang,GNU}`,
-  `linux-debug-clang-tsan`, `linux-fuzz-clang`, `linux-riscv64-cross`, `x64-ClangCL-Windows-*`,
-  `x64-MSVC-Windows-{Debug,Release}`); gcovr reads only GCC output, llvm-cov only clang.
+  `linux-debug-clang-tsan`, `linux-fuzz-clang`, `linux-riscv64-cross`, `x64-ClangCL-Windows-*`); gcovr reads only GCC output, llvm-cov only clang.
 - `.ixx` files are first-class sources: tooling that globs C++ sources must include them.
 - Both module targets (`nlohmann_json_modules`, `tomlplusplus_modules`) are PIC, and must stay so: a
   BMI flag the importer must agree with.

@@ -92,7 +92,7 @@ hidden `windows-clangcl`) set `myproject_ENABLE_HARDENING`. The hub's `Hardening
 targets and statically linked dependencies. On Linux that is PIE and `-z relro -z now`. On Windows it is
 `/sdl /guard:cf` and the link's `/NXCOMPAT /DYNAMICBASE /guard:cf`, with `/CETCOMPAT` on x64.
 `Build-Windows.ps1` runs the hub's `Assert-PeHardening` over `AccelerANTgine.exe`,
-`AccelerANTgine_demo.exe` and `AccelerANTgine.dll`. The MSVC presets and Android builds leave it off.
+`AccelerANTgine_demo.exe` and `AccelerANTgine.dll`. Android builds leave it off.
 `ci-release.sh` runs `verify-package-hardening.sh`. It fails unless the `.deb` and the `.tar.gz` ship a PIE,
 BIND_NOW, stack-protected CLI and demo and a BIND_NOW, stack-protected library, with a `__*_chk` import in
 the CLI and the library. `test-verify-package-hardening.sh` holds each case.

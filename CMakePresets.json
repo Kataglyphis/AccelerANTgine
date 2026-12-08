@@ -59,26 +59,6 @@
       }
     },
     {
-      "name": "windows-msvc",
-      "hidden": true,
-      "generator": "Visual Studio 18 2026",
-      "cacheVariables": {
-        "CMAKE_VERBOSE_MAKEFILE": "ON",
-        "CMAKE_C_COMPILER": "cl",
-        "CMAKE_CXX_COMPILER": "cl",
-        "COMPILER_CACHE": "sccache"
-      },
-      "condition": {
-        "type": "equals",
-        "lhs": "${hostSystemName}",
-        "rhs": "Windows"
-      },
-      "architecture": {
-        "value": "x64",
-        "strategy": "set"
-      }
-    },
-    {
       "name": "linux-debug-clang",
       "displayName": "Linux Debug Clang",
       "description": "Linux Debug build with Clang, instrumented for llvm-cov coverage",
@@ -221,31 +201,6 @@
       }
     },
     {
-      "name": "x64-MSVC-Windows-Debug",
-      "displayName": "Windows MSVC Debug",
-      "description": "Windows Debug build with MSVC",
-      "inherits": "windows-msvc",
-      "binaryDir": "${sourceDir}/build-msvc-debug/",
-      "installDir": "${sourceDir}/build-msvc-debug/",
-      "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "Debug",
-        "myproject_ENABLE_SANITIZER_ADDRESS": "OFF",
-        "BUILD_TESTING": "TRUE"
-      }
-    },
-    {
-      "name": "x64-MSVC-Windows-Release",
-      "displayName": "Windows MSVC Release",
-      "description": "Windows Release build with MSVC",
-      "inherits": "windows-msvc",
-      "binaryDir": "${sourceDir}/build-msvc-release/",
-      "installDir": "${sourceDir}/build-msvc-release/",
-      "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "Release",
-        "BUILD_TESTING": "FALSE"
-      }
-    },
-    {
       "name": "x64-ClangCL-Windows-Debug",
       "displayName": "Windows clang-cl Debug",
       "description": "Windows Debug build with clang-cl",
@@ -342,18 +297,6 @@
       "name": "linux-release-clang",
       "jobs": 0,
       "configurePreset": "linux-release-clang",
-      "configuration": "Release"
-    },
-    {
-      "name": "x64-MSVC-Windows-Debug",
-      "jobs": 0,
-      "configurePreset": "x64-MSVC-Windows-Debug",
-      "configuration": "Debug"
-    },
-    {
-      "name": "x64-MSVC-Windows-Release",
-      "jobs": 0,
-      "configurePreset": "x64-MSVC-Windows-Release",
       "configuration": "Release"
     },
     {

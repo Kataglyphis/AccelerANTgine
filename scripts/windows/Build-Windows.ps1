@@ -18,7 +18,6 @@ param(
     [string]$LLVMBinPath = "C:\Program Files\LLVM\bin",
     [string]$LogDir,
     [switch]$SkipFormat,
-    [switch]$SkipMSVC,
     [switch]$SkipClangTidy,
     [switch]$SkipStaticAnalysis,
     [switch]$SkipScanBuild,
@@ -69,7 +68,7 @@ $isCross = Test-WindowsCrossTarget -Arch $TargetArch
 $packageArch = Get-WindowsPackageArch -Arch $TargetArch
 $requestedTargets = @($BuildTargets -join ',' -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ })
 
-# Before the log opens, so a refusal exits non-zero; Debug's aarch64 ASan runtime exists since 2026-10-03, Profile runs on the host, MSVC pins x64.
+# Before the log opens, so a refusal exits non-zero; Debug's aarch64 ASan runtime exists since 2026-10-03, Profile runs on the host.
 function Assert-CrossBuildTarget {
     $notCross = @($requestedTargets | Where-Object { $_ -notin 'clangcl-release', 'clangcl-debug' })
     if ($isCross -and $notCross.Count -gt 0) {
@@ -423,20 +422,6 @@ function Invoke-BuildTreeStep {
     Invoke-BuildStep -Context $Context -StepName $StepName -Script {
         Push-Location $BuildRoot
         try { & $Script } finally { Pop-Location }
-    }
-}
-
-function Invoke-MsvcDebugStep {
-    Invoke-BuildStep -Context $Context -StepName "MSVC Debug Build" -Script {
-        Invoke-WorkspaceCmakeBuild -BuildPath $fastBuildMsvcFull -Configuration $cfgMsvc
-
-        # This lane links Microsoft's ASan runtime, which is not interchangeable with LLVM's.
-        Invoke-CtestDiscoveredTests -Context $Context `
-            -BuildRoot $fastBuildMsvcFull `
-            -Configuration $cfgMsvc.Configuration `
-            -RuntimeFlavor Msvc
-
-        Sync-WorkspaceBuildDir -Source $fastBuildMsvcFull -BuildDir $cfgMsvc.BuildDir
     }
 }
 
@@ -832,23 +817,20 @@ try {
     $fastLocalCache = Initialize-BuildCacheEnvironment -Context $Context -FastBuildDir $FastBuildDir
     
     # The --config value also decides whether Invoke-CmakeConfigureAndBuild stages the sanitizer runtime.
-    $cfgMsvc = Get-BuildConfigurationRow -Config $BuildConfig -Name 'msvc-debug' -ConfigPath $configPathResolved
     $cfgClang = Get-BuildConfigurationRow -Config $BuildConfig -Name 'clangcl-debug' -ConfigPath $configPathResolved
     $cfgProfile = Get-BuildConfigurationRow -Config $BuildConfig -Name 'clangcl-profile' -ConfigPath $configPathResolved
     $cfgRelease = Get-BuildConfigurationRow -Config $BuildConfig -Name 'clangcl-release' -ConfigPath $configPathResolved
 
-    foreach ($cfg in @($cfgMsvc, $cfgClang, $cfgProfile, $cfgRelease)) {
+    foreach ($cfg in @($cfgClang, $cfgProfile, $cfgRelease)) {
         Write-BuildLog -Context $Context -Message ("Configuration {0,-16} -> {1} / {2} / {3}" -f $cfg.Name, $cfg.BuildDir, $cfg.Preset, $cfg.Configuration)
     }
 
-    $fastBuildMsvcFull = Join-Path $fastLocalCache $cfgMsvc.BuildDir
     $fastBuildClangFull = Join-Path $fastLocalCache $cfgClang.BuildDir
     $fastBuildProfileFull = Join-Path $fastLocalCache $cfgProfile.BuildDir
     $releaseBuildDir = Get-ReleaseBuildDir
     $fastBuildReleaseDirFull = Join-Path $fastLocalCache $releaseBuildDir
 
     # Define targets
-    $doMsvc    = -not $SkipMSVC -and ($requestedTargets -contains "msvc-debug")
     $doClang   = $requestedTargets -contains "clangcl-debug"
     $doProfile = $requestedTargets -contains "clangcl-profile"
     $doRelease = $requestedTargets -contains "clangcl-release"
@@ -857,9 +839,6 @@ try {
 
     # --- Step 3: cmake-format, in place like the Linux gate (no -Check) ---
     if (-not $SkipFormat) { Invoke-FormatStep }
-
-    # --- MSVC Debug Build ---
-    if ($doMsvc) { Invoke-MsvcDebugStep }
 
     # --- ClangCL Debug Build ---
     if ($doClang) {
