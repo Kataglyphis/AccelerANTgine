@@ -3,6 +3,8 @@
 include(CMakeDependentOption)
 include(CheckCXXCompilerFlag)
 
+include(SanitizerSupport)
+
 include(ProjectOptionsCommon)
 
 # Catches a stale same-named file in cmake/, which shadows the module and leaves its macros undefined.
@@ -12,21 +14,6 @@ if(NOT COMMAND myproject_define_core_options
   message(FATAL_ERROR "ProjectOptionsCommon resolved to a file that does not provide "
                       "myproject_define_core_options (version >= 1). CMAKE_MODULE_PATH is: ${CMAKE_MODULE_PATH}")
 endif()
-
-# Not SanitizerSupport's version: its GCC-15 UBSan carve-out and ASan matrix would change these Debug defaults.
-macro(myproject_supports_sanitizers)
-  if((CMAKE_CXX_COMPILER_ID MATCHES ".*Clang.*" OR CMAKE_CXX_COMPILER_ID MATCHES ".*GNU.*") AND NOT WIN32)
-    set(SUPPORTS_UBSAN ON)
-  else()
-    set(SUPPORTS_UBSAN OFF)
-  endif()
-
-  if((CMAKE_CXX_COMPILER_ID MATCHES ".*Clang.*" OR CMAKE_CXX_COMPILER_ID MATCHES ".*GNU.*") AND WIN32)
-    set(SUPPORTS_ASAN OFF)
-  else()
-    set(SUPPORTS_ASAN ON)
-  endif()
-endmacro()
 
 macro(myproject_setup_options)
   option(myproject_ENABLE_HARDENING "Enable hardening" OFF)
@@ -42,35 +29,7 @@ macro(myproject_setup_options)
   endif()
 
   myproject_supports_sanitizers()
-
-  if(CMAKE_BUILD_TYPE STREQUAL "Debug")
-    if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
-      set(DEFAULT_ASAN ON)
-    elseif(MSVC AND NOT (CMAKE_CXX_COMPILER_ID STREQUAL "Clang"))
-      # MSVC debug: enable AddressSanitizer by default.
-      set(DEFAULT_ASAN ON)
-    elseif(CMAKE_CXX_COMPILER_ID STREQUAL "Clang" AND MSVC)
-      # clang-cl debug: enable AddressSanitizer by default.
-      set(DEFAULT_ASAN ON)
-    else()
-      set(DEFAULT_ASAN OFF)
-    endif()
-  else()
-    set(DEFAULT_ASAN OFF)
-  endif()
-
-  if(CMAKE_BUILD_TYPE STREQUAL "Debug")
-    if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND SUPPORTS_UBSAN)
-      set(DEFAULT_UBSAN ON)
-    elseif(CMAKE_CXX_COMPILER_ID STREQUAL "Clang" AND MSVC)
-      # clang-cl debug: enable UBSan by default.
-      set(DEFAULT_UBSAN ON)
-    else()
-      set(DEFAULT_UBSAN OFF)
-    endif()
-  else()
-    set(DEFAULT_UBSAN OFF)
-  endif()
+  myproject_default_debug_sanitizers()
 
   # Thread sanitizer option overrides ASan and UBSan
   option(USE_THREAD_SANITIZER "Use ThreadSanitizer instead of Address/UndefinedBehavior Sanitizer" OFF)
