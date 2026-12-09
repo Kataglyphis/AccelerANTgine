@@ -478,7 +478,7 @@ packages and builds the docs:
      --runner ubuntu-26.04 \
      --docs-out build/build/html
 
-A direct docs build, written to ``docs/build/html/index.html``, from the repository root (the
+A direct docs build, written to ``docs/build/html/``, from the repository root (the
 family theme in ``pyproject.toml`` is a path into the recursive submodule checkout, and it needs
 Python 3.14 or newer):
 
