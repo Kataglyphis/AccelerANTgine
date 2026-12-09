@@ -3,7 +3,7 @@ AGENTS.md | avg-sentence | 17.6
 AGENTS.md | long-share | 9.0
 AGENTS.md | ids-per-k | 0.0
 AGENTS.md | bold-per-k | 6.0
-AGENTS.md | words | 2998
+AGENTS.md | words | 2997
 README.md | avg-sentence | 13.3
 README.md | long-share | 0.0
 README.md | ids-per-k | 0.0
@@ -12,7 +12,7 @@ docs/source/development_workflow.rst | avg-sentence | 18.1
 docs/source/development_workflow.rst | long-share | 15.0
 docs/source/development_workflow.rst | ids-per-k | 1.0
 docs/source/development_workflow.rst | bold-per-k | 7.7
-docs/source/getting_started.rst | avg-sentence | 17.7
+docs/source/getting_started.rst | avg-sentence | 17.6
 docs/source/getting_started.rst | long-share | 11.5
 docs/source/getting_started.rst | ids-per-k | 1.8
 docs/source/getting_started.rst | bold-per-k | 2.6
@@ -20,7 +20,7 @@ docs/source/inference_preprocessing.rst | avg-sentence | 17.8
 docs/source/inference_preprocessing.rst | long-share | 13.6
 docs/source/inference_preprocessing.rst | ids-per-k | 0.0
 docs/source/inference_preprocessing.rst | bold-per-k | 0.0
-docs/source/overview.rst | avg-sentence | 12.3
+docs/source/overview.rst | avg-sentence | 11.9
 docs/source/overview.rst | long-share | 5.4
 docs/source/overview.rst | ids-per-k | 0.0
 docs/source/overview.rst | bold-per-k | 6.0
