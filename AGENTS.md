@@ -22,7 +22,7 @@ and C++23 named modules (`.ixx`) shape most of its tooling.
 | `Src/` | The library: `onnx_inference_engine`, `yolo_detector`, `gstreamer_pipeline`, `gstreamer_runtime`, `webrtc_streamer`, `toml_config`, `config_loader`, `inference_lib`, `text_generation`, `execution_provider`, `config_error`, `log`, `kataglyphis_c_api` (the embedder-facing ABI) and `Src/rusty_code/`. The CLI (`cli_main.cpp`) and the demo (`inference_demo.cpp`, `AccelerANTgine_demo`) are programs of their own, built only when this is the top-level project, so the library carries no `main()` |
 | `Bindings/` | Python bindings (`Bindings/python`, tests in `Test/python`) |
 | `Test/` | The five C++ suites `commit`, `compile`, `fuzz`, `golden` and `perf` (`docs/source/development_workflow.rst` § *The Suites*); `common/`, the helpers that generate their ONNX models; `contract/`, the text contract sources; `cmake/`, the discovery helpers |
-| `scripts/linux/` | The `ci-*.sh` chain run by `ci-run-all.sh`, the lint, analysis and Renovate wrappers, the `lib/antfrastructure.sh` bootstrap |
+| `scripts/linux/` | The `ci-*.sh` chain run by `ci-run-all.sh`, the lint, analysis and Renovate wrappers, the `scripts/linux/lib/antfrastructure.sh` bootstrap |
 | `scripts/windows/` | `Build-Windows.ps1` + its `Build-Windows.config.psd1` table, `Build-PythonBindings.ps1`, the entry points (`Start-Windows.ps1`, `Invoke-Container*.ps1`, `Show-BuildHelp.ps1`), the `Resolve-BuildModule.ps1` bootstrap, the Pester suite in `tests/` and `generated-artifacts.txt`. `modules/` holds only `WindowsGpuCandidate.Common` |
 | `third_party/ANTfrastructure` | The submodule owning every reusable script, module and doc |
 | `third_party/ModelANT` | The pinned, data-only inference contract used by the C++ regression suite; model weights remain release downloads |
@@ -38,17 +38,17 @@ topic → owning document.
 
 | Topic | Where |
 | --- | --- |
-| Wiring this repo to ANTfrastructure, and the calling conventions | `docs/adopting-in-a-new-project.md` |
-| Linux container builds | `docs/linux-build-basics.md` |
-| Cross-compilation chain and its failure classes | `docs/linux-cross-builds.md`, `docs/cross-build-verification.md` |
-| The Windows image, its entrypoint and known traps | `docs/windows-builds.md` |
-| The Windows arm64 cross lane | `docs/windows-cross-builds.md` |
-| The riscv64 cross lane | `docs/riscv64-cross-test-lanes.md` |
-| ONNX Runtime's one source (the chain build) and the G6 census | `docs/onnxruntime-single-source.md` |
-| Bind mount vs tar-pipe, Dev Drive filter setup, container reuse | `docs/windows-container-build-performance.md` |
-| sccache across build hosts | `docs/windows-build-resources.md` § *Two cache levels*, `linux/sccache-s3/README.md` |
-| clang-format / clang-tidy / cmake-format and the canonical configs | `docs/code-quality-tooling.md`; cmake-format uses the hub's locked uv tool project |
-| Job counts, per-job memory, why a build got OOM-killed | `docs/build-parallelism-memory-tuning.md` |
+| Wiring this repo to ANTfrastructure, and the calling conventions | `third_party/ANTfrastructure/docs/adopting-in-a-new-project.md` |
+| Linux container builds | `third_party/ANTfrastructure/docs/linux-build-basics.md` |
+| Cross-compilation chain and its failure classes | `third_party/ANTfrastructure/docs/linux-cross-builds.md`, `third_party/ANTfrastructure/docs/cross-build-verification.md` |
+| The Windows image, its entrypoint and known traps | `third_party/ANTfrastructure/docs/windows-builds.md` |
+| The Windows arm64 cross lane | `third_party/ANTfrastructure/docs/windows-cross-builds.md` |
+| The riscv64 cross lane | `third_party/ANTfrastructure/docs/riscv64-cross-test-lanes.md` |
+| ONNX Runtime's one source (the chain build) and the G6 census | `third_party/ANTfrastructure/docs/onnxruntime-single-source.md` |
+| Bind mount vs tar-pipe, Dev Drive filter setup, container reuse | `third_party/ANTfrastructure/docs/windows-container-build-performance.md` |
+| sccache across build hosts | `third_party/ANTfrastructure/docs/windows-build-resources.md` § *Two cache levels*, `third_party/ANTfrastructure/linux/sccache-s3/README.md` |
+| clang-format / clang-tidy / cmake-format and the canonical configs | `third_party/ANTfrastructure/docs/code-quality-tooling.md`; cmake-format uses the hub's locked uv tool project |
+| Job counts, per-job memory, why a build got OOM-killed | `third_party/ANTfrastructure/docs/build-parallelism-memory-tuning.md` |
 | The five shell-safety bug classes | `third_party/ANTfrastructure/AGENTS.md` § *Shell safety conventions* |
 | Code comments: one line, only the why; API docs short; gated | `third_party/ANTfrastructure/AGENTS.md` § *Comments: one line, only the why* |
 | Searching the tree: `rg`, not `grep -r` | `third_party/ANTfrastructure/AGENTS.md` § *Searching the tree: ripgrep (`rg`)* |
@@ -72,7 +72,7 @@ Each wrapper's driver: [`ci.md` § The wrappers](docs/source/ci.md#the-wrappers)
   the consumer change.
 - `scripts/windows/Resolve-BuildModule.ps1` and `scripts/linux/lib/antfrastructure.sh` find the
   submodule. Both are body-mode copies of the hub's templates
-  ([`shared/config/README.md`](https://github.com/Kataglyphis/ANTfrastructure/blob/develop/shared/config/README.md#the-template-trees-are-owners-too)):
+  ([`third_party/ANTfrastructure/shared/config/README.md`](https://github.com/Kataglyphis/ANTfrastructure/blob/develop/shared/config/README.md#the-template-trees-are-owners-too)):
   change the template upstream, then copy it. PowerShell resolves a module from the hub first, then
   from `scripts/windows/modules/`.
 
@@ -225,7 +225,7 @@ Gates you must not weaken ([`ci.md`](docs/source/ci.md#gates-in-the-chain)):
 `bash scripts/linux/quality-report.sh` measures this checkout; `--compare previous-develop` grades it (exit 0 ok,
 1 regressed, 2 incomplete). A regressed verdict on develop is fixed or recorded in `BACKLOG.md` before new feature
 work. `--perf-host` refuses a dirty tree, a loaded host or a running image chain, so run it as a
-`systemd-run --user` unit (hub `docs/fleet-health.md` § perf-host).
+`systemd-run --user` unit (hub `third_party/ANTfrastructure/docs/fleet-health.md` § perf-host).
 
 **Dependency upgrades are Renovate as a local CLI, and nothing else**
 ([`dependency-updates.md`](https://github.com/Kataglyphis/ANTfrastructure/blob/develop/docs/dependency-updates.md)).
