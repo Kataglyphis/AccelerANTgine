@@ -155,7 +155,7 @@ auto make_py_result(kataglyphis::inference::InferenceResult &&result) -> PyInfer
     return converted;
 }
 
-void bind_onnx(nb::module_ &m)
+void bind_onnx_enums(nb::module_ &m)
 {
     using namespace kataglyphis::inference;
 
@@ -184,6 +184,11 @@ void bind_onnx(nb::module_ &m)
     nb::enum_<ExecutionMode>(m, "ExecutionMode")
       .value("Sequential", ExecutionMode::Sequential)
       .value("Parallel", ExecutionMode::Parallel);
+}
+
+void bind_onnx_session_config(nb::module_ &m)
+{
+    using namespace kataglyphis::inference;
 
     nb::class_<SessionConfig>(m, "SessionConfig")
       .def(nb::init<>())
@@ -215,12 +220,13 @@ void bind_onnx(nb::module_ &m)
       &create_default_session_config,
       "model_path"_a,
       "Create a SessionConfig with sensible defaults for the given model.");
+}
 
-    nb::class_<PyInferenceResult>(m, "InferenceResult")
-      .def_ro("outputs", &PyInferenceResult::outputs, "List of NumPy arrays, one per model output.")
-      .def_ro("inference_time_ms", &PyInferenceResult::inference_time_ms);
+void bind_onnx_engine_run(nb::class_<kataglyphis::inference::OnnxInferenceEngine> &engine)
+{
+    using namespace kataglyphis::inference;
 
-    nb::class_<OnnxInferenceEngine>(m, "OnnxInferenceEngine")
+    engine
       .def(nb::init<>())
       .def(
         "initialize",
@@ -277,6 +283,13 @@ void bind_onnx(nb::module_ &m)
         },
         "inputs"_a,
         "Run inference with a dict mapping input names to float32 arrays.")
+}
+
+void bind_onnx_engine_inspect(nb::class_<kataglyphis::inference::OnnxInferenceEngine> &engine)
+{
+    using namespace kataglyphis::inference;
+
+    engine
       .def("get_input_names", &OnnxInferenceEngine::get_input_names)
       .def("get_output_names", &OnnxInferenceEngine::get_output_names)
       .def(
@@ -325,6 +338,22 @@ void bind_onnx(nb::module_ &m)
             return std::move(*result);
         },
         "Stop the profiling a SessionConfig.profiling_prefix started and return the JSON file it wrote.");
+}
+
+void bind_onnx(nb::module_ &m)
+{
+    using namespace kataglyphis::inference;
+
+    bind_onnx_enums(m);
+    bind_onnx_session_config(m);
+
+    nb::class_<PyInferenceResult>(m, "InferenceResult")
+      .def_ro("outputs", &PyInferenceResult::outputs, "List of NumPy arrays, one per model output.")
+      .def_ro("inference_time_ms", &PyInferenceResult::inference_time_ms);
+
+    nb::class_<OnnxInferenceEngine> engine(m, "OnnxInferenceEngine");
+    bind_onnx_engine_run(engine);
+    bind_onnx_engine_inspect(engine);
 }
 
 void bind_yolo(nb::module_ &m)
