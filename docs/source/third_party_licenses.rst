@@ -15,18 +15,18 @@ What Each Package Carries
      - Third-party list and texts
    * - Linux ``.deb``, ``.tar.gz``, AppImage, Flatpak
      - ``share/licenses/AccelerANTgine/LICENSE``
-     - ``share/licenses/AccelerANTgine/THIRD-PARTY-NOTICES.txt`` and ``third-party/``;
+     - ``THIRD-PARTY-NOTICES.txt`` under ``share/licenses/AccelerANTgine`` and ``third-party/``;
        ONNX Runtime's own texts in ``share/licenses/onnxruntime/``
    * - Windows MSI, NSIS, ZIP
      - ``share/licenses/AccelerANTgine/LICENSE`` (and the WiX license page)
-     - ``licenses/THIRD-PARTY-NOTICES.txt`` and ``licenses/third-party/``;
+     - ``THIRD-PARTY-NOTICES.txt`` under ``licenses/`` and ``licenses/third-party/``;
        ONNX Runtime's in ``licenses/onnxruntime/``
    * - Windows MSIX
      - ``LICENSE`` beside the executable
-     - ``licenses/THIRD-PARTY-NOTICES.txt`` and ``licenses/third-party/``, copied from the bundle
+     - ``THIRD-PARTY-NOTICES.txt`` under ``licenses/`` and ``licenses/third-party/``, copied from the bundle
    * - Python wheel
      - ``kataglyphis_inference/licenses/LICENSE`` and the wheel's ``dist-info/licenses/LICENSE``
-     - ``kataglyphis_inference/licenses/THIRD-PARTY-NOTICES.txt``
+     - ``THIRD-PARTY-NOTICES.txt`` under ``kataglyphis_inference/licenses``
 
 Each list gives, per component: name, version, SPDX license, homepage, the source the binaries were
 built from (copyleft components), the shipped files and the license text paths, relative to the
