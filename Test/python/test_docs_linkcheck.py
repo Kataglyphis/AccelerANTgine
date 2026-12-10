@@ -10,14 +10,16 @@ def _conf_tree() -> ast.Module:
     return ast.parse(CONF.read_text(encoding="utf-8"))
 
 
-def test_conf_imports_the_github_anchor_rewrite():
-    imports = [
-        (node.module, alias.name)
+def test_conf_loads_the_github_anchor_rewrite_from_sphinx():
+    loaded = [
+        node.args[0].value
         for node in ast.walk(_conf_tree())
-        if isinstance(node, ast.ImportFrom)
-        for alias in node.names
+        if isinstance(node, ast.Call)
+        and ast.unparse(node.func) == "importlib.import_module"
+        and node.args
+        and isinstance(node.args[0], ast.Constant)
     ]
-    assert ("sphinx.builders.linkcheck", "rewrite_github_anchor") in imports
+    assert "sphinx.builders.linkcheck" in loaded, loaded
 
 
 def test_conf_setup_connects_the_rewrite_to_linkcheck_uri_events():

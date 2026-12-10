@@ -1,9 +1,8 @@
 # Sphinx configuration: https://www.sphinx-doc.org/en/master/usage/configuration.html
 
+import importlib
 import pathlib
 import re
-
-from sphinx.builders.linkcheck import rewrite_github_anchor
 
 # The theme is pinned by the hub's nested DocumANTation submodule.
 from sphinx_kataglyphis import brand, setup_theme
@@ -103,5 +102,6 @@ graphviz_output_format = "svg"
 
 
 def setup(app):
-    # GitHub prefixes heading ids with user-content-; Sphinx ships the rewrite, unconnected.
-    app.connect("linkcheck-process-uri", rewrite_github_anchor)
+    # Late import: the static lane has no Sphinx; the rewrite adds GitHub's user-content- prefix.
+    linkcheck = importlib.import_module("sphinx.builders.linkcheck")
+    app.connect("linkcheck-process-uri", linkcheck.rewrite_github_anchor)
