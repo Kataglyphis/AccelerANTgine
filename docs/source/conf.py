@@ -3,6 +3,8 @@
 import pathlib
 import re
 
+from sphinx.builders.linkcheck import rewrite_github_anchor
+
 # The theme is pinned by the hub's nested DocumANTation submodule.
 from sphinx_kataglyphis import brand, setup_theme
 
@@ -98,3 +100,8 @@ html_extra_path = [
 ]
 
 graphviz_output_format = "svg"
+
+
+def setup(app):
+    # GitHub prefixes heading ids with user-content-; Sphinx ships the rewrite, unconnected.
+    app.connect("linkcheck-process-uri", rewrite_github_anchor)
