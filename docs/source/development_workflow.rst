@@ -181,7 +181,7 @@ The test covers each option map, argument boundaries, default retention, caller 
 broken-map mutants. It does not execute CMake, test binaries or package creation.
 
 ``scripts/linux/ci-coverage.sh`` reports llvm-cov on the clang lane (over
-``lib/libAccelerANTgine.so``) and gcovr on the GCC lane, where
+``libAccelerANTgine.so`` in ``lib/``) and gcovr on the GCC lane, where
 ``linux-debug-GNU`` now builds with ``myproject_ENABLE_COVERAGE``. The HTML lands
 in ``docs/coverage/``. ``check-coverage-floor.py`` then fails the lane below
 83 % lines / 68 % branches with clang and below 69 % / 50 % with GCC, and prints
@@ -274,7 +274,7 @@ runs:
   the median of the last 20 develop results per arch and compiler through the hub's
   ``bench-history`` action (keys ``perf-<arch>-<compiler>``), which warns and never gates on wall
   time, since hosted CPUs differ up to twofold; the instruction-count check gates instead. The detector
-  benchmarks read ``models/deim_dfine_n_coco.onnx`` (``fetch-data-lock.py --lock models/models.lock``)
+  benchmarks read ``deim_dfine_n_coco.onnx`` from ``models/`` (``fetch-data-lock.py --lock models/models.lock``)
   or ``KATAGLYPHIS_DETECTOR_MODEL``; ``BM_TextGenerateTiny`` reads the hub's configure-time tiny
   GenAI model. Without the model they skip, unless ``KATAGLYPHIS_REQUIRE_MODEL=1``; a benchmark that fails once
   its inputs are there (an inference that errors, a pipeline that stops) fails the suite, as
@@ -362,7 +362,7 @@ malformed build script before checking its build steps.
   the Linux clang lane and clang-tidy in the Windows ``clangcl-debug`` build, over the files the
   project actually compiles (``.ixx``, ``.cppm`` and ``.mxx`` included). ``clang++ --analyze``
   runs only when asked for (``--direct-analyze``).
-- **Pinned formatter:** both platforms use ANTfrastructure's ``quality/cmake-format/uv.lock``.
+- **Pinned formatter:** both platforms use ANTfrastructure's ``third_party/ANTfrastructure/quality/cmake-format/uv.lock``.
 - **Report, never fix:** clang-tidy runs without ``-fix`` on both platforms; the Linux
   findings go to ``logs/code-quality/clang-tidy.txt``. The script's last gate,
   ``sources-unchanged``, runs ``git diff --exit-code -- Src Test``.
