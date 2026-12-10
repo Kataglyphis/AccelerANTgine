@@ -290,7 +290,7 @@ endif()
 # A lower bound, not a pin: `cargo install --version` reads 1.0.205 as ^1.0.205; Src/rusty_code's and OxidANT's Cargo.lock hold the cxx it must match.
 set(CXXBRIDGE_CMD_VERSION
     # renovate: datasource=crate depName=cxxbridge-cmd versioning=semver
-    "1.0.205"
+    "1.0.206"
     CACHE STRING "Lower bound for cxxbridge-cmd; cargo install resolves it as a caret range")
 
 # A commit, not v0.6.1: that tag lacks the CARGO_HOME and cxxbridge-cmd fixes; move to the first tag after it.
