@@ -295,8 +295,7 @@ void bind_engine_queries(nb::class_<kataglyphis::inference::OnnxInferenceEngine>
 {
     using namespace kataglyphis::inference;
 
-    engine
-      .def("get_input_names", &OnnxInferenceEngine::get_input_names)
+    engine.def("get_input_names", &OnnxInferenceEngine::get_input_names)
       .def("get_output_names", &OnnxInferenceEngine::get_output_names)
       .def(
         "get_input_shape",
