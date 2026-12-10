@@ -3,7 +3,7 @@
   "id": "cxx.decode-cut-to-frame-removed",
   "target": "Src/yolo_math.cpp",
   "find": "    cut_to_frame(boxes, mapping);\n    return boxes;",
-  "replace": "    return boxes;",
+  "replace": "    static_cast<void>(&cut_to_frame);\n    return boxes;",
   "test": "bash scripts/linux/cxx-mutation-test.sh '^YoloDecoder\\.'",
   "why": "Boxes are cut to the picture in all three detectors (owner decision 2026-11-12)."
  },
