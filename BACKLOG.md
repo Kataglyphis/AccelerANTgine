@@ -69,6 +69,10 @@ says what each means). Effort S/M/L, impact ★ … ★★★.
   it from the pinned hub's table, so only a card shows a mismatch). Then run the commit suite once with
   `-DKATAGLYPHIS_TEST_MIGRAPHX=ON`.
 
+  2026-12-08, local in `:latest-rocm`: `scripts/linux/check-migraphx-plugin-image.sh` ran the DEIM detector through the
+  image's module on the RX 9070 XT. The MIGraphX session places every node on `MIGraphX` in one partition and none on
+  the CPU (2026-11-07: 13 on the CPU). Still open: the package run, the parity against the CPU and the commit suite.
+
   Stand-ins the pinned hub may now replace: `accelerantgine_keep_module_in_appimage` (`cmake/OrtPackageVariant.cmake`),
   as the hub's `patchelf-keep-glibc.sh --keep-ort` keeps `libmigraphx-ep.so` too; `verify_plugin_texts`
   (`verify-gpu-packages.sh`) and the inventory's `tree` text, as the hub has `stage_plugin_ep_notices`
