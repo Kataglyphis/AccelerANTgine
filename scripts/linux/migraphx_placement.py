@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
 """Count where ONNX Runtime places a model's nodes: on MIGraphX (AMD's plugin) or on the CPU."""
 
+import importlib
 import sys
 from pathlib import Path
 
-import onnxruntime as ort
-
+# Both modules exist only in the ROCm image this runs in, not in the quality lane's environment.
+ort = importlib.import_module("onnxruntime")
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "third_party/ANTfrastructure/shared/python"))
-from ort_plugin_eps import MIGRAPHX, select_plugin_device  # noqa: E402
+plugin_eps = importlib.import_module("ort_plugin_eps")
+MIGRAPHX = plugin_eps.MIGRAPHX
+select_plugin_device = plugin_eps.select_plugin_device
 
 
 def main() -> int:
