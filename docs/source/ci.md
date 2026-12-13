@@ -100,7 +100,7 @@ the CLI and the library. `test-verify-package-hardening.sh` holds each case.
 The warning census: on x64, `ci-run-all.sh --part build-test` grades `build/build.log` against
 `scripts/linux/warning-census.txt`. A new warning fails, and so does a fixed one until its row is
 lowered. Three `-Wno-error` keep only the warnings of nlohmann's module and Abseil's headers as warnings.
-The rules are the hub's `docs/code-quality-tooling.md` § *The warning census*.
+The rules are the hub's `third_party/ANTfrastructure/docs/code-quality-tooling.md` § *The warning census*.
 
 ## Benchmarks
 
@@ -183,7 +183,7 @@ or an empty verdict. `dist/windows-x64` then uploads as `AccelerANTgine-windows-
 `windows-arm64-cross.yml` is one `uses:` onto the same workflow. It runs `Build-Windows.ps1 -TargetArch
 arm64 -BuildTargets clangcl-release,clangcl-debug -SkipFormat` in the family image's arm64 bundle. The
 format steps are the x64 lane's, since they read the source, not the target. The hub's arch gate then
-grades `dist/windows-arm64`, and `windows-11-arm` runs `bundle/bin/AccelerANTgine.exe`. The image's runtime
+grades `dist/windows-arm64`, and `windows-11-arm` runs `AccelerANTgine.exe` from the bundle. The image's runtime
 bundle as a whole is not this lane's to gate: the hub proves it in its own `windows-arm64.yml`.
 
 On a cross build `Build-Windows.ps1`:
@@ -237,13 +237,13 @@ These scripts are wrappers, not implementations: change behaviour upstream, not 
 
 | Script | Upstream driver |
 | --- | --- |
-| `scripts/linux/ci-common.sh` | `linux/scripts/01-core/` and `lib/cli-value-options.sh`; without the hub it stops, with no fallback |
-| `scripts/linux/ci-coverage.sh` | `linux/scripts/lib/coverage.sh`: gcovr for GCC, llvm-cov for clang |
-| `scripts/linux/run-static-analysis-format.sh` | `linux/scripts/lib/code-quality.sh`; every analysis runs through `01-core/gates.sh` with its tools `require_tools`'d, never skipped: no tool, no green lane |
-| `scripts/linux/ci-build-and-test.sh` | `linux/scripts/lib/cmake-build.sh` + `linux/scripts/lib/ctest-run.sh` |
-| `scripts/linux/ci-profile-bench.sh` | `linux/scripts/lib/cmake-build.sh`; the perf/benchmark run stays local |
-| `scripts/linux/renovate-local.sh` | `linux/scripts/renovate-local.sh` (passes this repo's root) |
-| `scripts/linux/ci-docs.sh` | `linux/scripts/lib/docs-build.sh`, its steps called one by one so the test-result pages exist before Sphinx reads them |
-| `scripts/linux/ci-release.sh` | `linux/scripts/lib/cmake-build.sh` + `lib/app-packaging.sh`; `load_project_metadata` and `ensure_flatpak_tools` stay local |
-| `scripts/linux/ci-finalize.sh` | `linux/scripts/01-core/bind-mount-ownership.sh`'s `fix_bind_mount_ownership` |
-| `scripts/linux/run-lint-gates.sh` | `linux/scripts/run-lint-gates.sh` over this repo's root, always with `--ratchets` as CI passes it |
+| `scripts/linux/ci-common.sh` | `third_party/ANTfrastructure/linux/scripts/01-core/` and `third_party/ANTfrastructure/linux/scripts/lib/cli-value-options.sh`; without the hub it stops, with no fallback |
+| `scripts/linux/ci-coverage.sh` | `third_party/ANTfrastructure/linux/scripts/lib/coverage.sh`: gcovr for GCC, llvm-cov for clang |
+| `scripts/linux/run-static-analysis-format.sh` | `third_party/ANTfrastructure/linux/scripts/lib/code-quality.sh`; every analysis runs through `third_party/ANTfrastructure/linux/scripts/01-core/gates.sh` with its tools `require_tools`'d, never skipped: no tool, no green lane |
+| `scripts/linux/ci-build-and-test.sh` | `third_party/ANTfrastructure/linux/scripts/lib/cmake-build.sh` + `third_party/ANTfrastructure/linux/scripts/lib/ctest-run.sh` |
+| `scripts/linux/ci-profile-bench.sh` | `third_party/ANTfrastructure/linux/scripts/lib/cmake-build.sh`; the perf/benchmark run stays local |
+| `scripts/linux/renovate-local.sh` | `third_party/ANTfrastructure/linux/scripts/renovate-local.sh` (passes this repo's root) |
+| `scripts/linux/ci-docs.sh` | `third_party/ANTfrastructure/linux/scripts/lib/docs-build.sh`, its steps called one by one so the test-result pages exist before Sphinx reads them |
+| `scripts/linux/ci-release.sh` | `third_party/ANTfrastructure/linux/scripts/lib/cmake-build.sh` + `third_party/ANTfrastructure/linux/scripts/lib/app-packaging.sh`; `load_project_metadata` and `ensure_flatpak_tools` stay local |
+| `scripts/linux/ci-finalize.sh` | `third_party/ANTfrastructure/linux/scripts/01-core/bind-mount-ownership.sh`'s `fix_bind_mount_ownership` |
+| `scripts/linux/run-lint-gates.sh` | `third_party/ANTfrastructure/linux/scripts/run-lint-gates.sh` over this repo's root, always with `--ratchets` as CI passes it |

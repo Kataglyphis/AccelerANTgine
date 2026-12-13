@@ -1,5 +1,6 @@
 # Sphinx configuration: https://www.sphinx-doc.org/en/master/usage/configuration.html
 
+import importlib
 import pathlib
 import re
 
@@ -98,3 +99,9 @@ html_extra_path = [
 ]
 
 graphviz_output_format = "svg"
+
+
+def setup(app):
+    # Late import: the static lane has no Sphinx; the rewrite adds GitHub's user-content- prefix.
+    linkcheck = importlib.import_module("sphinx.builders.linkcheck")
+    app.connect("linkcheck-process-uri", linkcheck.rewrite_github_anchor)
