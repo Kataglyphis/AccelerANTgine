@@ -41,7 +41,7 @@ auto capital_of_france() -> ContractCase
     std::ifstream stream(KATAGLYPHIS_TEXT_CONTRACT);
     const auto contract = nlohmann::json::parse(stream);
     const auto &cases = contract.at("cases");
-    EXPECT_EQ(cases.size(), 1U);
+    EXPECT_EQ(cases.size(), 4U);
     const auto &found = cases.at(0);
     EXPECT_EQ(found.at("name").get<std::string>(), "capital-of-france");
     EXPECT_EQ(found.at("model").get<std::string>(), "smollm2_135m_instruct-cpu");
