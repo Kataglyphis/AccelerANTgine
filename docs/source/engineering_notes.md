@@ -132,7 +132,7 @@ uninstrumented. `gtest_discover_tests` runs every test case as its own process. 
 therefore points `LLVM_PROFILE_FILE` at `<build>/profraw/%p.profraw`, emptied first, for the ctest and fuzz
 runs. `ci-coverage.sh` merges every file there into one indexed profile before the hub's
 `coverage_llvm_report`, which takes one profile path and one object. The object is
-`lib/libAccelerANTgine.so`, where `Src/` lives. A test executable's own mapping holds only `Test/`, which the
+`libAccelerANTgine.so` in `lib/`, where `Src/` lives. A test executable's own mapping holds only `Test/`, which the
 ignore regex drops. The demo is the `AccelerANTgine_demo` program, outside the library's figure.
 
 ## Test models and skips
@@ -266,7 +266,7 @@ names with `accelerantgine_add_notice_text_root`.
 The Linux packages carry the image's own GStreamer, by the mechanism of the hub's
 [`linux-build-basics.md`](https://github.com/Kataglyphis/ANTfrastructure/blob/develop/docs/linux-build-basics.md#gstreamer-loads-from-the-package-alone).
 `cmake/CPackOptions.cmake` installs the plugins the pipelines and `webrtcsink` load into
-`lib/accelerantgine/gstreamer-1.0`. openh264 and libcamerasrc join when the image has them, and NSS's
+`gstreamer-1.0` under `lib/accelerantgine`. openh264 and libcamerasrc join when the image has them, and NSS's
 softokn and freebl sit beside `libnss3`. The `.deb` depends on glibc and EGL alone, which the arm64
 libcamera plugin links. `Src/bundled_gstreamer.cpp` sets the environment at load. It looks beside the
 library (embedded) and in `accelerantgine/` under it (this package, whose `libAccelerANTgine.so` sits in
@@ -287,7 +287,7 @@ a broken scanner, so `--gst_check` fails on its `External plugin loader failed` 
 `images/Engine_logo.bmp` (117 KiB, the family's ant) is the NSIS installer header image
 (`cmake/CPackOptions.cmake`), which CPack reads as a literal path at package time. It stays, and no LFS is
 introduced. `resources/configs/inference_config.toml`, which the demo compiles in, names
-`models/deim_dfine_n_coco.onnx` (Apache-2.0) from [ModelANT](https://github.com/Kataglyphis/ModelANT)'s
+`deim_dfine_n_coco.onnx` (Apache-2.0) from [ModelANT](https://github.com/Kataglyphis/ModelANT)'s
 release. `models/models.lock` pins it and its license and notice by SHA-256, and the hub's
 `fetch-data-lock.py` fetches them; no other fetcher exists here. No `Test/` suite loads it. `.gitignore`
 carries `*.onnx` with no exception, everything in `models/` but the README and the lock, and `*.bmp` with

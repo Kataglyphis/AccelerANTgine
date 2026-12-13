@@ -318,10 +318,10 @@ Available Build Presets
 - Linux RelWithDebInfo: ``linux-RelWithDebInfo-clang``, ``linux-RelWithDebInfo-GNU``
 - Linux release: ``linux-release-clang``, ``linux-release-GNU``
 - Linux riscv64 cross build: ``linux-riscv64-cross``
-- Windows debug: ``x64-ClangCL-Windows-Debug``, ``x64-MSVC-Windows-Debug``
+- Windows debug: ``x64-ClangCL-Windows-Debug``
 - Windows profile: ``x64-ClangCL-Windows-Profile``
 - Windows RelWithDebInfo: ``x64-ClangCL-Windows-RelWithDebInfo``
-- Windows release: ``x64-ClangCL-Windows-Release``, ``x64-MSVC-Windows-Release``
+- Windows release: ``x64-ClangCL-Windows-Release``
 
 Most Linux presets share ``build/``; ``linux-debug-clang-tsan``, ``linux-fuzz-clang``,
 ``linux-release-clang``, ``linux-riscv64-cross`` and every Windows preset have their own
@@ -338,8 +338,8 @@ Most Linux presets share ``build/``; ``linux-debug-clang-tsan``, ``linux-fuzz-cl
 Release Hardening
 ^^^^^^^^^^^^^^^^^
 
-``linux-release-clang``, ``linux-release-GNU`` and every clang-cl preset set
-``myproject_ENABLE_HARDENING``. With GCC or Clang on Linux it adds:
+``myproject_ENABLE_HARDENING`` is on by default, so every preset hardens. The release presets
+and every clang-cl preset also set it explicitly. With GCC or Clang on Linux it adds:
 
 - ANTfrastructure's ``Hardening.cmake`` flags: ``-D_FORTIFY_SOURCE=3``,
   ``-fstack-protector-strong``, ``-fstack-clash-protection``, ``-fcf-protection`` where the target
@@ -351,7 +351,7 @@ Release Hardening
 On clang-cl (through the hidden ``windows-clangcl``) it adds ``/sdl`` and ``/guard:cf`` on the
 compile, ``/NXCOMPAT /DYNAMICBASE /guard:cf`` (plus ``/CETCOMPAT`` on x64) on the link, and
 ``Build-Windows.ps1`` grades the CLI, the demo and the DLL with the hub's ``Assert-PeHardening``
-(ASLR, high-entropy ASLR, DEP and the CFG bit). The MSVC presets leave it off, and Android builds
+(ASLR, high-entropy ASLR, DEP and the CFG bit). Android builds
 configure without these presets and stay off too.
 
 ``scripts/linux/ci-release.sh`` checks the result with ``scripts/linux/verify-package-hardening.sh``
@@ -478,7 +478,7 @@ packages and builds the docs:
      --runner ubuntu-26.04 \
      --docs-out build/build/html
 
-A direct docs build, written to ``docs/build/html/index.html``, from the repository root (the
+A direct docs build, written to ``docs/build``, from the repository root (the
 family theme in ``pyproject.toml`` is a path into the recursive submodule checkout, and it needs
 Python 3.14 or newer):
 

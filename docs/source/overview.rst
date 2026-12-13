@@ -11,7 +11,7 @@ Key Features
 - Build system: CMake >= 3.31.6
 - Performance benchmarks (``Test/perf``)
 - Linux and Windows
-- Clang, GNU and MSVC
+- Clang and GNU, Windows through clang-cl
 - Rust in every build: ``Src/rusty_code``, through Corrosion and cxx
 
 Project Layout
@@ -85,8 +85,7 @@ in ``AGENTS.md`` § 5.
 What CI builds with, in the family's container images:
 
 - Windows Server 2025 x64: **clang-cl (LLVM 23)** with the VS 2026 toolset
-  (MSVC 14.51); ``cl.exe`` builds (``msvc-debug``, the ``x64-MSVC-*`` presets)
-  exist, but no lane runs them
+  (MSVC 14.51).
 - `clang-cl <https://learn.microsoft.com/de-de/cpp/build/clang-support-msbuild?view=msvc-170>`_
   to compile the Rust crate on Windows
 - Windows arm64: a **clang-cl** cross build of the Release and Debug
