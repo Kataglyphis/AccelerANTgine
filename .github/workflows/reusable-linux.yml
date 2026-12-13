@@ -58,7 +58,7 @@ jobs:
           fetch-depth: '0'
           submodules: recursive
 
-      # sccache for clang, ccache for GCC; only pushes to develop save, so other runs spend no quota.
+      # sccache for clang and GCC alike; only pushes to develop save, so other runs spend no quota.
       - name: Restore compiler cache
         id: cc
         uses: Kataglyphis/ANTfrastructure/.github/actions/compiler-cache-restore@develop
