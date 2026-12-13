@@ -14,8 +14,9 @@ RELEASED_IDS = [504, 3575, 282, 4649, 314, 7042, 30, 2]
 
 def test_capital_of_france_decodes_the_released_tokens():
     cases = json.loads(CONTRACT.read_text(encoding="utf-8"))["cases"]
-    assert [case["name"] for case in cases] == ["capital-of-france"]
+    assert [case["name"] for case in cases] == ["capital-of-france"] * 4
     case = cases[0]
+    assert case["model"] == "smollm2_135m_instruct-cpu"
     assert case["expected_ids"] == RELEASED_IDS
     generator = ki.TextGenerator()
     generator.initialize(pathlib.Path(os.environ["KATAGLYPHIS_TEXT_CONTRACT_MODEL"]))
