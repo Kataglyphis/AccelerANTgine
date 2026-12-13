@@ -46,7 +46,7 @@ topic → owning document.
 | The riscv64 cross lane | `third_party/ANTfrastructure/docs/riscv64-cross-test-lanes.md` |
 | ONNX Runtime's one source (the chain build) and the G6 census | `third_party/ANTfrastructure/docs/onnxruntime-single-source.md` |
 | Bind mount vs tar-pipe, Dev Drive filter setup, container reuse | `third_party/ANTfrastructure/docs/windows-container-build-performance.md` |
-| sccache across build hosts | `third_party/ANTfrastructure/docs/windows-build-resources.md` § *Two cache levels*, `third_party/ANTfrastructure/linux/sccache-s3/README.md` |
+| The sccache standard: two cache levels, every compiler | `third_party/ANTfrastructure/docs/sccache-standard.md` |
 | clang-format / clang-tidy / cmake-format and the canonical configs | `third_party/ANTfrastructure/docs/code-quality-tooling.md`; cmake-format uses the hub's locked uv tool project |
 | Job counts, per-job memory, why a build got OOM-killed | `third_party/ANTfrastructure/docs/build-parallelism-memory-tuning.md` |
 | The five shell-safety bug classes | `third_party/ANTfrastructure/AGENTS.md` § *Shell safety conventions* |
