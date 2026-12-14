@@ -69,7 +69,7 @@ Build Matrix Summary
 --------------------
 
 ``CMakePresets.json`` and the GitHub workflows encode the build matrix; which lane runs when is
-in ``AGENTS.md`` § 5.
+in :doc:`ci`.
 
 - Linux x64 and arm64: ``.github/workflows/linux-x64.yml`` and
   ``.github/workflows/linux-arm64.yml``, both calling the reusable
@@ -93,6 +93,6 @@ What CI builds with, in the family's container images:
 - Ubuntu 26.04 x64: **Clang 23** and **GCC 16.2**
 - Ubuntu 26.04 arm64: **Clang 23** and **GCC 16.2**
 - Linux riscv64: cross-built on amd64 with the image's distro clang 22 and tested
-  under QEMU (``AGENTS.md`` § 5, *The riscv64 lane*)
+  under QEMU (:doc:`ci`, *The riscv64 lane in detail*)
 
 Which suites each build type compiles, and where each lane runs them: :ref:`the-suites`.

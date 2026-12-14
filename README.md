@@ -42,15 +42,8 @@ cmake --preset linux-debug-clang && cmake --build --preset linux-debug-clang
 ```
 
 Run it in the family's Linux image (`ghcr.io/kataglyphis/kataglyphis_beschleuniger:latest`):
-configure requires its chain ONNX Runtime. On Windows,
+configure needs its chain-built ONNX Runtime. On Windows,
 `pwsh -NoProfile -File .\scripts\windows\Invoke-ContainerBuild.ps1` builds in the Windows image.
-Its [Windows workflow](https://hardwareacceleratedai.jonasheinle.de/windows_workflow.html)
-describes the shared container source selection used by both Windows wrappers.
-The Windows x64 lint job calls ANTfrastructure's shared PowerShell quality workflow, which installs
-the pinned analyzer with retries when PowerShell Gallery is temporarily unavailable.
-Windows build-wiring tests use the shared AST reader to reject syntax errors before checking steps.
-The Windows CLI and demo executables embed the project icon through ANTfrastructure's shared CMake helper.
-The MSIX also includes and verifies the project license; selected packaging fails when its SDK, manifest or logo is missing.
 A release needs no build:
 [Install From A Release](https://hardwareacceleratedai.jonasheinle.de/getting_started.html#install-from-a-release).
 
@@ -64,7 +57,7 @@ A release needs no build:
 | Language models on ONNX Runtime GenAI: C++, C, Python and the CLI | [Text generation](https://hardwareacceleratedai.jonasheinle.de/text_generation.html) |
 | Tests, CI argument checks, profiling, static analysis | [Development Workflow](https://hardwareacceleratedai.jonasheinle.de/development_workflow.html) |
 | Windows container builds, shared runtime staging and host runs | [Windows Workflow](https://hardwareacceleratedai.jonasheinle.de/windows_workflow.html) |
-| Unverified GPU package candidates, on request | [Getting Started](https://hardwareacceleratedai.jonasheinle.de/getting_started.html#gpu-package-candidates) |
+| Execution providers and GPU packages | [Execution providers](https://hardwareacceleratedai.jonasheinle.de/execution_providers.html) |
 | Log levels (`--log_level`, `ACCELERANTGINE_LOG_LEVEL`) | [Logging](https://hardwareacceleratedai.jonasheinle.de/getting_started.html#logging) |
 | Third-party licences in every package and wheel | [Licenses](https://hardwareacceleratedai.jonasheinle.de/third_party_licenses.html) |
 | The C++ and C API | [API Reference](https://hardwareacceleratedai.jonasheinle.de/api_reference.html) |
@@ -72,7 +65,7 @@ A release needs no build:
 | CI test results and coverage | [Test Results](https://hardwareacceleratedai.jonasheinle.de/test_results.html) |
 | Quality reports, Ruff, ty, PowerShell checks | [quality tooling](https://github.com/Kataglyphis/ANTfrastructure/blob/develop/docs/code-quality-tooling.md) |
 | The demo's model, fetched by checksum | [models/README.md](https://github.com/Kataglyphis/AccelerANTgine/blob/develop/models/README.md) |
-| Rules for agents and contributors; dependency upgrades with Renovate | [AGENTS.md](https://github.com/Kataglyphis/AccelerANTgine/blob/develop/AGENTS.md) |
+| Rules and commands for agents and contributors | [AGENTS.md](https://github.com/Kataglyphis/AccelerANTgine/blob/develop/AGENTS.md) |
 | Known work | [BACKLOG.md](https://github.com/Kataglyphis/AccelerANTgine/blob/develop/BACKLOG.md) |
 | Changes | [CHANGELOG.md](https://github.com/Kataglyphis/AccelerANTgine/blob/develop/CHANGELOG.md) |
 

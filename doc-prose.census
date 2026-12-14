@@ -1,10 +1,10 @@
 # <page> | <metric> | <value>: a value may only fall. verify_doc_prose.py --write lowers the rows.
-AGENTS.md | avg-sentence | 17.6
-AGENTS.md | long-share | 9.0
+AGENTS.md | avg-sentence | 12.2
+AGENTS.md | long-share | 1.2
 AGENTS.md | ids-per-k | 0.0
-AGENTS.md | bold-per-k | 6.0
-AGENTS.md | words | 2996
-README.md | avg-sentence | 13.3
+AGENTS.md | bold-per-k | 0.0
+AGENTS.md | words | 1492
+README.md | avg-sentence | 12.1
 README.md | long-share | 0.0
 README.md | ids-per-k | 0.0
 README.md | bold-per-k | 7.0
@@ -12,10 +12,10 @@ docs/source/development_workflow.rst | avg-sentence | 18.1
 docs/source/development_workflow.rst | long-share | 15.0
 docs/source/development_workflow.rst | ids-per-k | 1.0
 docs/source/development_workflow.rst | bold-per-k | 7.7
-docs/source/getting_started.rst | avg-sentence | 17.6
-docs/source/getting_started.rst | long-share | 11.5
-docs/source/getting_started.rst | ids-per-k | 1.8
-docs/source/getting_started.rst | bold-per-k | 2.6
+docs/source/getting_started.rst | avg-sentence | 14.8
+docs/source/getting_started.rst | long-share | 10.5
+docs/source/getting_started.rst | ids-per-k | 0.0
+docs/source/getting_started.rst | bold-per-k | 0.0
 docs/source/inference_preprocessing.rst | avg-sentence | 17.8
 docs/source/inference_preprocessing.rst | long-share | 13.6
 docs/source/inference_preprocessing.rst | ids-per-k | 0.0

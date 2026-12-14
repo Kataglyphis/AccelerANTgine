@@ -241,6 +241,10 @@ hub's `PYTHON_VERSION`. The hub's `free-threaded-wheel.py prove` fails the lane 
 the GIL. `Test/python/test_threading.py` crashes without the locks, on the GIL wheel too, because the runs
 release the GIL.
 
+The locks: `OnnxInferenceEngine` and `YoloDetector` each hold a `std::shared_mutex`. Runs share it and
+`initialize` takes it alone. Every bound field takes `nb::lock_self()`. Binding code copies its Python
+arguments before it releases the GIL.
+
 `Bindings/python/kataglyphis_inference/_core.pyi` is the stub nanobind's stubgen writes into the build tree,
 so ty resolves `._core` without a build. `ci-python-bindings.sh` runs `scripts/linux/check-python-stub.py` on
 both wheels and fails on any byte of difference. `Bindings/python/stubgen-patterns.txt` adds `__version__`,
@@ -308,3 +312,6 @@ Renovate: the default run checks every direct `.gitmodules` entry against its re
 wrapper initializes an absent hub submodule only for a real `--apply`; report and dry-run need it checked
 out already. The CMake pins come from the hub preset's `custom.regex` managers and are detected by the
 default run. This repo has no `.github/dependabot.yml`.
+`--managers pep621` checks only the `pyproject.toml` pins, and `--managers custom.regex` only the CMake
+pins in `third_party/CMakeLists.txt`. `--apply --dry-run` prints the plan; `--apply` moves gitlinks,
+manifests and their locks. Moving FUZZTEST's gitlink may raise the abseil pin's floor.
