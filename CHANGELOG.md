@@ -18,6 +18,19 @@ belongs in the **Changed** list below with that consequence spelled out.
 
 ## [Unreleased]
 
+### Added (2026-12-08, AMD's plugin MIGraphX EP checked on the card in the rocm image)
+
+- `scripts/linux/check-migraphx-plugin-image.sh` runs the demo's `--device migraphx` in `:latest-rocm` with the image's
+  module (`ORT_AMDGPU_EP_ROOT`, `libmigraphx-ep.so`), checks the profile with the hub's `verify_ort_profile.py` and
+  prints the session placement from `migraphx_placement.py`, which registers the plugin through the hub's
+  `ort_plugin_eps.py`. `ort-provider.sh` is the hub's `ort_select_provider`, adapted to `cpu` and `migraphx`; a missing
+  module fails and never falls back to the CPU. The engine and the packaging need no change: they load the plugin since
+  2026-11-12.
+- On the RX 9070 XT (gfx1201), `--device /dev/kfd --device /dev/dri`, no `HIP_VISIBLE_DEVICES`: the DEIM detector's
+  MIGraphX session places all nodes on `MIGraphX` in one partition and none on `CPUExecutionProvider`; the CPU-only
+  session of the same model has 790 nodes. 2026-11-07 had 13 on the CPU. Packages, detector parity and the commit suite
+  are not measured yet.
+
 ### Changed (2026-12-07, the MSVC runtime is pinned by the hub's `cmake/MsvcRuntime.cmake`)
 
 - Every compiled target takes the runtime that `CMAKE_MSVC_RUNTIME_LIBRARY` names, and a configure that would still link
