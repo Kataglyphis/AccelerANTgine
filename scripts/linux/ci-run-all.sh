@@ -4,6 +4,7 @@ set -euo pipefail
 _SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck disable=SC1091
 source "${_SCRIPT_DIR}/ci-common.sh"
+require_container_run
 
 COMPILER="clang"
 RUNNER="ubuntu-26.04"

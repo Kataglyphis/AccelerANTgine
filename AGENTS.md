@@ -202,16 +202,16 @@ The why and the detail behind each rule: [`docs/source/engineering_notes.md`](do
 
 ## 5. Build, run, test
 
-Prefer local runs: [how](https://github.com/Kataglyphis/ANTfrastructure/blob/develop/docs/consumer-image-contract.md#run-it-locally-first).
+Local runs go through the CI image: `bash scripts/linux/run-in-container.sh <command>` adds both sccache levels
+([`sccache-standard.md`](third_party/ANTfrastructure/docs/sccache-standard.md)). The lane scripts refuse a host run.
 
 Programs: the CLI `AccelerANTgine_cli` (`cli_main.cpp`) and the demo `AccelerANTgine_demo`
 (`inference_demo.cpp`), installed when this is the top-level project. The CLI's `--webrtc` exits 1 when the stream
 fails and 0 on a stop signal or a finite source's end.
 
-The whole Linux CI chain, `bash scripts/linux/ci-run-all.sh`, runs `ci-init.sh` → `ci-build-and-test.sh` → `ci-coverage.sh` → `run-static-analysis-format.sh` →
+The whole Linux CI chain, `ci-run-all.sh`, runs `ci-init.sh` → `ci-build-and-test.sh` → `ci-coverage.sh` → `run-static-analysis-format.sh` →
 `ci-profile-bench.sh` → `ci-python-bindings.sh` (clang only) → `check-junit-skips.py` → `ci-release.sh` →
-`ci-docs.sh` → `ci-finalize.sh`; `--part <name>` runs one. Each lane keeps its accepted flags; an unknown flag or
-a missing value fails before a product build starts ([`ci.md` § The Linux chain](docs/source/ci.md#the-linux-chain)).
+`ci-docs.sh` → `ci-finalize.sh`; `--part <name>` runs one ([`ci.md` § The Linux chain](docs/source/ci.md#the-linux-chain)).
 
 Gates you must not weaken ([`ci.md`](docs/source/ci.md#gates-in-the-chain)):
 

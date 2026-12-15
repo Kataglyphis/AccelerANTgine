@@ -2,6 +2,10 @@
 # Build a GPU package candidate without claiming hardware verification.
 set -euo pipefail
 
+# shellcheck disable=SC1091
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/ci-common.sh"
+require_container_run
+
 variant="${GPU_VARIANT:?GPU_VARIANT must select nvidia or amd}"
 arch="$(uname -m)"
 case "${variant}:${arch}" in

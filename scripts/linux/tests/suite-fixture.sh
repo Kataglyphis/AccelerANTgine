@@ -2,6 +2,8 @@
 # Shared root, scratch directory and failure accounting for the Bash suites; it asserts nothing by itself.
 
 export SUITE_ROOT
+# The suites drive the guarded lane scripts with stubs, on CI's bare runner too; test-require-container-run.sh owns the guard.
+export KATAGLYPHIS_IN_CONTAINER=1
 SUITE_ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)
 failures=0
 
@@ -55,10 +57,11 @@ suite_new_workspace() {
   printf '%s\n' "${workspace}"
 }
 
-# Usage: suite_log_stubs; prints the info and die a stubbed ci-common.sh or common.sh starts with.
+# Usage: suite_log_stubs; prints the info, die and guard a stubbed ci-common.sh or common.sh starts with.
 suite_log_stubs() {
   cat <<'STUB'
 info() { :; }
 die() { printf '%s\n' "$*" >&2; exit 1; }
+require_container_run() { :; }
 STUB
 }

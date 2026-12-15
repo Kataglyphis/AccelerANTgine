@@ -20,6 +20,14 @@ info "ANTfrastructure core library loaded from ${_ANTFRASTRUCTURE_CORE}"
 
 antfrastructure_source linux/scripts/lib/cli-value-options.sh
 
+# The lanes run in the CI image: scripts/linux/run-in-container.sh sets the marker, a host run stops here.
+require_container_run() {
+    [[ "${KATAGLYPHIS_IN_CONTAINER:-}" == 1 ]] && return 0
+    printf 'error: %s runs in the CI image only: bash scripts/linux/run-in-container.sh bash scripts/linux/%s ...\n' \
+        "${0##*/}" "${0##*/}" >&2
+    exit 2
+}
+
 ci_unknown_argument() { die "Unknown argument: $1"; }
 
 # Every JUnit report one leg writes; the skip gate requires each, so a report that vanishes fails too.

@@ -78,6 +78,8 @@ mapfile -t calls < "${UV_TEST_LOG}"
    "${calls[11]}" == 'uv export '* && "${calls[12]}" == *' --no-deps -r '* &&
    "${calls[13]}" == 'python -m pytest '* && "${calls[14]}" == 'python -m pytest '*contract_text_generation.py* ]] ||
   { printf 'wheel lifecycle changed\n' >&2; exit 1; }
+[[ "${calls[0]}" == *' -C cmake.define.COMPILER_CACHE=sccache '* && "${calls[7]}" == *' -C cmake.define.COMPILER_CACHE=sccache '* ]] ||
+  { printf 'a wheel build bypassed sccache\n' >&2; exit 1; }
 [[ "${calls[5]}" != *contract_text_generation.py* ]] || { printf 'the contract joined the model-free run\n' >&2; exit 1; }
 : > "${UV_TEST_LOG}"
 export UV_TEST_FAIL_EXPORT=1

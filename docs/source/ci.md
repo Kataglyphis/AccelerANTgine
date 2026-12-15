@@ -72,6 +72,11 @@ red part names itself, and every part after a green build still runs. `all`, the
 order and skips the rest after a failed build. The Cargo home lives in the workspace's `.cache/cargo`, so
 it outlasts each part's container.
 
+Locally every lane script runs through `bash scripts/linux/run-in-container.sh <command>`, the hub's
+`run-in-ci-image.sh` with the sccache disk and S3 levels
+([`sccache-standard.md`](https://github.com/Kataglyphis/ANTfrastructure/blob/develop/docs/sccache-standard.md)).
+Its runner sets `KATAGLYPHIS_IN_CONTAINER=1`; without it the lane scripts refuse to run. In CI the hub's container action sets it.
+
 Eight entry scripts share `ci_parse_value_options` in `ci-common.sh`, backed by the hub's
 `parse_cli_value_options`. Each lane keeps its accepted flags, defaults and last-value-wins order. An
 unknown flag or a missing value fails before a product build starts. The Linux lint lane runs
@@ -246,4 +251,5 @@ These scripts are wrappers, not implementations: change behaviour upstream, not 
 | `scripts/linux/ci-docs.sh` | `third_party/ANTfrastructure/linux/scripts/lib/docs-build.sh`, its steps called one by one so the test-result pages exist before Sphinx reads them |
 | `scripts/linux/ci-release.sh` | `third_party/ANTfrastructure/linux/scripts/lib/cmake-build.sh` + `third_party/ANTfrastructure/linux/scripts/lib/app-packaging.sh`; `load_project_metadata` and `ensure_flatpak_tools` stay local |
 | `scripts/linux/ci-finalize.sh` | `third_party/ANTfrastructure/linux/scripts/01-core/bind-mount-ownership.sh`'s `fix_bind_mount_ownership` |
+| `scripts/linux/run-in-container.sh` | `third_party/ANTfrastructure/linux/scripts/run-in-ci-image.sh`, with named Cargo and sccache volumes |
 | `scripts/linux/run-lint-gates.sh` | `third_party/ANTfrastructure/linux/scripts/run-lint-gates.sh` over this repo's root, always with `--ratchets` as CI passes it |
