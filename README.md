@@ -57,12 +57,14 @@ A release needs no build:
 | Language models on ONNX Runtime GenAI: C++, C, Python and the CLI | [Text generation](https://hardwareacceleratedai.jonasheinle.de/text_generation.html) |
 | Tests, CI argument checks, profiling, static analysis | [Development Workflow](https://hardwareacceleratedai.jonasheinle.de/development_workflow.html) |
 | Windows container builds, shared runtime staging and host runs | [Windows Workflow](https://hardwareacceleratedai.jonasheinle.de/windows_workflow.html) |
-| Execution providers and GPU packages | [Execution providers](https://hardwareacceleratedai.jonasheinle.de/execution_providers.html) |
+| Which provider runs where, and its package | [Execution providers](https://hardwareacceleratedai.jonasheinle.de/execution_providers.html) |
 | Log levels (`--log_level`, `ACCELERANTGINE_LOG_LEVEL`) | [Logging](https://hardwareacceleratedai.jonasheinle.de/getting_started.html#logging) |
 | Third-party licences in every package and wheel | [Licenses](https://hardwareacceleratedai.jonasheinle.de/third_party_licenses.html) |
 | The C++ and C API | [API Reference](https://hardwareacceleratedai.jonasheinle.de/api_reference.html) |
-| Include graphs | [Architecture](https://hardwareacceleratedai.jonasheinle.de/graphviz_files.html) |
-| CI test results and coverage | [Test Results](https://hardwareacceleratedai.jonasheinle.de/test_results.html) |
+| Include graphs | [Include graphs](https://hardwareacceleratedai.jonasheinle.de/graphviz_files.html) |
+| What CI runs: the chain, the lanes, the release | [Continuous integration](https://hardwareacceleratedai.jonasheinle.de/ci.html) |
+| Detection, MIGraphX, ONNX Runtime, LLVM: the traps | [Engineering notes](https://hardwareacceleratedai.jonasheinle.de/engineering_notes.html) |
+| CI test results and coverage | [Test Results](https://hardwareacceleratedai.jonasheinle.de/test-results/index.html) |
 | Quality reports, Ruff, ty, PowerShell checks | [quality tooling](https://github.com/Kataglyphis/ANTfrastructure/blob/develop/docs/code-quality-tooling.md) |
 | The demo's model, fetched by checksum | [models/README.md](https://github.com/Kataglyphis/AccelerANTgine/blob/develop/models/README.md) |
 | Rules and commands for agents and contributors | [AGENTS.md](https://github.com/Kataglyphis/AccelerANTgine/blob/develop/AGENTS.md) |

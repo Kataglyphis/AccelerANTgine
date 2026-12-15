@@ -1,12 +1,11 @@
-:orphan:
-
 Test Results
 ============
 
-Before Sphinx runs, ``scripts/linux/ci-docs.sh`` renders each JUnit report the
-test step wrote (``docs/test_results*.xml``) into a page in this folder, with
-``scripts/linux/junit_to_markdown.py``; a build that found no report gets a page
-saying so.
+The Linux CI chain (``scripts/linux/ci-run-all.sh``, :ref:`linux-build-and-test`) writes both reports:
+
+- One page per JUnit report of the test step, listed below. ``scripts/linux/junit_to_markdown.py``
+  renders each ``docs/test_results*.xml`` before Sphinx runs. A build without a report gets a page saying so.
+- `Coverage report <../coverage/index.html>`_: the coverage HTML under ``docs/coverage``.
 
 .. toctree::
    :maxdepth: 1

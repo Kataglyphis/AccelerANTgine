@@ -59,7 +59,6 @@ if [[ "${COMPILER}" == "clang" && "${RUNNER}" == "ubuntu-26.04" ]]; then
     /*) DOCS_BUILD_SVG_SOURCE_DIR="${DOCS_OUT}" ;;
     *)  DOCS_BUILD_SVG_SOURCE_DIR="${WORKSPACE_DIR}/${DOCS_OUT}" ;;
   esac
-  DOCS_BUILD_GENERATOR_SCRIPT="graphviz_generator.py"
 
   # The library's bare `cp *.svg` fails with an unexplained "cannot stat", so name the producer first.
   compgen -G "${DOCS_BUILD_SVG_SOURCE_DIR}/*.svg" >/dev/null \
@@ -69,7 +68,6 @@ if [[ "${COMPILER}" == "clang" && "${RUNNER}" == "ubuntu-26.04" ]]; then
 
   # Test-result pages, one per JUnit report ci-build-and-test.sh wrote.
   results_dir="${WORKSPACE_DIR}/docs/source/test-results"
-  # Only generated pages match: the hand-written file here is index.rst.
   rm -f "${results_dir}"/*.md
   shopt -s nullglob
   reports=("${WORKSPACE_DIR}"/docs/test_results*.xml)
