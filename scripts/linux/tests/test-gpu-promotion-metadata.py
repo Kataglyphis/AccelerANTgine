@@ -116,11 +116,11 @@ WORKFLOW_MUTATIONS = (
         "          python3 -I third_party/ANTfrastructure/shared/python/tests/test_compare_detector_parity.py || true",
     ),
     (
-        "          python3 -I third_party/ANTfrastructure/shared/python/compare_detector_parity.py --help | grep -q -- --pairwise",
+        "          grep -q -- --pairwise < <(python3 -I third_party/ANTfrastructure/shared/python/compare_detector_parity.py --help)",
         "          true # skipped pairwise API check",
     ),
     (
-        "          python3 -I third_party/ANTfrastructure/shared/python/verify_ort_profile.py --help | grep -q -- --min-runs",
+        "          grep -q -- --min-runs < <(python3 -I third_party/ANTfrastructure/shared/python/verify_ort_profile.py --help)",
         "          true # skipped profile interval API check",
     ),
     (
@@ -207,9 +207,9 @@ def _contract_runner_and_parity_tests(workflow, preflight):
 
 def _contract_profile_api_and_conditions(preflight, gpu, clean_profile, profile):
     return (
-        "          python3 -I third_party/ANTfrastructure/shared/python/compare_detector_parity.py --help | grep -q -- --pairwise"
+        "          grep -q -- --pairwise < <(python3 -I third_party/ANTfrastructure/shared/python/compare_detector_parity.py --help)"
         in preflight.splitlines()
-        and "          python3 -I third_party/ANTfrastructure/shared/python/verify_ort_profile.py --help | grep -q -- --min-runs"
+        and "          grep -q -- --min-runs < <(python3 -I third_party/ANTfrastructure/shared/python/verify_ort_profile.py --help)"
         in preflight.splitlines()
         and "        if: ${{ inputs.promote-verified }}"
         in profile.group(1).splitlines()
