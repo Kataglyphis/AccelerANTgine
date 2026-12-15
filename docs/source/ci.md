@@ -1,6 +1,6 @@
 # Continuous integration
 
-The lanes, what each runs and the gates behind them. The rules an agent needs first are in
+The lanes, what each runs and the gates behind them. The commands and rules an agent needs first are in
 [`AGENTS.md` § 5](https://github.com/Kataglyphis/AccelerANTgine/blob/develop/AGENTS.md#5-build-run-test).
 
 ## Rounds and the release
@@ -53,13 +53,8 @@ direct submodules, while a recursive checkout follows ANTfrastructure's document
 
 Only the `on:` filters and the inputs of `lint-gates.yml` and `submodule-pins.yml` stay local:
 `ratchets: true` for the lint gates and `pester-version: '6.2.0'` for the pins. `lint-gates.yml` runs the
-aggregator a dev box runs with `bash scripts/linux/run-lint-gates.sh`, against the same explicit root. It
-reaches it from the hub checkout rather than through the wrapper, because the wrappers sit at different
-paths across the family.
-
-Every job that owns a runner carries `timeout-minutes`, every workflow declares `permissions:`, and every
-upload sets `if-no-files-found: error`. These are the hub's workflow conventions
-(`verify_workflow_conventions.py`), at zero findings here.
+same aggregator as `bash scripts/linux/run-lint-gates.sh`, against the same root. Every workflow follows the
+hub's [workflow conventions](https://github.com/Kataglyphis/ANTfrastructure/blob/develop/docs/gate-history.md#six-fleet-workflow-conventions-workflow-lint).
 
 ## The Linux chain
 
@@ -92,20 +87,42 @@ Coverage has a floor per compiler. `ci-coverage.sh` fails below 83 % lines and 6
 `build/`. Each Linux leg uploads `test-reports-<arch>-<compiler>` (every JUnit report, the coverage
 summary, the clang-tidy log), which `quality-report.toml` reads.
 
-Hardening is on by default, so every preset hardens. `linux-release-clang`, `linux-release-GNU` and every clang-cl preset (the
-hidden `windows-clangcl`) set `myproject_ENABLE_HARDENING`. The hub's `Hardening.cmake` then flags project
-targets and statically linked dependencies. On Linux that is PIE and `-z relro -z now`. On Windows it is
-`/sdl /guard:cf` and the link's `/NXCOMPAT /DYNAMICBASE /guard:cf`, with `/CETCOMPAT` on x64.
-`Build-Windows.ps1` runs the hub's `Assert-PeHardening` over `AccelerANTgine.exe`,
-`AccelerANTgine_demo.exe` and `AccelerANTgine.dll`. Android builds leave it off.
-`ci-release.sh` runs `verify-package-hardening.sh`. It fails unless the `.deb` and the `.tar.gz` ship a PIE,
-BIND_NOW, stack-protected CLI and demo and a BIND_NOW, stack-protected library, with a `__*_chk` import in
-the CLI and the library. `test-verify-package-hardening.sh` holds each case.
+### Hardening
 
-The warning census: on x64, `ci-run-all.sh --part build-test` grades `build/build.log` against
+`myproject_ENABLE_HARDENING` is on by default, so every preset hardens. The release presets and every
+clang-cl preset also set it. With GCC or Clang on Linux it adds:
+
+- the hub's `Hardening.cmake` flags: `-D_FORTIFY_SOURCE=3`, `-fstack-protector-strong`,
+  `-fstack-clash-protection`, `-fcf-protection` where the target supports it, and `_GLIBCXX_ASSERTIONS`;
+- the same compile flags on the statically linked dependencies in `third_party/`, whose code ships
+  inside the CLI;
+- PIE executables and `-z relro -z now` links (`cmake/ProjectOptions.cmake`).
+
+On clang-cl (the hidden `windows-clangcl`) it adds `/sdl /guard:cf` to the compile and
+`/NXCOMPAT /DYNAMICBASE /guard:cf` to the link, with `/CETCOMPAT` on x64. `Build-Windows.ps1` grades
+`AccelerANTgine.exe`, `AccelerANTgine_demo.exe` and `AccelerANTgine.dll` with the hub's
+`Assert-PeHardening`: ASLR, high-entropy ASLR, DEP and the CFG bit. Android builds leave it off.
+
+`ci-release.sh` runs `verify-package-hardening.sh` inside the `.deb` and the `.tar.gz`:
+
+| ELF | Required |
+| --- | --- |
+| `AccelerANTgine` (the CLI) | PIE (type `DYN` with `INTERP`), BIND_NOW, `__stack_chk_fail`, a `__*_chk` import |
+| `AccelerANTgine_demo` | PIE, BIND_NOW, `__stack_chk_fail` |
+| `libAccelerANTgine.so` | BIND_NOW, `__stack_chk_fail`, a `__*_chk` import |
+
+The demo calls no libc function `_FORTIFY_SOURCE` can bound, so it needs no `__*_chk` import. The gate
+does not check CET or IBT notes, `GNU_RELRO` segments, static linking, the other bundled libraries, the
+AppImage or the Flatpak. Run it on any package directory with
+`bash scripts/linux/verify-package-hardening.sh build-release`. `test-verify-package-hardening.sh`
+builds synthetic packages with each property removed.
+
+### Warning census
+
+On x64, `ci-run-all.sh --part build-test` grades `build/build.log` against
 `scripts/linux/warning-census.txt`. A new warning fails, and so does a fixed one until its row is
 lowered. Three `-Wno-error` keep only the warnings of nlohmann's module and Abseil's headers as warnings.
-The rules are the hub's `third_party/ANTfrastructure/docs/code-quality-tooling.md` § *The warning census*.
+The rules are the hub's [warning census](https://github.com/Kataglyphis/ANTfrastructure/blob/develop/docs/gate-history.md#the-warning-census).
 
 ## Benchmarks
 
@@ -139,8 +156,7 @@ alike. It also times SmolLM2-135M's first token and decode rate through the C++ 
 `mutations.yml` proves the gates can fail. It calls the hub's `mutation-gates.yml` over
 `scripts/linux/tests/lane-mutations.json`. The recipes cover the skip gate, the coverage floors, the
 chain-only ORT proof (`accelerantgine_assert_ort_chain_build`), the static-analysis gates and
-the one version (`test-version-single-source.sh`). The embedded-text include's recipes moved to the hub with
-`EmbedTextFile.cmake`.
+the one version (`test-version-single-source.sh`).
 Each runs through fixture inputs and stub tools on a hosted runner, and it builds no C++.
 
 `cxx-mutations.yml` holds the recipes against `Src/` (`scripts/linux/tests/cxx-mutations.json`). Weekly and
@@ -169,7 +185,7 @@ coverage pages, and `reusable-linux.yml` uploads `docs/build/html/` as `accelera
 a dead internal link or anchor. It publishes only on a push to `develop` or `main`, with
 `SERVER`/`USERNAME`/`PW` mapped onto its `FTP_*`. A pull request builds and checks the site but publishes
 nothing. A push builds HTML only. `docs-linkcheck.yml` runs Sphinx's external link check over the written
-pages every Monday and by hand, since an external 403 once held back the packages of six develop runs.
+pages every Monday and by hand, so an external 403 never holds back a develop run.
 The rest is in the hub's
 [`docs-sites.md`](https://github.com/Kataglyphis/ANTfrastructure/blob/develop/docs/docs-sites.md#the-reusable-workflow).
 
@@ -209,8 +225,7 @@ On a cross build `Build-Windows.ps1`:
   by their summaries, the benchmarks by exit code (`--benchmark_min_time=0.05s`).
 
 That Release tree is also the packaged one, so the suites must install nothing. FuzzTest is added
-`EXCLUDE_FROM_ALL`, which drops its install rules: ANTLR's name a runtime nobody builds, and
-`cmake --install` died on it. gtest gets `INSTALL_GTEST OFF`.
+`EXCLUDE_FROM_ALL`, which drops its install rules, and gtest gets `INSTALL_GTEST OFF`.
 
 Both arches ship the same product. clangcl-release configures `KATAGLYPHIS_PACKAGE_DLL_DIR`, the hub's
 `kataglyphis_install_package_dlls`, and fills it after the build with `Copy-PeImportClosure` over

@@ -3,8 +3,12 @@ AccelerANTgine documentation
 
 .. rst-class:: hero-section
 
-Native C++ inference library with C API bindings, Python bindings and CLI tooling, built and
-tested on Linux x64, arm64 and riscv64 and on Windows x64 and arm64.
+AccelerANTgine is a C++23 inference library: ONNX Runtime runs the models, GStreamer carries the
+media, and WebRTC streams the result. Use it through its C API, its Python bindings or its CLI. It
+is built and tested on Linux x64, arm64 and riscv64 and on Windows x64 and arm64.
+
+New here? Start with :doc:`getting_started` to install a release or build from source. The
+:doc:`overview` names the features and the layout.
 
 .. grid:: 2
    :gutter: 2
@@ -14,6 +18,12 @@ tested on Linux x64, arm64 and riscv64 and on Windows x64 and arm64.
       :link-type: doc
 
       Prerequisites, a release install, presets, the Rust crate, Python bindings, the docs build.
+
+   .. grid-item-card:: Execution Providers
+      :link: execution_providers
+      :link-type: doc
+
+      CPU, CUDA, MIGraphX and DirectML, profiling, the GPU packages.
 
    .. grid-item-card:: API Reference
       :link: api_reference
@@ -47,10 +57,11 @@ tested on Linux x64, arm64 and riscv64 and on Windows x64 and arm64.
 
 .. toctree::
    :maxdepth: 2
-   :caption: Contents:
+   :hidden:
 
    overview
    getting_started
+   execution_providers
    inference_preprocessing
    text_generation
    development_workflow
