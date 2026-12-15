@@ -18,6 +18,17 @@ belongs in the **Changed** list below with that consequence spelled out.
 
 ## [Unreleased]
 
+### Changed (2026-12-14, local runs in the CI image with both sccache levels)
+
+- `scripts/linux/run-in-container.sh` runs a command in the CI image through the hub's `run-in-ci-image.sh`, with the
+  `aa-cargo` and `aa-sccache` volumes. The runner adds the S3 level from the host's key file and `RUSTC_WRAPPER`.
+- Every `ci-*.sh` entry point and `run-static-analysis-format.sh` refuse a host run unless `KATAGLYPHIS_IN_CONTAINER=1`
+  (`require_container_run` in `ci-common.sh`, `test-require-container-run.sh`); in CI the hub's container action sets
+  the marker.
+- The wheel builds configure with `COMPILER_CACHE=sccache`, as every preset does.
+- ANTfrastructure moves to the runner whose S3 level and sccache volume are on by default, whose container action
+  sets the marker, and whose git hooks run the lint gates through `scripts/linux/run-in-container.sh`.
+
 ### Added (2026-12-08, AMD's plugin MIGraphX EP checked on the card in the rocm image)
 
 - `scripts/linux/check-migraphx-plugin-image.sh` runs the demo's `--device migraphx` in `:latest-rocm` with the image's

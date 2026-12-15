@@ -257,7 +257,7 @@ runs:
 
 .. code-block:: bash
 
-   bash scripts/linux/ci-profile-bench.sh
+   bash scripts/linux/run-in-container.sh bash scripts/linux/ci-profile-bench.sh
 
 - **gperftools:** configure links ``libprofiler`` (``google-perftools``,
   ``libgoogle-perftools-dev``) when it finds it, and the profiled window writes
@@ -352,7 +352,7 @@ malformed build script before checking its build steps.
 
 .. code-block:: bash
 
-   bash scripts/linux/run-static-analysis-format.sh
+   bash scripts/linux/run-in-container.sh bash scripts/linux/run-static-analysis-format.sh
 
 .. code-block:: powershell
 

@@ -35,6 +35,8 @@ exit "${UV_TEST_EXIT}"
 STUB
 chmod +x "${workspace}/bin/uv"
 
+# The CI image sets it, and its chain ORT guard (the hub's suites own it) then wants a uv.lock this stub workspace lacks.
+unset ORT_CHAIN_WHEEL_DIR
 export PATH="${workspace}/bin:${PATH}" UV_PYTHON=/poison/python VIRTUAL_ENV=/poison/venv UV_PROJECT_ENVIRONMENT=/poison/project
 export UV_TEST_HUB="${UV_TEST_HUB:-${repo}/third_party/ANTfrastructure}"
 export UV_TEST_LOG="${tmp}/uv.log" UV_TEST_SPHINX="${tmp}/sphinx" UV_TEST_EXIT=0

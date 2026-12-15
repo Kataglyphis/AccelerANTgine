@@ -2,6 +2,10 @@
 # Builds the linux-fuzz-clang tree and fuzzes every FuzzTest target for a while, resuming from a kept corpus.
 set -euo pipefail
 
+# shellcheck disable=SC1091
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/ci-common.sh"
+require_container_run
+
 usage() {
     echo "usage: ci-fuzz.sh [duration per target, default 3m] [corpus directory, default logs/fuzz-corpus]" >&2
 }

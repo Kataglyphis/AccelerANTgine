@@ -99,7 +99,7 @@ Each rule's why: [`engineering_notes.md`](docs/source/engineering_notes.md), unl
 
 ## 5. Build, run, test
 
-"CI image" means `bash third_party/ANTfrastructure/linux/scripts/run-in-ci-image.sh . -- <command>`.
+"CI image" means `bash scripts/linux/run-in-container.sh <command>` ([sccache](third_party/ANTfrastructure/docs/sccache-standard.md)).
 
 | Task | Command | Runs in |
 | --- | --- | --- |

@@ -5,6 +5,7 @@ set -euo pipefail
 _SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck disable=SC1091
 source "${_SCRIPT_DIR}/ci-common.sh"
+require_container_run
 # shellcheck source=scripts/linux/lib/signalling.sh
 source "${_SCRIPT_DIR}/lib/signalling.sh"
 

@@ -5,6 +5,7 @@ set -euo pipefail
 _SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck disable=SC1091
 source "${_SCRIPT_DIR}/ci-common.sh"
+require_container_run
 
 WORKSPACE_DIR="$(pwd)"
 OUT_DIR="dist/python"
@@ -44,10 +45,10 @@ build_and_test() {
   python="$(find_python "${request}")"
   info "=== ${label}: ${python} ==="
   rm -rf "${OUT_DIR:?}/${label}"
-  # scikit-build-core configures the whole project; Ninja because the module scanning needs it.
+  # scikit-build-core configures the whole project; Ninja because the module scanning needs it, sccache as every preset.
   CMAKE_GENERATOR=Ninja CC="${CC_BIN}" CXX="${CXX_BIN}" \
     uv build --wheel --python "${python}" --out-dir "${OUT_DIR}/${label}" \
-    -C "build-dir=${BUILD_ROOT}/build-${label}" "${WORKSPACE_DIR}"
+    -C "build-dir=${BUILD_ROOT}/build-${label}" -C cmake.define.COMPILER_CACHE=sccache "${WORKSPACE_DIR}"
 
   local wheels=("${OUT_DIR}/${label}"/*-"${TAG}"-"${abi}"-linux_*.whl)
   [[ -f "${wheels[0]}" && ${#wheels[@]} -eq 1 ]] ||
