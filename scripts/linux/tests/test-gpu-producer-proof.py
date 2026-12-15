@@ -335,6 +335,8 @@ esac
         self.env = {
             **os.environ,
             "PATH": f"{binary}{os.pathsep}{os.environ['PATH']}",
+            # The build script refuses a run outside the CI image; this suite grades the proof, not that guard.
+            "KATAGLYPHIS_IN_CONTAINER": "1",
             "GPU_VARIANT": "nvidia",
             "GPU_ARCH": "x64",
             "GPU_PRODUCER_PROOF": "1",
