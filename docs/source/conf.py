@@ -48,6 +48,8 @@ exclude_patterns = [] if _HAS_API else ["api/**"]
 
 # Staged by ci-coverage.sh in an earlier step, so a docs-only build cannot check it.
 linkcheck_ignore = [
+    # The start page's cards name built pages; Sphinx would look for them beside the sources.
+    r"^[\w./-]+\.html(#.*)?$",
     r"^\.\./coverage/index\.html$",
     # sourceforge.io answers 403 to GitHub's runners and 200 to a browser (2026-10-19).
     r"^https://[a-z]+\.sourceforge\.io/",
