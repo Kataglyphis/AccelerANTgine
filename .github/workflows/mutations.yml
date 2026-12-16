@@ -2,7 +2,7 @@ name: Linux x64 · mutation gates
 
 # Proves the skip gate, coverage floors, chain-only ORT proof and static-analysis gates can fail; it builds nothing.
 on:
-  # Push and PR only satisfy the hub's consumer-lanes gate; the job runs from nightly.yml and by hand.
+  # Push and PR satisfy the hub's consumer-lanes gate; the job runs from nightly.yml, on main and by hand.
   push:
     branches: ["develop", "main"]
   pull_request:
@@ -20,7 +20,7 @@ concurrency:
 jobs:
   mutations:
     # Nightly: the hub's runner has no PR-scoped mode, so every run proves every recipe; a skipped job takes no runner.
-    if: github.event_name != 'pull_request' && github.event_name != 'push'
+    if: github.event_name != 'pull_request' && (github.event_name != 'push' || github.ref == 'refs/heads/main')
     uses: Kataglyphis/ANTfrastructure/.github/workflows/mutation-gates.yml@develop
     with:
       manifest: scripts/linux/tests/lane-mutations.json

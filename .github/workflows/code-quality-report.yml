@@ -1,6 +1,6 @@
 name: Linux x64 · code quality measurements
 
-# The push and PR triggers only satisfy the hub's consumer-lanes gate; the job runs from nightly.yml and by hand.
+# Push and PR satisfy the hub's consumer-lanes gate; the job runs from nightly.yml, on main and by hand.
 on:
   push:
     branches: [main, develop]
@@ -19,7 +19,7 @@ concurrency:
 jobs:
   report:
     # A measurement, not a gate: a skipped job takes no runner, so push and PR cost no queue slot.
-    if: github.event_name != 'pull_request' && github.event_name != 'push'
+    if: github.event_name != 'pull_request' && (github.event_name != 'push' || github.ref == 'refs/heads/main')
     uses: Kataglyphis/ANTfrastructure/.github/workflows/code-quality-report.yml@develop
     with:
       quality-report: true
