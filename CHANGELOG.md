@@ -20,6 +20,8 @@ belongs in the **Changed** list below with that consequence spelled out.
 
 ### Changed
 
+- The README shows the newest release in its Release row, by the
+  [family's versioning rule](https://github.com/Kataglyphis/ANTfrastructure/blob/develop/docs/versioning.md).
 - **The docs site has the family's one structure.** The hub writes the start page and the sidebar from the README's
   documentation table, so `docs/source/index.rst` is gone. The include graph page comes from the hub as well; the local `graphviz_generator.py` is gone.
 
