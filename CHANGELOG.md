@@ -18,6 +18,8 @@ belongs in the **Changed** list below with that consequence spelled out.
 
 ## [Unreleased]
 
+## [0.0.5] - 2026-12-16
+
 ### Changed
 
 - The README shows the newest release in its Release row, by the
