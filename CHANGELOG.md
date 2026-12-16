@@ -28,6 +28,7 @@ belongs in the **Changed** list below with that consequence spelled out.
   `windows-x64.yml`, ending in `Nightly verdict`. `codeql.yml` calls the hub's reusable CodeQL workflow weekly
   and on every push to `main`. Every gate with a push or PR trigger has the family's concurrency group, which
   never cancels a `develop` run.
+- `on-request.yml` has a group per run that never cancels, so each lane's own group still decides which request wins.
 - The README shows the newest release in its Release row, by the
   [family's versioning rule](https://github.com/Kataglyphis/ANTfrastructure/blob/develop/docs/versioning.md).
 - **The docs site has the family's one structure.** The hub writes the start page and the sidebar from the README's
