@@ -18,6 +18,13 @@ belongs in the **Changed** list below with that consequence spelled out.
 
 ## [Unreleased]
 
+### Changed
+
+- The README shows the newest release in its Release row, by the
+  [family's versioning rule](https://github.com/Kataglyphis/ANTfrastructure/blob/develop/docs/versioning.md).
+- **The docs site has the family's one structure.** The hub writes the start page and the sidebar from the README's
+  documentation table, so `docs/source/index.rst` is gone. The include graph page comes from the hub as well; the local `graphviz_generator.py` is gone.
+
 ### Changed (2026-12-14, local runs in the CI image with both sccache levels)
 
 - `scripts/linux/run-in-container.sh` runs a command in the CI image through the hub's `run-in-ci-image.sh`, with the

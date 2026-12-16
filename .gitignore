@@ -98,3 +98,11 @@ out/*
 # A test that aborts a child on purpose leaves these where it ran; one was committed by accident.
 core.[0-9]*
 vgcore.*
+
+# Written by the docs build from the README.
+/docs/source/index.md
+/docs/source/AGENTS.md
+/docs/source/BACKLOG.md
+/docs/source/CHANGELOG.md
+/docs/source/_static/start/
+/docs/source/graphviz_files.rst
