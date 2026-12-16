@@ -8,6 +8,7 @@ on:
       - 'Linux arm64 · build \+ test'
       - 'Linux riscv64 · cross build \+ test'
       - "Security audit"
+      - "Nightly · develop when it moved"
     types: [completed]
 
 permissions:

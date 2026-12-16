@@ -1,7 +1,7 @@
 # Builds the three clang-cl configurations in the family image; the runner host then runs each one.
 name: Windows x64 · build + test
 
-# On request only (https://github.com/Kataglyphis/ANTfrastructure/blob/develop/docs/branch-and-release-strategy.md): on-request.yml or by hand.
+# No push trigger (https://github.com/Kataglyphis/ANTfrastructure/blob/develop/docs/branch-and-release-strategy.md): nightly.yml, on-request.yml, release.yml or by hand.
 on:
   workflow_dispatch:
   workflow_call:
