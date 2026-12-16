@@ -118,13 +118,14 @@ Each rule's why: [`engineering_notes.md`](docs/source/engineering_notes.md), unl
 - Fix a regressed quality verdict on `develop`, or record it in `BACKLOG.md`, before feature work.
 - Run `quality-report.sh --perf-host` as a `systemd-run --user` unit; it refuses a busy host.
 - The version is `project()`'s `VERSION` in `CMakeLists.txt`, the one source.
-- A push runs Linux x64 and the gates; `[ci windows]`, `[ci arm64]`, `[ci riscv64]` or `[ci all]` add lanes. `main` releases.
+- A PR or push runs the gates and GCC's `build-test`; `nightly.yml` the rest. `[ci windows]`, `[ci arm64]`,
+  `[ci riscv64]` or `[ci all]` add lanes. `main` releases.
 
 Programs: `AccelerANTgine_cli` and `AccelerANTgine_demo`. Workflows, each described in
 [`ci.md`](docs/source/ci.md): `linux-x64.yml`, `linux-arm64.yml`, `reusable-linux.yml`,
 `linux-riscv64.yml`, `windows-x64.yml`, `windows-arm64-cross.yml`, `lint-gates.yml`,
-`submodule-pins.yml`, `powershell-quality.yml`, `on-request.yml`, `release.yml`, `mutations.yml`,
-`cxx-mutations.yml`, `fuzz.yml`, `docs-linkcheck.yml`, `retry-disk-refusal.yml`,
+`submodule-pins.yml`, `powershell-quality.yml`, `on-request.yml`, `nightly.yml`, `release.yml`,
+`codeql.yml`, `mutations.yml`, `cxx-mutations.yml`, `fuzz.yml`, `docs-linkcheck.yml`, `retry-disk-refusal.yml`,
 `code-quality-report.yml`, `security-audit.yml`, `python-static.yml`, `python-refactor.yml`,
 `renovate-entrypoint.yml`, `linux-gpu-candidate.yml`, `windows-gpu-candidates.yml`.
 

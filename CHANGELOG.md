@@ -22,6 +22,12 @@ belongs in the **Changed** list below with that consequence spelled out.
 
 ### Changed
 
+- **CI runs in the family's three tiers.** A PR or a push to `develop` runs the cheap gates, GCC's x64
+  `build-test` part and the Pester suites. The new `nightly.yml` (02:07 UTC, only when `develop` moved) runs
+  both compilers with every part, the docs site and its publish, `mutations.yml`, `code-quality-report.yml` and
+  `windows-x64.yml`, ending in `Nightly verdict`. `codeql.yml` calls the hub's reusable CodeQL workflow weekly
+  and on every push to `main`. Every gate with a push or PR trigger has the family's concurrency group, which
+  never cancels a `develop` run.
 - The README shows the newest release in its Release row, by the
   [family's versioning rule](https://github.com/Kataglyphis/ANTfrastructure/blob/develop/docs/versioning.md).
 - **The docs site has the family's one structure.** The hub writes the start page and the sidebar from the README's

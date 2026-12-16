@@ -5,9 +5,23 @@ The lanes, what each runs and the gates behind them. The commands and rules an a
 
 ## Rounds and the release
 
-A push or PR runs Linux x64 and the gates; the other four platform lanes run on request. The family's
-rule, with the tokens, the hand start and the merge into `main`, is the hub's
+CI runs in the family's three tiers:
+
+| Tier | When | What runs |
+| --- | --- | --- |
+| 1 | Every PR into `develop` or `main`, every push to `develop` (most gates on `main` too) | The cheap gates, the GCC x64 `build-test` part and the Pester suites |
+| 2 | `nightly.yml` at 02:07 UTC, only when `develop` moved | Both x64 compilers with every part, the docs site and its publish, the clean-host check, `mutations.yml`, `code-quality-report.yml` and `windows-x64.yml` |
+| 3 | A push to `main` | `release.yml`: every lane, then the release |
+
+GCC is tier 1's one configuration: its `build-test` part is the Debug build and ctest alone, where clang's
+adds the fuzz suite and a TSan build. `reusable-linux.yml` skips every other part when its caller passes
+`build-test-only`. The clang leg, the docs job and the clean-host check are skipped on a PR and on a push
+to `develop`. A called workflow sees its caller's event, so `release.yml`'s push to `main` still runs them.
+`linux-x64.yml` has no push trigger on `main` for the same reason: the release calls it. `main` moves only
+to a commit with a green `Nightly verdict`. The other four platform lanes run on request. The family's
+rule, with the tokens, the hand start, the nightly round and the merge into `main`, is the hub's
 [`branch-and-release-strategy.md`](https://github.com/Kataglyphis/ANTfrastructure/blob/develop/docs/branch-and-release-strategy.md).
+`gh workflow run nightly.yml --ref develop -f force=true` grades the head at once.
 Here `[ci windows]` runs `windows-x64` and `windows-arm64-cross`, and `[ci arm64]` runs `linux-arm64` and
 `windows-arm64-cross`. `[ci riscv64]` runs `linux-riscv64`, and `[ci all]` all four. A lane's README badge
 shows only its runs started by hand; a requested run is listed under *On request*.
@@ -36,18 +50,20 @@ Files are kebab-case, one per platform and arch, with display names `<Platform> 
 | `lint-gates.yml`, `submodule-pins.yml` | One `uses:` line each onto the hub's reusable workflows |
 | `powershell-quality.yml` | The hub's PowerShell lint and complexity workflow on every push, strict on push and PR |
 | `on-request.yml` | Starts the lanes a commit message's `[ci <lane>]` asks for |
+| `nightly.yml` | Tier 2 through the hub's `nightly-gate.yml`, ending in the `Nightly verdict` job |
 | `release.yml` | Every push to `main` |
+| `codeql.yml` | The hub's reusable CodeQL workflow for `actions`, `c-cpp`, `python` and `rust`: Sundays at 04:07 UTC, every push to `main` and by hand |
 | `mutations.yml`, `cxx-mutations.yml`, `fuzz.yml` | The mutation and fuzzing lanes below |
 | `docs-linkcheck.yml` | Sphinx's external link check, Mondays and by hand |
 | `retry-disk-refusal.yml` | Re-runs one job that `prepare-linux-ci-host` refused for runner disk |
-| `code-quality-report.yml` | `quality-report.sh` |
+| `code-quality-report.yml` | `quality-report.sh`, nightly and by hand |
 | `security-audit.yml` | The audit lane below |
 | `python-static.yml` | Strict Ruff and ty |
 | `python-refactor.yml` | An on-demand preview that publishes nothing |
 | `renovate-entrypoint.yml` | Checks the Renovate wrapper and config |
 | `linux-gpu-candidate.yml`, `windows-gpu-candidates.yml` | Dispatch-only, unverified GPU package candidates |
 
-`retry-disk-refusal.yml` acts in the plain Linux and audit lanes only, never on `On request`, `release.yml`
+`retry-disk-refusal.yml` acts in the plain Linux, nightly and audit lanes only, never on `On request`, `release.yml`
 or a GPU candidate. Both Windows container callers request `submodules: 'true'`: their build inputs are
 direct submodules, while a recursive checkout follows ANTfrastructure's documentation cycle.
 
@@ -153,7 +169,9 @@ alike. It also times SmolLM2-135M's first token and decode rate through the C++ 
 
 ## Mutation and fuzzing lanes
 
-`mutations.yml` proves the gates can fail. It calls the hub's `mutation-gates.yml` over
+`mutations.yml` proves the gates can fail, in the nightly round and by hand. The hub's runner has no
+PR-scoped mode, so it stays off tier 1. It and `code-quality-report.yml` keep their push and PR triggers
+for the hub's consumer-lanes gate; on a PR and a push to `develop` the job is skipped and takes no runner. It calls the hub's `mutation-gates.yml` over
 `scripts/linux/tests/lane-mutations.json`. The recipes cover the skip gate, the coverage floors, the
 chain-only ORT proof (`accelerantgine_assert_ort_chain_build`), the static-analysis gates and
 the one version (`test-version-single-source.sh`).
@@ -182,9 +200,9 @@ gates enforce the hub's `sha-pin` workflow convention: every third-party `uses:`
 The site goes through the hub's `build-docs.yml`. The clang x64 build's `ci-docs.sh` writes it with the
 coverage pages, and `reusable-linux.yml` uploads `docs/build/html/` as `accelerantgine-docs-site`. The
 `docs` job of `linux-x64.yml` hands that to the hub. The hub adds its `.htaccess` and 404 page and fails on
-a dead internal link or anchor. It publishes only on a push to `develop` or `main`, with
-`SERVER`/`USERNAME`/`PW` mapped onto its `FTP_*`. A pull request builds and checks the site but publishes
-nothing. A push builds HTML only. `docs-linkcheck.yml` runs Sphinx's external link check over the written
+a dead internal link or anchor. The clang leg runs in the nightly round and the release only, so the site is
+built there too. It publishes from the nightly round on `develop` (`publish-on-schedule: true`) and on a
+push to `main`, with `SERVER`/`USERNAME`/`PW` mapped onto its `FTP_*`. `docs-linkcheck.yml` runs Sphinx's external link check over the written
 pages every Monday and by hand, so an external 403 never holds back a develop run.
 The rest is in the hub's
 [`docs-sites.md`](https://github.com/Kataglyphis/ANTfrastructure/blob/develop/docs/docs-sites.md#the-reusable-workflow).

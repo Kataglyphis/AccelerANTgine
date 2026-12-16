@@ -1,6 +1,6 @@
 name: Linux x64 · build + test
 
-# The one build lane every push to develop runs; release.yml calls it on main (https://github.com/Kataglyphis/ANTfrastructure/blob/develop/docs/branch-and-release-strategy.md).
+# Tier 1 on PR and develop push; nightly.yml runs it whole, and release.yml on main, so no push to main here (docs/source/ci.md).
 on:
   push:
     branches: ["develop"]
@@ -32,10 +32,14 @@ jobs:
       runner: ubuntu-26.04
       arch: x64
       platform: linux/amd64
+      # Tier 1's one configuration: GCC's build-test is the debug build and ctest alone, where clang's adds fuzz and TSan.
+      build-test-only: ${{ github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref != 'refs/heads/main') }}
     secrets:
       GHCR_PAT: ${{ secrets.GHCR_PAT }}
 
   build-ubuntu26_04_clang-x64:
+    # Nightly, dispatch and release.yml only; a called run sees the caller's event, so release's push to main counts.
+    if: github.event_name != 'pull_request' && (github.event_name != 'push' || github.ref == 'refs/heads/main')
     # Exactly what reusable-linux.yml's build job asks for; a narrower grant makes it refuse to start.
     permissions:
       contents: read
@@ -51,7 +55,7 @@ jobs:
     secrets:
       GHCR_PAT: ${{ secrets.GHCR_PAT }}
 
-  # The clang build's site, coverage included: the hub adds its .htaccess, checks every link and publishes on a push to develop or main.
+  # The clang build's site, coverage included: the hub adds its .htaccess, checks every link and publishes from the nightly round or main.
   docs:
     needs: build-ubuntu26_04_clang-x64
     permissions:
@@ -59,6 +63,7 @@ jobs:
     uses: Kataglyphis/ANTfrastructure/.github/workflows/build-docs.yml@develop
     with:
       artifact: accelerantgine-docs-site
+      publish-on-schedule: true
     secrets:
       FTP_SERVER: ${{ secrets.SERVER }}
       FTP_USERNAME: ${{ secrets.USERNAME }}
