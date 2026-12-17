@@ -152,7 +152,7 @@ In the family image:
 **Coverage-guided fuzzing** is its own tree, ``linux-fuzz-clang`` (``build-fuzz/``):
 ``KATAGLYPHIS_FUZZING_MODE`` turns on FuzzTest's fuzzing mode, whose ASan and coverage flags then
 cover every target, so the preset turns the project's own sanitizers and coverage off (both together
-recursed in ASan on arm64, cab3934). ``bash scripts/linux/ci-fuzz.sh [3m] [logs/fuzz-corpus]``
+recursed in ASan on arm64, cab3934). ``bash third_party/ANTfrastructure/linux/scripts/fuzztest-run.sh --duration 3m``
 builds it and fuzzes each target for the given time, reading and growing one corpus directory per
 target (``FUZZTEST_TESTSUITE_IN_DIR`` and ``_OUT_DIR``), and fails when any target fails. After each
 target it minimises that directory (``FUZZTEST_MINIMIZE_TESTSUITE_DIR``), which keeps only the inputs that add

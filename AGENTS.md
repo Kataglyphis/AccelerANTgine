@@ -50,7 +50,7 @@ the couplings below.
 
 - Keep the abseil `FetchContent` pin in `third_party/CMakeLists.txt` at or above the `absl_TAG` of
   `third_party/FUZZTEST/cmake/BuildDependencies.cmake`. This declaration wins, and an older Abseil lacks
-  `absl::random_mocking_access`, which FuzzTest links. Re-check `cmake/fuzztest_compat/` on every move.
+  `absl::random_mocking_access`, which FuzzTest links. `KataglyphisFuzzTest.cmake` fails the configure below it.
 - Move a FetchContent URL and its `URL_HASH SHA256=` together by hand; Renovate skips hashed archives.
   A stale hash fails configure with `does not match expected value`.
 - Initialise submodules with `--recursive`: the docs theme comes from the hub's nested DocumANTation.
