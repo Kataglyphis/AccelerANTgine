@@ -2,192 +2,192 @@
   "baselines": {
     "arm64-clang": {
       "BM_DetectFrame": {
-        "instructions": 1732539816,
+        "instructions": 1736617315,
         "runs": [
           {
             "cpu_model": "Neoverse-N2",
-            "instructions": 1732539816,
-            "run_id": "43935268743"
+            "instructions": 1736617287,
+            "run_id": "49903939923"
           },
           {
             "cpu_model": "Neoverse-N2",
-            "instructions": 1732539845,
-            "run_id": "43944876583"
+            "instructions": 1736617369,
+            "run_id": "49913292314"
           },
           {
             "cpu_model": "Neoverse-N2",
-            "instructions": 1732539873,
-            "run_id": "43955495517"
+            "instructions": 1736617289,
+            "run_id": "49932567433"
           },
           {
             "cpu_model": "Neoverse-N2",
-            "instructions": 1732539763,
-            "run_id": "43960573328"
+            "instructions": 1736617315,
+            "run_id": "49941246577"
           },
           {
             "cpu_model": "Neoverse-N2",
-            "instructions": 1732539804,
-            "run_id": "43965775305"
+            "instructions": 1736617329,
+            "run_id": "49951619959"
           }
         ],
-        "spread": 6.349060436253778e-08
+        "spread": 4.72182324175433e-08
       },
       "BM_OnnxRunInferenceInPlace": {
-        "instructions": 2475596,
+        "instructions": 2475794,
         "runs": [
           {
             "cpu_model": "Neoverse-N2",
-            "instructions": 2475596,
-            "run_id": "43935268743"
+            "instructions": 2475874,
+            "run_id": "49903939923"
           },
           {
             "cpu_model": "Neoverse-N2",
-            "instructions": 2475566,
-            "run_id": "43944876583"
+            "instructions": 2475794,
+            "run_id": "49913292314"
           },
           {
             "cpu_model": "Neoverse-N2",
-            "instructions": 2475683,
-            "run_id": "43955495517"
+            "instructions": 2475800,
+            "run_id": "49932567433"
           },
           {
             "cpu_model": "Neoverse-N2",
-            "instructions": 2475734,
-            "run_id": "43960573328"
+            "instructions": 2475733,
+            "run_id": "49941246577"
           },
           {
             "cpu_model": "Neoverse-N2",
-            "instructions": 2475586,
-            "run_id": "43965775305"
+            "instructions": 2475781,
+            "run_id": "49951619959"
           }
         ],
-        "spread": 6.786244605339482e-05
+        "spread": 5.695142649186483e-05
       },
       "BM_PreprocessFrame": {
-        "instructions": 6055174,
+        "instructions": 10153224,
         "runs": [
           {
             "cpu_model": "Neoverse-N2",
-            "instructions": 6055174,
-            "run_id": "43935268743"
+            "instructions": 10153253,
+            "run_id": "49903939923"
           },
           {
             "cpu_model": "Neoverse-N2",
-            "instructions": 6055148,
-            "run_id": "43944876583"
+            "instructions": 10153224,
+            "run_id": "49913292314"
           },
           {
             "cpu_model": "Neoverse-N2",
-            "instructions": 6055206,
-            "run_id": "43955495517"
+            "instructions": 10153278,
+            "run_id": "49932567433"
           },
           {
             "cpu_model": "Neoverse-N2",
-            "instructions": 6055230,
-            "run_id": "43960573328"
+            "instructions": 10153180,
+            "run_id": "49941246577"
           },
           {
             "cpu_model": "Neoverse-N2",
-            "instructions": 6055148,
-            "run_id": "43965775305"
+            "instructions": 10153209,
+            "run_id": "49951619959"
           }
         ],
-        "spread": 1.3542137682583523e-05
+        "spread": 9.652106562408157e-06
       }
     },
     "arm64-gcc": {
       "BM_DetectFrame": {
-        "instructions": 1732949837,
+        "instructions": 1737014449,
         "runs": [
           {
             "cpu_model": "Neoverse-N2",
-            "instructions": 1732949837,
-            "run_id": "43935268743"
+            "instructions": 1737014432,
+            "run_id": "49903939923"
           },
           {
             "cpu_model": "Neoverse-N2",
-            "instructions": 1732949875,
-            "run_id": "43944876583"
+            "instructions": 1737014449,
+            "run_id": "49913292314"
           },
           {
             "cpu_model": "Neoverse-N2",
-            "instructions": 1732949855,
-            "run_id": "43955495517"
+            "instructions": 1737014384,
+            "run_id": "49932567433"
           },
           {
             "cpu_model": "Neoverse-N2",
-            "instructions": 1732949817,
-            "run_id": "43960573328"
+            "instructions": 1737014462,
+            "run_id": "49941246577"
           },
           {
-            "cpu_model": "Neoverse-N2",
-            "instructions": 1732949810,
-            "run_id": "43965775305"
+            "cpu_model": "Neoverse-V3",
+            "instructions": 1737050680,
+            "run_id": "49951619959"
           }
         ],
-        "spread": 3.750829863172779e-08
+        "spread": 2.08956235343325e-05
       },
       "BM_OnnxRunInferenceInPlace": {
-        "instructions": 2475454,
+        "instructions": 2475530,
         "runs": [
           {
             "cpu_model": "Neoverse-N2",
-            "instructions": 2475390,
-            "run_id": "43935268743"
+            "instructions": 2475548,
+            "run_id": "49903939923"
           },
           {
             "cpu_model": "Neoverse-N2",
-            "instructions": 2482949,
-            "run_id": "43944876583"
+            "instructions": 2475530,
+            "run_id": "49913292314"
           },
           {
             "cpu_model": "Neoverse-N2",
-            "instructions": 2475454,
-            "run_id": "43955495517"
+            "instructions": 2474294,
+            "run_id": "49932567433"
           },
           {
             "cpu_model": "Neoverse-N2",
-            "instructions": 2483043,
-            "run_id": "43960573328"
+            "instructions": 2475401,
+            "run_id": "49941246577"
           },
           {
-            "cpu_model": "Neoverse-N2",
-            "instructions": 2475399,
-            "run_id": "43965775305"
+            "cpu_model": "Neoverse-V3",
+            "instructions": 2475539,
+            "run_id": "49951619959"
           }
         ],
-        "spread": 0.00309155411492195
+        "spread": 0.0005065581915791769
       },
       "BM_PreprocessFrame": {
-        "instructions": 6464940,
+        "instructions": 10564702,
         "runs": [
           {
             "cpu_model": "Neoverse-N2",
-            "instructions": 6464978,
-            "run_id": "43935268743"
+            "instructions": 10564667,
+            "run_id": "49903939923"
           },
           {
             "cpu_model": "Neoverse-N2",
-            "instructions": 6464904,
-            "run_id": "43944876583"
+            "instructions": 10564785,
+            "run_id": "49913292314"
           },
           {
             "cpu_model": "Neoverse-N2",
-            "instructions": 6464940,
-            "run_id": "43955495517"
+            "instructions": 10564702,
+            "run_id": "49932567433"
           },
           {
             "cpu_model": "Neoverse-N2",
-            "instructions": 6464941,
-            "run_id": "43960573328"
+            "instructions": 10564841,
+            "run_id": "49941246577"
           },
           {
-            "cpu_model": "Neoverse-N2",
-            "instructions": 6464854,
-            "run_id": "43965775305"
+            "cpu_model": "Neoverse-V3",
+            "instructions": 10564701,
+            "run_id": "49951619959"
           }
         ],
-        "spread": 1.9180379090911903e-05
+        "spread": 1.646993923728279e-05
       }
     },
     "x64-clang": {
