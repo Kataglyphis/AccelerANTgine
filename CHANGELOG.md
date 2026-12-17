@@ -18,6 +18,11 @@ belongs in the **Changed** list below with that consequence spelled out.
 
 ## [Unreleased]
 
+### Fixed
+
+- `test-ort-chain-proof.sh` folds CMake's wrapped error text before it matches a phrase, so the temp dir's length
+  no longer decides whether `is missing, so` straddles a line break and fails the run.
+
 ### Changed (2026-12-17, FuzzTest comes from the hub)
 
 - FuzzTest, its options and the fuzz suite come from ANTfrastructure's `cmake/KataglyphisFuzzTest.cmake`,
