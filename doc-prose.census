@@ -19,8 +19,8 @@ docs/source/inference_preprocessing.rst | avg-sentence | 17.8
 docs/source/inference_preprocessing.rst | long-share | 13.6
 docs/source/inference_preprocessing.rst | ids-per-k | 0.0
 docs/source/inference_preprocessing.rst | bold-per-k | 0.0
-docs/source/overview.rst | avg-sentence | 11.9
-docs/source/overview.rst | long-share | 5.4
+docs/source/overview.rst | avg-sentence | 11.8
+docs/source/overview.rst | long-share | 5.3
 docs/source/overview.rst | ids-per-k | 0.0
 docs/source/overview.rst | bold-per-k | 6.0
 docs/source/text_generation.rst | avg-sentence | 20.1

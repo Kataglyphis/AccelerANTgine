@@ -46,7 +46,7 @@ CODE_QUALITY_CMAKE_SEARCH_ROOT="."
 CODE_QUALITY_CMAKE_EXCLUDE_PATHS=('./build*/*' './.venv/*' './third_party/*')
 
 # Every hand-written C/C++ root, so the format gate grades the files Windows' Get-ProjectCppFiles lists.
-FORMAT_ROOTS=(Src Test Bindings cmake)
+FORMAT_ROOTS=(Src Test Bindings cmake Web)
 
 mapfile -t FORMAT_FILES < <(code_quality_find_cpp_files "${FORMAT_ROOTS[@]}")
 mapfile -t SRC_FILES    < <(code_quality_find_clang_tidy_files Src)

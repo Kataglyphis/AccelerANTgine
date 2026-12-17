@@ -23,6 +23,7 @@ Project Layout
 - ``Test/common``: the helpers the suites share, including the ONNX model writer that keeps
   test models out of the repository
 - ``Bindings/python``: the ``kataglyphis_inference`` Python module, tested by ``Test/python``
+- ``Web``: the browser build (:doc:`webassembly`)
 - ``docs/source``: Sphinx content and generated API integration points
 - ``scripts/linux``: Linux CI orchestration scripts
 - ``scripts/windows``: the Windows build script, its container wrappers and the host-side run

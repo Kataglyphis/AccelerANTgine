@@ -18,6 +18,13 @@ belongs in the **Changed** list below with that consequence spelled out.
 
 ## [Unreleased]
 
+### Added (2026-12-17, the detector in the browser)
+
+- `Web/` compiles the detector's preprocessing and decoding to WebAssembly with the hub's pinned emsdk, and runs
+  the model on the image's ONNX Runtime Web. `scripts/linux/ci-web.sh` builds the site with a demo page and tests
+  it against the golden boxes. Under Emscripten the root `CMakeLists.txt` builds `Web/` alone; native builds and
+  the C ABI do not change.
+
 ### Changed (2026-12-17, FuzzTest comes from the hub)
 
 - FuzzTest, its options and the fuzz suite come from ANTfrastructure's `cmake/KataglyphisFuzzTest.cmake`,

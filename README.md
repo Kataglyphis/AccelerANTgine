@@ -55,6 +55,7 @@ A release needs no build:
 | Key features, project layout, dependencies, what CI builds with | [Overview](https://hardwareacceleratedai.jonasheinle.de/overview.html) |
 | Frame formats, model contracts, inference errors | [Inference](https://hardwareacceleratedai.jonasheinle.de/inference_preprocessing.html) |
 | Language models on ONNX Runtime GenAI: C++, C, Python and the CLI | [Text generation](https://hardwareacceleratedai.jonasheinle.de/text_generation.html) |
+| The detector in the browser, built with Emscripten | [WebAssembly](https://hardwareacceleratedai.jonasheinle.de/webassembly.html) |
 | Tests, CI argument checks, profiling, static analysis | [Development Workflow](https://hardwareacceleratedai.jonasheinle.de/development_workflow.html) |
 | Windows container builds, shared runtime staging and host runs | [Windows Workflow](https://hardwareacceleratedai.jonasheinle.de/windows_workflow.html) |
 | Which provider runs where, and its package | [Execution providers](https://hardwareacceleratedai.jonasheinle.de/execution_providers.html) |

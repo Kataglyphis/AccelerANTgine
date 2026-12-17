@@ -11,7 +11,8 @@ the result. Its surfaces are a C API, Python bindings and a CLI. Most sources ar
 | --- | --- |
 | `Src/` | The library. Modules: `onnx_inference_engine`, `yolo_detector`, `gstreamer_pipeline`, `gstreamer_runtime`, `webrtc_streamer`, `toml_config`, `config_loader`, `inference_lib`, `text_generation`, `execution_provider`, `config_error`, `log`, `kataglyphis_c_api`. The Rust crate `Src/rusty_code/`. The CLI (`cli_main.cpp`) and the demo (`inference_demo.cpp`) build only at top level |
 | `Bindings/python/` | The nanobind module `kataglyphis_inference`; its tests are in `Test/python/` |
-| `Test/` | The C++ suites `commit`, `compile`, `fuzz`, `golden` and `perf`; `common/` generates their ONNX models; `contract/` holds the text contract sources |
+| `Web/` | The browser build: the detector's math under Emscripten, its JavaScript and the demo page |
+| `Test/` | The C++ suites `commit`, `compile`, `fuzz`, `golden` and `perf`; `common/` generates their ONNX models; `contract/` holds the text contract sources; `web/` tests the browser build |
 | `cmake/` | This project's CMake policy only; every other module resolves from the hub |
 | `scripts/linux/`, `scripts/windows/` | Thin wrappers over hub drivers, and this project's payload |
 | `third_party/ANTfrastructure/` | The hub submodule: every reusable script, module and doc |
@@ -107,6 +108,7 @@ Each rule's why: [`engineering_notes.md`](docs/source/engineering_notes.md), unl
 | Fetch the golden model | `python3 -I third_party/ANTfrastructure/linux/scripts/lib/fetch-data-lock.py --lock models/models.lock` | CI image |
 | Test | `ctest --test-dir build --no-tests=error --output-on-failure` | CI image |
 | One part of the CI chain | `bash scripts/linux/ci-run-all.sh --part build-test` | CI image |
+| Browser build and its test | `bash scripts/linux/ci-web.sh` | CI image, amd64 |
 | Lint gates | `bash scripts/linux/run-lint-gates.sh` | CI image |
 | Quality report | `bash scripts/linux/quality-report.sh --compare previous-develop` | host |
 | Dependency report | `bash scripts/linux/renovate-local.sh` | host |
@@ -141,6 +143,7 @@ Update the docs in the same PR as the behaviour.
 | [`overview.rst`](docs/source/overview.rst) | Features, layout, dependencies |
 | [`inference_preprocessing.rst`](docs/source/inference_preprocessing.rst) | Frame and model contracts, errors |
 | [`text_generation.rst`](docs/source/text_generation.rst) | Language models on ONNX Runtime GenAI |
+| [`webassembly.rst`](docs/source/webassembly.rst) | The browser build, its limits and hosting |
 | [`development_workflow.rst`](docs/source/development_workflow.rst) | Suites, profiling, static analysis |
 | [`windows_workflow.rst`](docs/source/windows_workflow.rst) | The Windows container build and host run |
 | [`ci.md`](docs/source/ci.md) | Workflows, the Linux chain, the gates |

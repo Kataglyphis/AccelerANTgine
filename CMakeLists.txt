@@ -41,6 +41,13 @@ list(
   "${KATAGLYPHIS_ANTFRASTRUCTURE_CMAKE_DIR}")
 
 include(PreventInSourceBuilds)
+
+# A browser has no GStreamer, dlopen or ORT prefix, so its build shares the version and the sources, not the rest of this file.
+if(EMSCRIPTEN)
+  add_subdirectory(Web)
+  return()
+endif()
+
 include(ProjectOptions)
 include(MsvcRuntime)
 

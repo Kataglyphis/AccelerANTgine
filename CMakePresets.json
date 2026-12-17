@@ -249,6 +249,17 @@
         "CMAKE_BUILD_TYPE": "Release",
         "BUILD_TESTING": "FALSE"
       }
+    },
+    {
+      "name": "web-release",
+      "displayName": "WebAssembly Release",
+      "description": "The browser detector (Web/) with Emscripten; scripts/linux/ci-web.sh installs the pinned emsdk and runs it",
+      "generator": "Ninja",
+      "toolchainFile": "$env{EMSDK}/upstream/emscripten/cmake/Modules/Platform/Emscripten.cmake",
+      "binaryDir": "${sourceDir}/build-web/",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release"
+      }
     }
   ],
   "buildPresets": [
@@ -322,6 +333,12 @@
       "name": "x64-ClangCL-Windows-Release",
       "jobs": 0,
       "configurePreset": "x64-ClangCL-Windows-Release",
+      "configuration": "Release"
+    },
+    {
+      "name": "web-release",
+      "jobs": 0,
+      "configurePreset": "web-release",
       "configuration": "Release"
     }
   ],

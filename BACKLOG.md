@@ -6,6 +6,15 @@ says what each means). Effort S/M/L, impact ★ … ★★★.
 
 ## Open
 
+- [b] **The browser build has no finished run and no CI lane** (S, ★★; blocked on a newer `:latest`). The image of
+  2026-11-26 has a schema 2 ONNX Runtime Web receipt, and the hub's `stage-ort-web.py` wants schema 3, so
+  `scripts/linux/ci-web.sh` stops at `ORT-WEB-STAGE FAIL`. The golden test passed on a site staged by hand.
+  Left, once the image is newer: a green `ci-web.sh`, a workflow that runs it, and a try with a real camera.
+
+- [ ] **The browser build infers on the CPU alone** (M, ★★). It reaches 2 to 5 frames/s
+  ([measured](docs/source/webassembly.rst)). `ci-web.sh` already stages the WebGPU builds; `Web/app.mjs` must pick
+  one where the browser has an adapter, and `Web/detector.mjs` must ask for that provider.
+
 - [ ] **LAI-A4: a GStreamer audio appsink and Whisper captions** (L, ★★). Captions as `textoverlay`
   and WebRTC data, from the hub's language-AI milestone 3 (`docs/language-ai.md`).
 
