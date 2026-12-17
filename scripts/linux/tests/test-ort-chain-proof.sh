@@ -30,6 +30,9 @@ verdict_of() {
   fi
 }
 
+# CMake wraps an error at a column the temp path's length moves, so a phrase is matched on one folded line.
+folded_output() { tr -s ' \n' '  ' < "${work}/output"; }
+
 linux_marker='/opt/onnxruntime/onnxruntime/core/'
 windows_marker='temp.onnx-src.onnxruntime.core.'
 printf 'ELF\0\0junk\0/opt/onnxruntime/onnxruntime/core/session/inference_session.cc\0tail\n' > "${work}/chain.so"
@@ -42,7 +45,7 @@ verdict_of prove refused 'a Linux ORT built anywhere else' "${work}/pypi.so" "${
 verdict_of prove accepted 'a Windows chain build' "${work}/chain.dll" "${windows_marker}"
 verdict_of prove refused 'a vendor Windows ORT' "${work}/vendor.dll" "${windows_marker}"
 verdict_of prove refused 'a missing runtime' "${work}/absent.so" "${linux_marker}"
-grep -q 'is missing, so' "${work}/output" || { echo 'FAIL: a missing runtime must be named as missing' >&2; failures=$((failures + 1)); }
+[[ "$(folded_output)" == *'absent.so is missing, so'* ]] || { echo 'FAIL: a missing runtime must be named as missing' >&2; failures=$((failures + 1)); }
 
 # GenAI: the header search and the same proof for the library text_generation.cpp loads by name.
 cat > "${work}/genai.cmake" <<'CMAKE'
@@ -66,10 +69,10 @@ genai_root "${work}/genai-vendor" lib/onnxruntime-genai.dll 'MZ\0C:\\vendor\\gen
 mkdir -p "${work}/genai-headless/include" && : > "${work}/genai-headless/include/ort_genai_c.h"
 
 verdict_of genai accepted 'a Linux chain GenAI' "${work}/genai-chain" Linux
-grep -q "GENAI-INCLUDE=${work}/genai-chain/include" "${work}/output" \
+[[ "$(folded_output)" == *"GENAI-INCLUDE=${work}/genai-chain/include"* ]] \
   || { echo 'FAIL: a chain GenAI must hand back its header dir' >&2; failures=$((failures + 1)); }
 verdict_of genai refused 'a Linux GenAI built anywhere else' "${work}/genai-pip" Linux
-grep -q 'ONNX Runtime GenAI:' "${work}/output" \
+[[ "$(folded_output)" == *'ONNX Runtime GenAI:'* ]] \
   || { echo 'FAIL: a foreign GenAI must be named as GenAI' >&2; failures=$((failures + 1)); }
 verdict_of genai accepted 'a Windows chain GenAI in bin' "${work}/genai-win" Windows
 verdict_of genai refused 'a vendor Windows GenAI' "${work}/genai-vendor" Windows
