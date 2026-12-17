@@ -268,6 +268,13 @@ belongs in the **Changed** list below with that consequence spelled out.
   producer-proof wiring test and `gpu-candidate.upload-listing-wait` pin it. The check after it still fails on a
   missing archive.
 
+### Fixed
+
+- The fuzz preset builds without the project's hardening. `_FORTIFY_SOURCE=3` is not made for AddressSanitizer, which
+  FuzzTest's engine brings, and since hardening became the default `PreprocessFuzz` ended while it loaded its corpus.
+- The arm64 instruction-count baselines come from five runs of the hardened build. `BM_PreprocessFrame` costs 63 %
+  (GCC) and 68 % (Clang) more instructions with hardening; the other two benches moved by less than 0.3 %.
+
 ## [0.0.4] - 2026-11-26
 
 - **The AMD clean-host check reads the engine's current refusal**: since 783eff5 the engine reports `MIGraphX from
