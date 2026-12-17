@@ -20,6 +20,7 @@ belongs in the **Changed** list below with that consequence spelled out.
 
 ### Fixed
 
+- `AGENTS.md` sets `core.hooksPath` by absolute path, `"$(git rev-parse --show-toplevel)/…"`: the hub's lint gates warn that a relative one runs no hook in a linked worktree.
 - `test-ort-chain-proof.sh` folds CMake's wrapped error text before it matches a phrase, so the temp dir's length
   no longer decides whether `is missing, so` straddles a line break and fails the run.
 
