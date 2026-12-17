@@ -113,7 +113,8 @@ Each rule's why: [`engineering_notes.md`](docs/source/engineering_notes.md), unl
 | Windows build | `pwsh -NoProfile -File .\scripts\windows\Invoke-ContainerBuild.ps1` | Windows host |
 | Windows host run | `pwsh -NoProfile -File .\scripts\windows\Start-Windows.ps1 -Config Debug` | Windows host |
 
-- Set the hooks once per clone: `git config core.hooksPath third_party/ANTfrastructure/shared/linux/templates/git-hooks`.
+- Hooks, once per clone:
+  `git config core.hooksPath "$(git rev-parse --show-toplevel)/third_party/ANTfrastructure/shared/linux/templates/git-hooks"`.
 - Run `.pre-commit-config.yaml` by hand; pre-commit cannot install beside `core.hooksPath`.
 - Fix a regressed quality verdict on `develop`, or record it in `BACKLOG.md`, before feature work.
 - Run `quality-report.sh --perf-host` as a `systemd-run --user` unit; it refuses a busy host.
