@@ -28,6 +28,9 @@ belongs in the **Changed** list below with that consequence spelled out.
   `linux/scripts/fuzztest-run.sh`; the kept corpus, its cache key, the schedule and the release gate stay.
 - Under clang-cl ASan, abseil and FuzzTest now build with the tree's ASan, like the fuzz suite, instead of
   the suite dropping ASan to match them.
+- FuzzTest moves from `704efb3` (`release_2026-06-29`) to `9a8a033` on `main`, which `.gitmodules` now
+  tracks. The release reads an empty `std::vector<uint8_t>` corpus entry past its buffer, which
+  `PreprocessFuzz.NeverReadsOutsideTheBuffer` could store; upstream fixed it in `39e5d58`.
 
 ## [0.0.5] - 2026-12-16
 
