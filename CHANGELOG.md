@@ -18,6 +18,10 @@ belongs in the **Changed** list below with that consequence spelled out.
 
 ## [Unreleased]
 
+### Fixed (2026-12-21, the static lane is green again)
+
+- `Test/fuzz/CMakeLists.txt` matches cmake-format again; the nightly static part had failed on it since 2026-12-18.
+
 ### Changed (2026-12-21, the compiler flags come from the hub)
 
 - `cmake/ProjectOptions.cmake` calls ANTfrastructure's `myproject_apply_compiler_build_flags`, as BeschleunigerBallett does,
