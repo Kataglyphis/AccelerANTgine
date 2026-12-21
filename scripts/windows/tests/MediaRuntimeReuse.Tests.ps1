@@ -9,6 +9,10 @@ Describe 'Windows media runtime reuse' {
     }
 
     It 'stages the shared runtime through one helper for all three build roots' {
+        $settings = Import-PowerShellDataFile -LiteralPath (Join-Path $PSScriptRoot '..\Build-Windows.config.psd1')
+        $settings.Hooks.PostBuild['clangcl-debug'] | Should -Be 'Copy-AccelerantTestRuntime'
+        $settings.Hooks.PostBuild['clangcl-profile'] | Should -Be 'Copy-AccelerantTestRuntime'
+        $settings.Hooks.PostBuild['clangcl-release'] | Should -Be 'Complete-AccelerantReleaseBuild'
         $ast = Get-BuildScriptAst
         $calls = @(Get-TestAstCommands -Ast $ast -Name 'Copy-MediaRuntimeBundle')
         $calls.Count | Should -Be 1
@@ -16,8 +20,7 @@ Describe 'Windows media runtime reuse' {
         $buildCalls = @(Get-TestAstCommands -Ast $ast -Name 'Copy-BuildMediaRuntime')
         $buildCalls.Count | Should -Be 2
         @($buildCalls | Where-Object { $_.Extent.Text -match '-StageTestPlugins\s+-CopyOrtBeside' }).Count | Should -Be 1
-        @(Get-TestAstCommands -Ast $ast -Name 'Invoke-ConfiguredBuildStep').Count | Should -Be 2
-        @($buildCalls | Where-Object { $_.Extent.Text -match '\$fastBuildReleaseDirFull' -and $_.Extent.Text -notmatch '-StageTestPlugins|-CopyOrtBeside' }).Count | Should -Be 1
+        @($buildCalls | Where-Object { $_.Extent.Text -match '\$release' -and $_.Extent.Text -notmatch '-StageTestPlugins|-CopyOrtBeside' }).Count | Should -Be 1
         @($ast.FindAll({ param($node) $node -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Copy-ImageGStreamerRuntime' }, $true)).Count | Should -Be 0
         @(Get-TestAstCommands -Ast $ast -Name 'Write-MissingGStreamerBinWarning').Count | Should -Be 1
     }
@@ -95,7 +98,7 @@ Describe 'Windows media runtime reuse' {
     It 'seeds the closure with plugins and installs them into each package layout' {
         $ast = Get-BuildScriptAst
         @((Get-TestAstCommands -Ast $ast -Name 'Copy-PeImportClosure') | Where-Object { $_.Extent.Text -match '\$engine \+ \$plugins \+ \$imageScanner' }).Count | Should -Be 1
-        $script = Get-Content -LiteralPath (Join-Path $PSScriptRoot '..\Build-Windows.ps1') -Raw
+        $script = Get-Content -LiteralPath (Join-Path $PSScriptRoot '..\modules\Accelerant.BuildHooks.psm1') -Raw
         $script.Contains('Copy-Item -LiteralPath $bundlePlugins -Destination $stagingLib -Recurse -Force') | Should -Be $true
         $script.Contains("`$imagePlugins = @(if (`$OrtVariant -ne 'cpu')") | Should -Be $true
         $script.Contains('-RuntimeBin $gstBin') | Should -Be $true

@@ -75,8 +75,7 @@ goes through the hub's G6 census, through `Assert-ChainOrtTree` in `WindowsOrtPa
 
 The census wants every ORT binary to be the image's chain build, byte for byte, with `onnxruntime.dll`
 beside the exe or in the package's `_libs`. It allows no ORT-family DLL that the chain ORT or GenAI install
-has not got. `Build-Windows.ps1` and `Build-PythonBindings.ps1` stop, naming the hub commit, while the pinned
-hub predates that module.
+has not got. `Build-PythonBindings.ps1` stops, naming the hub commit, while the pinned hub predates that module.
 
 ## Static analysis
 
@@ -210,7 +209,8 @@ hub's `Invoke-RepoContainerBuild.ps1`, which owns the plumbing. The default is a
 per-lane build container at `C:\ws`; `-UseBindMount` opts into a bind mount, `-FreshContainer` resets, and
 `-WhatIf` prints the in-container command without building. Build output goes to the console and `logs/`.
 Mounting over an image directory fails at CreateComputeSystem on host and image OS-build skew. `Build-Windows.ps1` exits 1 on an error outside every build step.
-`scripts/windows/modules/` holds only `WindowsGpuCandidate.Common`, the GPU candidate checks' shared steps.
+`scripts/windows/modules/` holds `WindowsGpuCandidate.Common`, the GPU candidate checks' shared steps, and
+`Accelerant.BuildHooks`, the hooks `Build-Windows.ps1` gives the hub's driver.
 A copied check carries it beside the script and still resolves the hub modules, so
 `Test-WindowsGpuCleanHost.ps1` needs the submodule its workflow steps already check out.
 

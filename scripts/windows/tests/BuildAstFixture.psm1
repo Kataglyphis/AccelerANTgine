@@ -30,8 +30,9 @@ function Get-BuildFunctionBlock([string]$Name) {
   return [scriptblock]::Create((Get-BuildFunctionSource -Ast (Get-BuildScriptAst) -Name $Name))
 }
 
+# The hook module: Build-Windows.ps1 only hands its parameters to the hub's driver.
 function Get-BuildScriptAst {
-  param([string]$Path = (Join-Path $PSScriptRoot '..\Build-Windows.ps1'))
+  param([string]$Path = (Join-Path $PSScriptRoot '..\modules\Accelerant.BuildHooks.psm1'))
   return Get-TestScriptAst -ScriptPath $Path
 }
 

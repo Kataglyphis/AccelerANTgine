@@ -98,7 +98,7 @@ the GStreamer tests use ``videotestsrc`` and ``fakesrc``. A test that needs a
 GStreamer element the install lacks skips and names it; the WebRTC ones need
 ``webrtcsink`` (gst-plugins-rs), which the Linux image has and the Windows image
 has not. On Windows the staged suites allow exactly those six skips and the
-bundled scanner's case (``allowed_skips`` in ``Build-Windows.ps1``): any other
+bundled scanner's case (``AllowedSkips`` in ``Build-Windows.config.psd1``): any other
 skip, or a listed test that runs, fails the lane.
 
 Top-level CMake selects the suites by build type. Debug builds commit, compile and fuzz, plus

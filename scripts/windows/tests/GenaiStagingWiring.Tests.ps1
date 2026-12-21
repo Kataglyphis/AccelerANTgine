@@ -1,6 +1,6 @@
 #requires -Version 7.0
 
-# This checks the GenAI staging function and its Stage Tests wiring, not a Windows build or a loaded DLL.
+# This checks the GenAI staging function and its StageTests hook wiring, not a Windows build or a loaded DLL.
 Describe 'ONNX Runtime GenAI staging for the staged suites' {
     BeforeAll {
         Import-Module (Join-Path $PSScriptRoot 'BuildAstFixture.psm1') -ErrorAction Stop
@@ -35,9 +35,11 @@ Describe 'ONNX Runtime GenAI staging for the staged suites' {
         } finally { $env:ONNX_GENAI_ROOT = $saved }
     }
 
-    It 'stages GenAI, its own imports and the test model beside the suites in Stage Tests (mutation)' {
-        $text = (Get-UniqueBuildAstNode -Ast $script:ast -StepName 'Stage Tests (').Extent.Text
-        foreach ($pattern in 'Copy-ChainGenaiBeside -Destination \$tests', 'Copy-PeImportClosure -Path @\(\$genai\)', "Join-Path \`$fastBuildReleaseDirFull 'test-models'") {
+    It 'stages GenAI, its own imports and the test model beside the suites in the StageTests hook (mutation)' {
+        $settings = Import-PowerShellDataFile -LiteralPath (Join-Path $PSScriptRoot '..\Build-Windows.config.psd1')
+        $settings.Hooks.StageTests | Should -Be 'Add-AccelerantStagedRuntime'
+        $text = Get-BuildFunctionSource -Ast $script:ast -Name 'Add-AccelerantStagedRuntime'
+        foreach ($pattern in 'Copy-ChainGenaiBeside -Destination \$tests', 'Copy-PeImportClosure -Path @\(\$genai\)', "Join-Path \`$release 'test-models'") {
             $text | Should -Match $pattern
         }
     }
