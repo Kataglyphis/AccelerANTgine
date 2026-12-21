@@ -1,45 +1,5 @@
 [
  {
-  "id": "skip-gate.skipped-element",
-  "target": "scripts/linux/check-junit-skips.py",
-  "find": "if case.find(\"skipped\") is not None or status in NOT_RUN_STATUSES:",
-  "replace": "if status in NOT_RUN_STATUSES:",
-  "test": "bash scripts/linux/tests/test-junit-skip-gate.sh",
-  "why": "A gtest skip or pytest skip writes <skipped>; ignoring it lets a skipped lane pass."
- },
- {
-  "id": "skip-gate.not-run-status",
-  "target": "scripts/linux/check-junit-skips.py",
-  "find": "NOT_RUN_STATUSES = frozenset({\"notrun\", \"disabled\", \"skipped\"})",
-  "replace": "NOT_RUN_STATUSES = frozenset({\"disabled\", \"skipped\"})",
-  "test": "bash scripts/linux/tests/test-junit-skip-gate.sh",
-  "why": "ctest's not-run cases never executed and must fail the gate."
- },
- {
-  "id": "skip-gate.verdict",
-  "target": "scripts/linux/check-junit-skips.py",
-  "find": "return 1 if broken or found else 0",
-  "replace": "return 1 if broken else 0",
-  "test": "bash scripts/linux/tests/test-junit-skip-gate.sh",
-  "why": "Listing skips without failing on them proves nothing."
- },
- {
-  "id": "skip-gate.missing-report",
-  "target": "scripts/linux/check-junit-skips.py",
-  "find": "            broken.append(str(exc))\n            continue",
-  "replace": "            continue",
-  "test": "bash scripts/linux/tests/test-junit-skip-gate.sh",
-  "why": "A report that vanished must fail rather than count as zero skips."
- },
- {
-  "id": "skip-gate.empty-report",
-  "target": "scripts/linux/check-junit-skips.py",
-  "find": "    if not cases:\n        raise ValueError(f\"{path}: no <testcase> element\")",
-  "replace": "    if not cases:\n        return 0, []",
-  "test": "bash scripts/linux/tests/test-junit-skip-gate.sh",
-  "why": "A report with no testcase graded nothing."
- },
- {
   "id": "skip-gate.tsan-report",
   "target": "scripts/linux/ci-common.sh",
   "find": "docs/test_results_tsan.xml logs/python-gil.xml",
@@ -582,5 +542,29 @@
   "replace": "source \"${_SCRIPT_DIR}/ci-common.sh\"\n",
   "test": "bash scripts/linux/tests/test-require-container-run.sh",
   "why": "An entry script that drops the call builds on the host again."
+ },
+ {
+  "id": "skip-gate.leg-no-skips",
+  "target": "scripts/linux/ci-run-all.sh",
+  "find": "verify-test-reports.py)\" --no-skips \"${junit_args[@]}\"",
+  "replace": "verify-test-reports.py)\" \"${junit_args[@]}\"",
+  "test": "bash scripts/linux/tests/test-junit-skip-gate.sh",
+  "why": "Without --no-skips the verifier lets a skip pass beside a passed test, so a missing dependency goes unnoticed."
+ },
+ {
+  "id": "skip-gate.leg-every-report",
+  "target": "scripts/linux/ci-run-all.sh",
+  "find": "for report in \"${JUNIT_REPORTS[@]}\"; do junit_args+=(--junit \"${report}\"); done",
+  "replace": "junit_args=(--junit \"${JUNIT_REPORTS[0]}\")",
+  "test": "bash scripts/linux/tests/test-junit-skip-gate.sh",
+  "why": "Only the first report would be graded, so the TSan and pytest skips would go unread."
+ },
+ {
+  "id": "skip-gate.ctest-no-skips",
+  "target": "scripts/linux/ci-build-and-test.sh",
+  "find": "verify-test-reports.py)\" --no-skips --junit",
+  "replace": "verify-test-reports.py)\" --junit",
+  "test": "bash scripts/linux/tests/test-junit-skip-gate.sh",
+  "why": "The ctest step would let a gtest skip pass, though the image carries every Linux dependency."
  }
 ]

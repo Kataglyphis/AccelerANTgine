@@ -18,6 +18,14 @@ belongs in the **Changed** list below with that consequence spelled out.
 
 ## [Unreleased]
 
+### Changed (2026-12-21, the skip gate is the hub's report verifier)
+
+- `ci-run-all.sh --part skips` and `ci-build-and-test.sh` call the hub's `verify-test-reports.py --no-skips`, which
+  grades every JUnit report of the leg and fails on any skipped, disabled or not-run case. `check-junit-skips.py`
+  and its five recipes are gone; `test-junit-skip-gate.sh` feeds its fixtures to the hub's script and checks the
+  wiring, with three new recipes. The verifier also fails a report with a failed case or none that passed.
+- The hub moves to `f3f2f04`, which also lets `kataglyphis_crash_dump` be called from a sibling directory.
+
 ### Changed (2026-12-21, the fetched dependencies are pinned in the hub)
 
 - Abseil, googletest, GSL and Corrosion come from the hub's `cmake/FamilyDependencies.cmake`. googletest is now its release

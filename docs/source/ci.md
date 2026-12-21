@@ -76,7 +76,7 @@ hub's [workflow conventions](https://github.com/Kataglyphis/ANTfrastructure/blob
 
 `ci-run-all.sh` runs `ci-init.sh`, `ci-build-and-test.sh`, `ci-coverage.sh`,
 `run-static-analysis-format.sh`, `ci-profile-bench.sh`, `ci-python-bindings.sh` (clang only),
-`check-junit-skips.py`, `ci-release.sh`, `ci-docs.sh` and `ci-finalize.sh`. Each runs on its own with the
+the hub's `verify-test-reports.py --no-skips`, `ci-release.sh`, `ci-docs.sh` and `ci-finalize.sh`. Each runs on its own with the
 arguments `ci-run-all.sh` passes it. The Linux lane runs one part per step (`--part build-test`,
 `coverage`, `static`, `bench`, `python`, `skips`, `release`, `docs`), each through the hub's `run_gate`. A
 red part names itself, and every part after a green build still runs. `all`, the default, runs them in

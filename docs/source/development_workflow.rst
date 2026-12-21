@@ -188,7 +188,7 @@ in ``docs/coverage/``. ``check-coverage-floor.py`` then fails the lane below
 ``coverage floor: lines <n>% (minimum <floor>%), branches ...``. GCC also counts the
 demo program, so ``Test/commit`` runs its command-line refusal paths (``Demo.*``).
 
-``ci-run-all.sh`` runs ``check-junit-skips.py`` over every JUnit report of the leg:
+``ci-run-all.sh`` runs the hub's ``verify-test-reports.py --no-skips`` over every JUnit report of the leg:
 the ctest report, and on clang also the TSan report and the four pytest reports (wheel
 tests and text contract, GIL and free-threaded). A skipped
 or not-run testcase, a missing report or one without testcases fails the lane.
