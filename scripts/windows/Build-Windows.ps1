@@ -804,6 +804,7 @@ Initialize-BuildDirectory -Path $logDirPath
 $Context = New-BuildContext -Workspace $Workspace -LogDir $logDirPath -StopOnError:(-not $ContinueOnError)
 Open-BuildLog -Context $Context
 $unhandledError = $false
+$ciCompilerCache = $null
 
 try {
     Write-BuildBanner
@@ -815,6 +816,8 @@ try {
 
     # Fast Local Cache Initialization (Outside mounted dir)
     $fastLocalCache = Initialize-BuildCacheEnvironment -Context $Context -FastBuildDir $FastBuildDir
+    # sccache cannot write to CI's mounted cache directory, so it moves in here and back in the finally block.
+    $ciCompilerCache = Restore-CiCompilerCache -Context $Context
     
     # The --config value also decides whether Invoke-CmakeConfigureAndBuild stages the sanitizer runtime.
     $cfgClang = Get-BuildConfigurationRow -Config $BuildConfig -Name 'clangcl-debug' -ConfigPath $configPathResolved
@@ -868,6 +871,8 @@ try {
     $unhandledError = $true
     Write-BuildLogError -Context $Context -Message "Unhandled critical error: $($_.Exception.Message)"
 } finally {
+    # Warns itself when a move fails: a lost cache costs the next run time, never this build's verdict.
+    $null = Save-CiCompilerCache -Restored $ciCompilerCache
     Write-BuildSummary -Context $Context
     Close-BuildLog -Context $Context
     
