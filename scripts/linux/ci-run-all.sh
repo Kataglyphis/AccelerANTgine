@@ -94,8 +94,10 @@ part_python() {
 
 # Every report of this leg at once, TSan and pytest included, so no lane's skip goes unread.
 part_skips() {
+	local report junit_args=()
 	mapfile -t JUNIT_REPORTS < <(ci_junit_reports "${COMPILER}")
-	python3 scripts/linux/check-junit-skips.py "${JUNIT_REPORTS[@]}" \
+	for report in "${JUNIT_REPORTS[@]}"; do junit_args+=(--junit "${report}"); done
+	python3 -I "$(antfrastructure_path linux/scripts/02-toolchain/python/verify-test-reports.py)" --no-skips "${junit_args[@]}" \
 		|| die "A test skipped or a JUnit report is missing (listed above)."
 }
 

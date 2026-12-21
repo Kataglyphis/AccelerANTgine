@@ -1,13 +1,17 @@
 #!/usr/bin/env bash
-# Feeds fixture JUnit reports to the skip gate and checks each leg's report list; it runs no ctest or pytest.
+# Feeds fixture JUnit reports to the hub's verifier as the lane calls it and checks each leg's report list; no ctest or pytest runs.
 set -euo pipefail
 
 # shellcheck source=suite-fixture.sh
 source "$(dirname "${BASH_SOURCE[0]}")/suite-fixture.sh"
 root=$SUITE_ROOT work=$SUITE_WORK
-gate="${root}/scripts/linux/check-junit-skips.py"
+gate="${root}/third_party/ANTfrastructure/linux/scripts/02-toolchain/python/verify-test-reports.py"
 
-run_gate() { python3 "${gate}" "$@" >"${work}/out" 2>&1; }
+run_gate() {
+  local report args=()
+  for report in "$@"; do args+=(--junit "${report}"); done
+  python3 -I "${gate}" --no-skips "${args[@]}" >"${work}/out" 2>&1
+}
 expect() { suite_expect "$1" "$2" run_gate "${@:3}"; }
 
 passed='<testsuite name="ctest" tests="2"><testcase name="A.Passes" classname="A" status="run"/><testcase name="A.Also" classname="A" status="run"/></testsuite>'
@@ -27,10 +31,10 @@ expect 1 'a missing report fails' "${work}/ctest.xml" "${work}/absent.xml"
 expect 1 'a report without testcases fails' "${work}/empty.xml"
 expect 1 'a malformed report fails' "${work}/malformed.xml"
 
-python3 "${gate}" "${work}/ctest.xml" "${work}/tsan-skip.xml" >"${work}/out" 2>&1 || true
+run_gate "${work}/ctest.xml" "${work}/tsan-skip.xml" || true
 grep -q 'skipped: .*tsan-skip.xml: T.T.Races' "${work}/out" || fail 'the skipped testcase is not named'
-python3 "${gate}" "${work}/ctest.xml" "${work}/pytest.xml" >"${work}/out" 2>&1
-grep -q '^junit skip gate: 2 report(s), 3 testcase(s), 0 skipped$' "${work}/out" || fail "wrong summary: $(cat "${work}/out")"
+run_gate "${work}/ctest.xml" "${work}/pytest.xml"
+grep -q '^test report check: 3 passed in 2 reports, none skipped$' "${work}/out" || fail "wrong summary: $(cat "${work}/out")"
 
 # The leg's list, read the way ci-run-all.sh reads it.
 lists="$(cd "${root}" && bash -c 'source scripts/linux/ci-common.sh >/dev/null 2>&1; ci_junit_reports clang; echo ---; ci_junit_reports gcc')"
@@ -49,8 +53,12 @@ while IFS= read -r written; do
   done
 done < <(grep -ohE '(--junitxml=|--output-junit |ctest_with_junit "[^"]+" )"\$\{WORKSPACE_DIR\}/[^"]+"' "${root}"/scripts/linux/ci-build-and-test.sh "${root}"/scripts/linux/ci-python-bindings.sh \
   | sed -E 's#.*WORKSPACE_DIR\}/([^"]+)"#\1#' | sort -u)
-grep -q 'check-junit-skips.py "${JUNIT_REPORTS\[@\]}"' "${root}/scripts/linux/ci-run-all.sh" \
+grep -q 'verify-test-reports.py)" --no-skips "${junit_args\[@\]}"' "${root}/scripts/linux/ci-run-all.sh" \
   || fail 'ci-run-all.sh no longer gates every report of the leg'
+grep -q 'junit_args+=(--junit "${report}")' "${root}/scripts/linux/ci-run-all.sh" \
+  || fail 'ci-run-all.sh no longer passes each report of the leg'
+grep -q 'verify-test-reports.py)" --no-skips --junit "${WORKSPACE_DIR}/docs/test_results.xml"' "${root}/scripts/linux/ci-build-and-test.sh" \
+  || fail 'ci-build-and-test.sh no longer fails a skipped ctest case'
 # The lane runs one part per step (BACKLOG step 10): the skip gate must be one of them.
 grep -q 'ci-run-all.sh --part skips ' "${root}/.github/workflows/reusable-linux.yml" \
   || fail 'the Linux lane runs no skip-gate part'

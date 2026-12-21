@@ -162,7 +162,7 @@ has.
 
 ctest counts a gtest `[  SKIPPED ]` as passed in its "100% tests passed" line. `ci-build-and-test.sh` thus
 fails the lane on any `<skipped>` in its JUnit file and names the tests: the image carries every element, so
-a skip there means one went missing. `ci-run-all.sh` then runs `check-junit-skips.py` over every report of
+a skip there means one went missing. `ci-run-all.sh` then runs the hub's `verify-test-reports.py --no-skips` over every report of
 the leg (`ci_junit_reports`). That is ctest, and on clang also the TSan ctest and all four pytest reports,
 the wheel tests and the text contract per ABI. A skipped, not-run or missing report fails. On Windows the
 staged manifest lists the six `webrtcsink` tests and the bundled scanner case as the commit suite's
