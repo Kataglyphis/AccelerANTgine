@@ -53,6 +53,7 @@ the couplings below.
   `absl::random_mocking_access`, which FuzzTest links. `KataglyphisFuzzTest.cmake` fails the configure below it.
 - Move a FetchContent URL and its `URL_HASH SHA256=` together by hand; Renovate skips hashed archives.
   A stale hash fails configure with `does not match expected value`.
+- Bump the hub's clang-cl `-fms-compatibility-version` pin with the image's VC Tools.
 - Initialise submodules with `--recursive`: the docs theme comes from the hub's nested DocumANTation.
 - A ModelANT contract bump keeps the preprocessing and decode replays. Never regenerate expected tensors or boxes from the code under test.
 

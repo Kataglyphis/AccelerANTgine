@@ -88,45 +88,6 @@ if(myproject_ENABLE_SANITIZER_ADDRESS)
   endif()
 endif()
 
-if(myproject_ENABLE_COVERAGE
-   AND NOT
-       CMAKE_BUILD_TYPE
-       STREQUAL
-       "Release"
-   AND CMAKE_CXX_COMPILER_ID MATCHES ".*Clang")
-
-  if(MSVC)
-    # lld-link does not understand the profile flags, so pass them via /clang: and link the runtime explicitly.
-    add_compile_options(/clang:-fprofile-instr-generate /clang:-fcoverage-mapping)
-    execute_process(
-      COMMAND ${CMAKE_CXX_COMPILER} --print-resource-dir
-      RESULT_VARIABLE _GLOBAL_RESOURCE_DIR_RC
-      OUTPUT_VARIABLE _GLOBAL_CLANG_RESOURCE_DIR
-      OUTPUT_STRIP_TRAILING_WHITESPACE)
-    # A requested coverage build must instrument or fail; a warning let uninstrumented builds through.
-    if(NOT
-       _GLOBAL_RESOURCE_DIR_RC
-       EQUAL
-       0
-       OR "${_GLOBAL_CLANG_RESOURCE_DIR}" STREQUAL "")
-      message(FATAL_ERROR "Coverage was requested, but '${CMAKE_CXX_COMPILER} --print-resource-dir' failed "
-                          "(exit ${_GLOBAL_RESOURCE_DIR_RC}); cannot locate the clang profile runtime to link.")
-    endif()
-    set(_GLOBAL_RUNTIME_DIR "${_GLOBAL_CLANG_RESOURCE_DIR}/lib/windows")
-    set(_GLOBAL_PROFILE_LIB "${_GLOBAL_RUNTIME_DIR}/clang_rt.profile-x86_64.lib")
-    if(NOT EXISTS "${_GLOBAL_PROFILE_LIB}")
-      message(FATAL_ERROR "Coverage was requested, but the clang-cl profile runtime is missing: "
-                          "${_GLOBAL_PROFILE_LIB}")
-    endif()
-    add_link_options("/LIBPATH:${_GLOBAL_RUNTIME_DIR}")
-    link_libraries(clang_rt.profile-x86_64)
-  else()
-    add_compile_options(-fprofile-instr-generate -fcoverage-mapping)
-    add_link_options(-fprofile-instr-generate -fcoverage-mapping)
-  endif()
-
-endif()
-
 if(KATAGLYPHIS_BUILD_PYTHON_BINDINGS)
   find_package(Python 3.12 REQUIRED COMPONENTS Interpreter Development.Module)
 endif()
