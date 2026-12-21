@@ -272,7 +272,7 @@
     {
       "id": "abseil",
       "name": "Abseil C++ (flags)",
-      "version": "the abseil-cpp pin in third_party/CMakeLists.txt",
+      "version": "the abseil-cpp pin in third_party/ANTfrastructure/cmake/FamilyDependencies.cmake",
       "spdx": "Apache-2.0",
       "url": "https://github.com/abseil/abseil-cpp",
       "linked": ["native"],

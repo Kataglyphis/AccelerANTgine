@@ -46,7 +46,7 @@ Submodules (``.gitmodules``):
 - `gbenchmark <https://github.com/google/benchmark>`_
 - `google fuzztest <https://github.com/google/fuzztest>`_
 
-Fetched at configure (``third_party/CMakeLists.txt``):
+Fetched at configure (``third_party/ANTfrastructure/cmake/FamilyDependencies.cmake``):
 
 - `abseil <https://github.com/abseil/abseil-cpp>`_ — pinned at or above the
   version FUZZTEST pins (``AGENTS.md`` § 3)
