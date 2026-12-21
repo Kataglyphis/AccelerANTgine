@@ -18,6 +18,17 @@ belongs in the **Changed** list below with that consequence spelled out.
 
 ## [Unreleased]
 
+### Fixed (2026-12-21, the static lane is green again)
+
+- `Test/fuzz/CMakeLists.txt` matches cmake-format again; the nightly static part had failed on it since 2026-12-18.
+
+### Changed (2026-12-21, the compiler flags come from the hub)
+
+- `cmake/ProjectOptions.cmake` calls ANTfrastructure's `myproject_apply_compiler_build_flags`, as BeschleunigerBallett does,
+  instead of its own copy. clang-cl builds now carry the hub's `-fms-compatibility-version` pin and drop `/RTC1` from Debug.
+- Coverage flags come once, from the hub's `Tests.cmake` through `myproject_options`. The second, tree-wide block in
+  `CMakeLists.txt` goes, so abseil, FuzzTest, googletest and the other dependencies are no longer instrumented.
+
 ### Changed (2026-12-21, the Windows lane keeps its compiler cache)
 
 - `windows-x64.yml` passes `compiler-cache-key: x64-windows` and `Build-Windows.ps1` restores and saves the sccache directory,
