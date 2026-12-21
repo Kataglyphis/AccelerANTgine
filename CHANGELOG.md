@@ -18,6 +18,13 @@ belongs in the **Changed** list below with that consequence spelled out.
 
 ## [Unreleased]
 
+### Changed (2026-12-21, the CMake presets come from the hub)
+
+- `CMakePresets.json` inherits ANTfrastructure's hidden base presets; every other resolved value stays the same. Renamed
+  with the hub's spelling: `linux-debug-clang-tsan` is `linux-debug-tsan-clang` in `build-tsan-clang/`, and the test presets are
+  `test-<configure preset>`. `linux-release-clang` builds in `build/` unless `--build-dir` says otherwise.
+- The Windows lane runs the hub's `CMakePresets.Integrity.Tests.ps1`.
+
 ### Fixed (2026-12-21, the static lane is green again)
 
 - `Test/fuzz/CMakeLists.txt` matches cmake-format again; the nightly static part had failed on it since 2026-12-18.

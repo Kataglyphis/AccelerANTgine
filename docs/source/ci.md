@@ -44,7 +44,7 @@ Files are kebab-case, one per platform and arch, with display names `<Platform> 
 | Workflow | What it runs |
 | --- | --- |
 | `linux-x64.yml`, `linux-arm64.yml` | The containerized `reusable-linux.yml`, once per compiler |
-| `windows-x64.yml` | The container build through the hub's `container-ci-windows.yml`, and a `pester-tests` job over `scripts/windows/tests/` plus the hub's `Repo.GeneratedArtifacts.Tests.ps1` |
+| `windows-x64.yml` | The container build through the hub's `container-ci-windows.yml`, and a `pester-tests` job over `scripts/windows/tests/` plus the hub's `Repo.GeneratedArtifacts.Tests.ps1` and `CMakePresets.Integrity.Tests.ps1` |
 | `windows-arm64-cross.yml` | The arm64 cross build, then the `windows-11-arm` run job |
 | `linux-riscv64.yml` | The riscv64 cross build and its QEMU run |
 | `lint-gates.yml`, `submodule-pins.yml` | One `uses:` line each onto the hub's reusable workflows |

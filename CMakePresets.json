@@ -5,98 +5,41 @@
     "minor": 31,
     "patch": 6
   },
+  "include": [
+    "third_party/ANTfrastructure/cmake/presets/KataglyphisPresets.json"
+  ],
   "configurePresets": [
     {
-      "name": "linux-common",
+      "name": "windows-features",
       "hidden": true,
-      "generator": "Ninja",
       "cacheVariables": {
-        "CMAKE_VERBOSE_MAKEFILE": "ON",
-        "BUILD_TESTING": "TRUE"
-      },
-      "condition": {
-        "type": "equals",
-        "lhs": "${hostSystemName}",
-        "rhs": "Linux"
-      }
-    },
-    {
-      "name": "linux-clang",
-      "hidden": true,
-      "inherits": "linux-common",
-      "cacheVariables": {
-        "CMAKE_C_COMPILER": "clang",
-        "CMAKE_CXX_COMPILER": "clang++",
-        "COMPILER_CACHE": "sccache"
-      }
-    },
-    {
-      "name": "linux-gnu",
-      "hidden": true,
-      "inherits": "linux-common",
-      "cacheVariables": {
-        "CMAKE_C_COMPILER": "gcc",
-        "CMAKE_CXX_COMPILER": "g++",
-        "COMPILER_CACHE": "sccache"
-      }
-    },
-    {
-      "name": "windows-clangcl",
-      "hidden": true,
-      "generator": "Ninja",
-      "cacheVariables": {
-        "myproject_ENABLE_HARDENING": "ON",
-        "CMAKE_VERBOSE_MAKEFILE": "ON",
-        "CMAKE_C_COMPILER": "clang-cl",
-        "CMAKE_CXX_COMPILER": "clang-cl",
-        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
-        "COMPILER_CACHE": "sccache"
-      },
-      "condition": {
-        "type": "equals",
-        "lhs": "${hostSystemName}",
-        "rhs": "Windows"
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON"
       }
     },
     {
       "name": "linux-debug-clang",
       "displayName": "Linux Debug Clang",
       "description": "Linux Debug build with Clang, instrumented for llvm-cov coverage",
-      "inherits": "linux-clang",
-      "binaryDir": "${sourceDir}/build/",
-      "installDir": "${sourceDir}/build/",
-      "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "Debug",
-        "myproject_ENABLE_COVERAGE": "ON"
-      }
+      "inherits": [
+        "kataglyphis-coverage",
+        "kataglyphis-linux-debug-clang"
+      ]
     },
     {
       "name": "linux-fuzz-clang",
       "displayName": "Linux Fuzz Clang",
       "description": "FuzzTest's coverage-guided fuzzing mode with its own ASan, at -O1 (the hub's KataglyphisFuzzTest.cmake); the project's hardening, sanitizers and coverage off",
-      "inherits": "linux-clang",
-      "binaryDir": "${sourceDir}/build-fuzz/",
-      "installDir": "${sourceDir}/build-fuzz/",
+      "inherits": "kataglyphis-linux-fuzz-clang",
       "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "Debug",
-        "KATAGLYPHIS_FUZZING_MODE": "ON",
-        "myproject_ENABLE_HARDENING": "OFF",
-        "myproject_ENABLE_SANITIZER_ADDRESS": "OFF",
-        "myproject_ENABLE_SANITIZER_UNDEFINED": "OFF",
-        "myproject_ENABLE_COVERAGE": "OFF"
+        "myproject_ENABLE_HARDENING": "OFF"
       }
     },
     {
-      "name": "linux-debug-clang-tsan",
+      "name": "linux-debug-tsan-clang",
       "displayName": "Linux Debug Clang TSan",
       "description": "Linux Debug with Thread Sanitizer",
-      "inherits": "linux-clang",
-      "binaryDir": "${sourceDir}/build_tsan/",
-      "installDir": "${sourceDir}/build_tsan/",
+      "inherits": "kataglyphis-linux-debug-tsan-clang",
       "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "Debug",
-        "myproject_ENABLE_SANITIZER_THREAD": "ON",
-        "myproject_ENABLE_SANITIZER_ADDRESS": "OFF",
         "myproject_ENABLE_SANITIZER_UNDEFINED": "OFF"
       }
     },
@@ -104,113 +47,69 @@
       "name": "linux-profile-clang",
       "displayName": "Linux Profile Clang",
       "description": "Linux RelWithDebInfo build with Clang (profiling)",
-      "inherits": "linux-clang",
-      "binaryDir": "${sourceDir}/build/",
-      "installDir": "${sourceDir}/build/",
-      "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "RelWithDebInfo"
-      }
+      "inherits": "kataglyphis-linux-profile-clang"
     },
     {
       "name": "linux-RelWithDebInfo-clang",
       "displayName": "Linux RelWithDebInfo Clang",
       "description": "Linux RelWithDebInfo build with Clang",
-      "inherits": "linux-clang",
-      "binaryDir": "${sourceDir}/build/",
-      "installDir": "${sourceDir}/build/",
-      "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "RelWithDebInfo",
-        "BUILD_TESTING": "FALSE"
-      }
+      "inherits": "kataglyphis-linux-relwithdebinfo-clang"
     },
     {
       "name": "linux-release-clang",
       "displayName": "Linux Release Clang",
       "description": "Linux Release build with Clang",
-      "inherits": "linux-clang",
-      "binaryDir": "${sourceDir}/build-release/",
-      "installDir": "${sourceDir}/build-release/",
-      "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "Release",
-        "BUILD_TESTING": "FALSE",
-        "myproject_ENABLE_HARDENING": "ON"
-      }
+      "inherits": [
+        "kataglyphis-hardening",
+        "kataglyphis-linux-release-clang"
+      ]
     },
     {
       "name": "linux-riscv64-cross",
       "displayName": "Linux riscv64 cross (Debug)",
       "description": "riscv64 Debug build on the amd64 image; tests run under QEMU. Needs riscv64_cross_env (ANTfrastructure linux/scripts/lib/riscv64-cross.sh)",
-      "inherits": "linux-common",
-      "toolchainFile": "$env{RISCV64_CMAKE_TOOLCHAIN_FILE}",
-      "binaryDir": "${sourceDir}/build-riscv64/",
-      "installDir": "${sourceDir}/build-riscv64/",
-      "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "Debug",
-        "COMPILER_CACHE": "sccache",
-        "Rust_CARGO_TARGET": "riscv64gc-unknown-linux-gnu",
-        "myproject_ENABLE_COVERAGE": "OFF",
-        "myproject_ENABLE_SANITIZER_ADDRESS": "OFF",
-        "myproject_ENABLE_SANITIZER_UNDEFINED": "OFF"
-      }
+      "inherits": "kataglyphis-linux-riscv64-cross"
     },
     {
       "name": "linux-debug-GNU",
       "displayName": "Linux Debug GNU",
       "description": "Linux Debug build with GCC, instrumented for gcovr coverage",
-      "inherits": "linux-gnu",
-      "binaryDir": "${sourceDir}/build/",
-      "installDir": "${sourceDir}/build/",
-      "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "Debug",
-        "myproject_ENABLE_COVERAGE": "ON"
-      }
+      "inherits": [
+        "kataglyphis-coverage",
+        "kataglyphis-linux-debug-gnu"
+      ]
     },
     {
       "name": "linux-profile-GNU",
       "displayName": "Linux Profile GNU",
       "description": "Linux RelWithDebInfo build with GCC (profiling)",
-      "inherits": "linux-gnu",
-      "binaryDir": "${sourceDir}/build/",
-      "installDir": "${sourceDir}/build/",
-      "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "RelWithDebInfo"
-      }
+      "inherits": "kataglyphis-linux-profile-gnu"
     },
     {
       "name": "linux-RelWithDebInfo-GNU",
       "displayName": "Linux RelWithDebInfo GNU",
       "description": "Linux RelWithDebInfo build with GCC",
-      "inherits": "linux-gnu",
-      "binaryDir": "${sourceDir}/build/",
-      "installDir": "${sourceDir}/build/",
-      "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "RelWithDebInfo",
-        "BUILD_TESTING": "FALSE"
-      }
+      "inherits": "kataglyphis-linux-relwithdebinfo-gnu"
     },
     {
       "name": "linux-release-GNU",
       "displayName": "Linux Release GNU",
       "description": "Linux Release build with GCC",
-      "inherits": "linux-gnu",
-      "binaryDir": "${sourceDir}/build/",
-      "installDir": "${sourceDir}/build/",
-      "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "Release",
-        "BUILD_TESTING": "FALSE",
-        "myproject_ENABLE_HARDENING": "ON"
-      }
+      "inherits": [
+        "kataglyphis-hardening",
+        "kataglyphis-linux-release-gnu"
+      ]
     },
     {
       "name": "x64-ClangCL-Windows-Debug",
       "displayName": "Windows clang-cl Debug",
       "description": "Windows Debug build with clang-cl",
-      "inherits": "windows-clangcl",
-      "binaryDir": "${sourceDir}/build-clangcl-debug/",
-      "installDir": "${sourceDir}/build-clangcl-debug/",
+      "inherits": [
+        "windows-features",
+        "kataglyphis-hardening",
+        "kataglyphis-windows-debug-clang-cl"
+      ],
       "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "Debug",
-        "BUILD_TESTING": "TRUE",
         "myproject_ENABLE_SANITIZER_ADDRESS": "ON"
       }
     },
@@ -218,37 +117,31 @@
       "name": "x64-ClangCL-Windows-RelWithDebInfo",
       "displayName": "Windows clang-cl RelWithDebInfo",
       "description": "Windows RelWithDebInfo build with clang-cl",
-      "inherits": "windows-clangcl",
-      "binaryDir": "${sourceDir}/build-clangcl-relwithdebinfo/",
-      "installDir": "${sourceDir}/build-clangcl-relwithdebinfo/",
-      "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "RelWithDebInfo",
-        "BUILD_TESTING": "FALSE"
-      }
+      "inherits": [
+        "windows-features",
+        "kataglyphis-hardening",
+        "kataglyphis-windows-relwithdebinfo-clang-cl"
+      ]
     },
     {
       "name": "x64-ClangCL-Windows-Profile",
       "displayName": "Windows clang-cl Profile",
       "description": "Windows Profile build with clang-cl",
-      "inherits": "windows-clangcl",
-      "binaryDir": "${sourceDir}/build-clangcl-profile/",
-      "installDir": "${sourceDir}/build-clangcl-profile/",
-      "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "RelWithDebInfo",
-        "BUILD_TESTING": "TRUE"
-      }
+      "inherits": [
+        "windows-features",
+        "kataglyphis-hardening",
+        "kataglyphis-windows-profile-clang-cl"
+      ]
     },
     {
       "name": "x64-ClangCL-Windows-Release",
       "displayName": "Windows clang-cl Release",
       "description": "Windows Release build with clang-cl",
-      "inherits": "windows-clangcl",
-      "binaryDir": "${sourceDir}/build-clangcl-release/",
-      "installDir": "${sourceDir}/build-clangcl-release/",
-      "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "Release",
-        "BUILD_TESTING": "FALSE"
-      }
+      "inherits": [
+        "windows-features",
+        "kataglyphis-hardening",
+        "kataglyphis-windows-release-clang-cl"
+      ]
     }
   ],
   "buildPresets": [
@@ -271,9 +164,9 @@
       "configuration": "Debug"
     },
     {
-      "name": "linux-debug-clang-tsan",
+      "name": "linux-debug-tsan-clang",
       "jobs": 0,
-      "configurePreset": "linux-debug-clang-tsan",
+      "configurePreset": "linux-debug-tsan-clang",
       "configuration": "Debug"
     },
     {
@@ -327,26 +220,14 @@
   ],
   "testPresets": [
     {
-      "name": "default",
-      "configurePreset": "linux-debug-clang",
-      "output": {
-        "outputOnFailure": true
-      },
-      "execution": {
-        "noTestsAction": "error",
-        "stopOnFailure": true
-      }
+      "name": "test-linux-debug-clang",
+      "inherits": "kataglyphis-test",
+      "configurePreset": "linux-debug-clang"
     },
     {
-      "name": "linux-debug-clang-tsan",
-      "configurePreset": "linux-debug-clang-tsan",
-      "output": {
-        "outputOnFailure": true
-      },
-      "execution": {
-        "noTestsAction": "error",
-        "stopOnFailure": true
-      }
+      "name": "test-linux-debug-tsan-clang",
+      "inherits": "kataglyphis-test",
+      "configurePreset": "linux-debug-tsan-clang"
     }
   ],
   "packagePresets": [
@@ -358,8 +239,8 @@
       ]
     },
     {
-      "name": "linux-debug-clang-tsan",
-      "configurePreset": "linux-debug-clang-tsan",
+      "name": "linux-debug-tsan-clang",
+      "configurePreset": "linux-debug-tsan-clang",
       "generators": [
         "TGZ"
       ]
@@ -396,7 +277,7 @@
         },
         {
           "type": "test",
-          "name": "default"
+          "name": "test-linux-debug-clang"
         },
         {
           "type": "package",
@@ -405,25 +286,25 @@
       ]
     },
     {
-      "name": "linux-debug-clang-tsan-workflow",
+      "name": "linux-debug-tsan-clang-workflow",
       "displayName": "Linux Debug Clang TSan Workflow",
-      "description": "Workflow preset for linux-debug-clang-tsan",
+      "description": "Workflow preset for linux-debug-tsan-clang",
       "steps": [
         {
           "type": "configure",
-          "name": "linux-debug-clang-tsan"
+          "name": "linux-debug-tsan-clang"
         },
         {
           "type": "build",
-          "name": "linux-debug-clang-tsan"
+          "name": "linux-debug-tsan-clang"
         },
         {
           "type": "test",
-          "name": "linux-debug-clang-tsan"
+          "name": "test-linux-debug-tsan-clang"
         },
         {
           "type": "package",
-          "name": "linux-debug-clang-tsan"
+          "name": "linux-debug-tsan-clang"
         }
       ]
     }
