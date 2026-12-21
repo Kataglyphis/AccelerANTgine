@@ -18,6 +18,11 @@ belongs in the **Changed** list below with that consequence spelled out.
 
 ## [Unreleased]
 
+### Changed (2026-12-21, the fetched dependencies are pinned in the hub)
+
+- Abseil, googletest, GSL and Corrosion come from the hub's `cmake/FamilyDependencies.cmake`. googletest is now its release
+  archive, whose digest GitHub publishes. The hub moves to `3c88216`.
+
 ### Changed (2026-12-21, the CMake presets come from the hub)
 
 - `CMakePresets.json` inherits ANTfrastructure's hidden base presets; every other resolved value stays the same. Renamed

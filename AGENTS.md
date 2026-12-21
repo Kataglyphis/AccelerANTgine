@@ -48,8 +48,8 @@ Builds are supported only against the recorded submodule gitlinks.
 update the gitlink and fix the fallout in the same change. `submodule-pins.yml` checks the pins, not
 the couplings below.
 
-- Keep the abseil `FetchContent` pin in `third_party/CMakeLists.txt` at or above the `absl_TAG` of
-  `third_party/FUZZTEST/cmake/BuildDependencies.cmake`. This declaration wins, and an older Abseil lacks
+- The hub's `FamilyDependencies.cmake` pins Abseil; keep it at or above the `absl_TAG` of
+  `third_party/FUZZTEST/cmake/BuildDependencies.cmake`. The hub's declaration wins, and an older Abseil lacks
   `absl::random_mocking_access`, which FuzzTest links. `KataglyphisFuzzTest.cmake` fails the configure below it.
 - Move a FetchContent URL and its `URL_HASH SHA256=` together by hand; Renovate skips hashed archives.
   A stale hash fails configure with `does not match expected value`.

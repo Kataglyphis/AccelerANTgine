@@ -1,7 +1,8 @@
 set(CMAKE_CXX_CLANG_TIDY "")
 set(CMAKE_C_CLANG_TIDY "")
 
-include(FetchContent)
+# The pins of Abseil, googletest, GSL and Corrosion are the hub's.
+include(FamilyDependencies)
 
 # Directory options, not CMAKE_CXX_FLAGS: try_compile checks run unoptimised, where _FORTIFY_SOURCE warns.
 if(TARGET myproject_dependency_hardening)
@@ -11,20 +12,7 @@ if(TARGET myproject_dependency_hardening)
   add_compile_definitions(${_dependency_hardening_definitions})
 endif()
 
-# SYSTEM for GCC and clang (its pedantic and conversion warnings are not ours); clang-cl misparses function_ref.h so.
-if(CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC")
-  set(_absl_system "")
-else()
-  set(_absl_system SYSTEM)
-endif()
-FetchContent_Declare(
-  abseil-cpp
-  GIT_REPOSITORY https://github.com/abseil/abseil-cpp.git
-  # Must stay >= the absl_TAG in FUZZTEST/cmake/BuildDependencies.cmake: this
-  # declaration wins, and an older Abseil lacks e.g. absl::random_mocking_access.
-  # renovate: datasource=github-tags depName=abseil/abseil-cpp versioning=loose
-  GIT_TAG 20260817.0
-  ${_absl_system})
+kataglyphis_declare_dependencies(abseil-cpp)
 
 set(ABSL_USE_CXX_EXCEPTIONS
     OFF
@@ -42,11 +30,7 @@ FetchContent_MakeAvailable(abseil-cpp)
 
 # include google test to project
 if(BUILD_TESTING)
-  # A googletest bump moves the URL and its hash together; Renovate refuses to move a hashed archive alone.
-  FetchContent_Declare(
-    googletest
-    URL https://github.com/google/googletest/archive/refs/tags/v1.18.0.zip
-    URL_HASH SHA256=63b9c77751a5b8f492486005f67533fdc58682b67476fcb91650be5958d5195a)
+  kataglyphis_declare_dependencies(googletest)
   set(gtest_force_shared_crt
       ON
       CACHE BOOL "" FORCE)
@@ -90,11 +74,7 @@ if(_kataglyphis_fuzz)
   kataglyphis_add_fuzztest("${CMAKE_CURRENT_SOURCE_DIR}/FUZZTEST")
 endif()
 
-FetchContent_Declare(
-  GSL
-  GIT_REPOSITORY "https://github.com/microsoft/GSL"
-  # renovate: datasource=github-tags depName=microsoft/GSL
-  GIT_TAG "v5.0.1")
+kataglyphis_declare_dependencies(GSL)
 FetchContent_MakeAvailable(GSL)
 
 if(myproject_DISABLE_EXCEPTIONS)
@@ -219,11 +199,7 @@ set(CXXBRIDGE_CMD_VERSION
     "1.0.206"
     CACHE STRING "Lower bound for cxxbridge-cmd; cargo install resolves it as a caret range")
 
-# A commit, not v0.6.1: that tag lacks the CARGO_HOME and cxxbridge-cmd fixes; move to the first tag after it.
-FetchContent_Declare(
-  Corrosion
-  GIT_REPOSITORY https://github.com/corrosion-rs/corrosion.git
-  GIT_TAG c4786e7ae2d5ade784aca29448df362c874ed04e)
+kataglyphis_declare_dependencies(Corrosion)
 FetchContent_MakeAvailable(Corrosion)
 
 find_program(CXXBRIDGE cxxbridge PATHS "$ENV{HOME}/.cargo/bin/")
