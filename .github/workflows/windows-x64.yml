@@ -92,6 +92,12 @@ jobs:
           path: third_party/ANTfrastructure/shared/windows/tests/Repo.GeneratedArtifacts.Tests.ps1
           version: '6.2.0'
 
+      - name: The CMake presets and Build-Windows.config.psd1 agree (the hub's suite)
+        uses: Kataglyphis/ANTfrastructure/.github/actions/run-pester-suite@develop
+        with:
+          path: third_party/ANTfrastructure/shared/windows/tests/CMakePresets.Integrity.Tests.ps1
+          version: '6.2.0'
+
   # Ungated until Windows runners have a history to judge against; the Linux keys gate.
   bench-history:
     name: Benchmark history (x64)

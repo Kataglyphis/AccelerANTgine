@@ -19,8 +19,8 @@ BUILD_DIR="build"
 BUILD_TYPE="Debug"
 GCC_DEBUG_PRESET="linux-debug-GNU"
 CLANG_DEBUG_PRESET="linux-debug-clang"
-CLANG_TSAN_PRESET="linux-debug-clang-tsan"
-TSAN_BUILD_DIR="build_tsan"
+CLANG_TSAN_PRESET="linux-debug-tsan-clang"
+TSAN_BUILD_DIR="build-tsan-clang"
 # Empty means <build-dir>/profraw; ci-coverage.sh must read the same directory.
 PROFRAW_DIR=""
 

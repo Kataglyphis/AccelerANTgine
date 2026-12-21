@@ -326,7 +326,7 @@ Choose the smallest validation path that still proves the change: a debug build 
 and fuzz targets, a profile build for benchmarks, a release build for packaging validation.
 
 - Linux debug correctness: ``cmake --preset linux-debug-clang``
-- Linux TSan validation: ``cmake --preset linux-debug-clang-tsan``
+- Linux TSan validation: ``cmake --preset linux-debug-tsan-clang``
 - Linux profile benchmarks: ``cmake --preset linux-profile-clang``
 - Windows debug/profile/release container builds: ``.\scripts\windows\Invoke-ContainerBuild.ps1``
 - Windows host execution:

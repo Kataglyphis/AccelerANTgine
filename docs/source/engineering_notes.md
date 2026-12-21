@@ -127,7 +127,7 @@ into the `.so` without a word. clang is not affected.
 ## Coverage
 
 `myproject_ENABLE_COVERAGE` defaults OFF, so `linux-debug-clang` sets it ON, and so does
-`linux-debug-GNU` for gcovr. `linux-debug-clang-tsan` inherits `linux-clang`, not that preset, and stays
+`linux-debug-GNU` for gcovr. `linux-debug-tsan-clang` does not inherit `kataglyphis-coverage` and stays
 uninstrumented. `gtest_discover_tests` runs every test case as its own process. `ci-build-and-test.sh`
 therefore points `LLVM_PROFILE_FILE` at `<build>/profraw/%p.profraw`, emptied first, for the ctest and fuzz
 runs. `ci-coverage.sh` merges every file there into one indexed profile before the hub's
