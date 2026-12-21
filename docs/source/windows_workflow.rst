@@ -116,7 +116,9 @@ the commit suite, none in the compile and fuzz suites). Without staged suites it
 Build Script Responsibilities
 -----------------------------
 
-``scripts/windows/Build-Windows.ps1`` does more than compile:
+``scripts/windows/Build-Windows.ps1`` hands its parameters to ANTfrastructure's
+``Invoke-CmakeProductBuild.ps1``, which runs the steps ``Build-Windows.config.psd1`` lists. The steps only
+this repo needs are hooks in ``scripts/windows/modules/Accelerant.BuildHooks.psm1``. The build:
 
 - formats the CMake and C++ sources in place (``-SkipFormat`` skips both)
 - configures preset-driven builds
@@ -124,9 +126,6 @@ Build Script Responsibilities
   ANTfrastructure's G6 census) and the toolset's VC++ runtime beside each
   configuration's binaries
 - runs debug tests with ``ctest``
-- has an LLVM coverage step over ``Test\compile\default.profraw``, which finds
-  nothing today: the ``x64-ClangCL-Windows-Debug`` preset leaves
-  ``myproject_ENABLE_COVERAGE`` off
 - runs ``clang-tidy`` as a report, without ``-fix``
 - builds the Profile configuration, whose benchmarks run on the host: the container has no model
 - builds release packages and the portable bundle in ``dist\windows-x64``

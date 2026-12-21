@@ -4,9 +4,9 @@ BeforeAll {
     Import-Module (Join-Path $PSScriptRoot '..\..\..\third_party\ANTfrastructure\windows\scripts\tests\TestHarness.psm1') `
       -Function ConvertTo-TestScriptAst, Get-TestAstCommands, Get-TestCommandArguments, Assert-Throws -ErrorAction Stop
     Import-Module (Join-Path $PSScriptRoot 'BuildAstFixture.psm1') -ErrorAction Stop
-    function Get-StepCommand([System.Management.Automation.Language.Ast]$Ast, [string]$StepName, [string]$Name) {
-      $step = Get-UniqueBuildAstNode -Ast $Ast -StepName $StepName
-      return @(Get-TestAstCommands -Ast $step -Name $Name)
+    function Get-HookCommand([System.Management.Automation.Language.Ast]$Ast, [string]$Hook, [string]$Name) {
+      $function = ConvertTo-TestScriptAst -Text (Get-BuildFunctionSource -Ast $Ast -Name $Hook)
+      return @(Get-TestAstCommands -Ast $function -Name $Name)
     }
     function Get-InstallerNoticeCommands([System.Management.Automation.Language.Ast]$Ast) {
       $function = ConvertTo-TestScriptAst -Text (Get-BuildFunctionSource -Ast $Ast -Name 'Assert-InstallerNotice')
@@ -30,7 +30,7 @@ BeforeAll {
     function Assert-WindowsNoticeWiring([string]$Source) {
       $ast = ConvertTo-TestScriptAst -Text $Source
       $bundleFailure = 'Expected one installer notice check over the bundle'
-      Assert-SingleCommandArguments -Commands @(Get-StepCommand $ast 'Portable Bundle ($TargetArch)' 'Assert-InstallerNotice') -Expected @{ Bundle = '$portable.Bundle' } `
+      Assert-SingleCommandArguments -Commands @(Get-HookCommand $ast 'Assert-AccelerantBundle' 'Assert-InstallerNotice') -Expected @{ Bundle = '$portable.Bundle' } `
         -CountFailure $bundleFailure -ValueFailure $bundleFailure
       $installer = Get-InstallerNoticeCommands $ast
       Assert-SingleCommandArguments -Commands $installer.Zip -Expected @{ Pattern = "'*/licenses/THIRD-PARTY-NOTICES.txt'"; LicensePath = '$notices' } `
@@ -38,9 +38,9 @@ BeforeAll {
       $msiFailure = 'Expected one notice check over the MSI packages'
       Assert-SingleCommandArguments -Commands $installer.Msi -Expected @{ FileName = "'THIRD-PARTY-NOTICES.txt'" } -CountFailure $msiFailure -ValueFailure $msiFailure
       Assert-InstallerRefusal -Ast $ast -Kinds $installer.Kinds -Source $Source
-      Assert-SingleCommandArguments -Commands @(Get-StepCommand $ast 'MSIX Packaging' 'Assert-PackageLicense') -Expected @{ Path = '$msixFile'; Pattern = "'licenses/THIRD-PARTY-NOTICES.txt'" } `
+      Assert-SingleCommandArguments -Commands @(Get-HookCommand $ast 'Assert-AccelerantMsix' 'Assert-PackageLicense') -Expected @{ Path = '$msixFile'; Pattern = "'licenses/THIRD-PARTY-NOTICES.txt'" } `
         -CountFailure 'Expected one notice check over the MSIX' -ValueFailure 'The MSIX notice check reads the wrong package or member'
-      $copies = @(Get-StepCommand $ast 'MSIX Packaging' 'Copy-Item' | Where-Object { $_.Extent.Text.Contains('$bundleLicenses') })
+      $copies = @(Get-HookCommand $ast 'New-AccelerantMsixStage' 'Copy-Item' | Where-Object { $_.Extent.Text.Contains('$bundleLicenses') })
       if ($copies.Count -ne 1 -or -not $copies[0].Extent.Text.Contains("'third-party'")) {
         throw 'The MSIX payload must carry the bundle notices and their texts'
       }
@@ -59,7 +59,7 @@ BeforeAll {
 
 Describe 'Third-party notice wiring' {
   BeforeAll {
-      $buildPath = Join-Path $PSScriptRoot '..\Build-Windows.ps1'
+      $buildPath = Join-Path $PSScriptRoot '..\modules\Accelerant.BuildHooks.psm1'
       $script:source = Get-Content -LiteralPath $buildPath -Raw
       $script:cpack = Get-Content -LiteralPath (Join-Path $PSScriptRoot '..\..\..\cmake\CPackOptions.cmake') -Raw
       $script:wheel = Get-Content -LiteralPath (Join-Path $PSScriptRoot '..\..\..\Bindings\python\CMakeLists.txt') -Raw
@@ -70,9 +70,9 @@ Describe 'Third-party notice wiring' {
   It 'rejects removing any notice check or the MSIX copy' {
     $ast = ConvertTo-TestScriptAst -Text $script:source
     $installer = Get-InstallerNoticeCommands $ast
-    $calls = @(Get-StepCommand $ast 'Portable Bundle ($TargetArch)' 'Assert-InstallerNotice') + $installer.Zip + $installer.Msi + $installer.Kinds +
-      @(Get-StepCommand $ast 'MSIX Packaging' 'Assert-PackageLicense') +
-      @(Get-StepCommand $ast 'MSIX Packaging' 'Copy-Item' | Where-Object { $_.Extent.Text.Contains('$bundleLicenses') })
+    $calls = @(Get-HookCommand $ast 'Assert-AccelerantBundle' 'Assert-InstallerNotice') + $installer.Zip + $installer.Msi + $installer.Kinds +
+      @(Get-HookCommand $ast 'Assert-AccelerantMsix' 'Assert-PackageLicense') +
+      @(Get-HookCommand $ast 'New-AccelerantMsixStage' 'Copy-Item' | Where-Object { $_.Extent.Text.Contains('$bundleLicenses') })
     $calls.Count | Should -Be 7
     foreach ($call in $calls) {
       $mutant = $script:source.Replace($call.Extent.Text, "Write-Output 'removed'")

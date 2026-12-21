@@ -18,6 +18,18 @@ belongs in the **Changed** list below with that consequence spelled out.
 
 ## [Unreleased]
 
+### Changed (2026-12-21, the Windows build is the hub's driver)
+
+- `Build-Windows.ps1` hands its parameters to ANTfrastructure's `Invoke-CmakeProductBuild.ps1`, which reads
+  `Build-Windows.config.psd1`. The GStreamer, ONNX Runtime, GenAI and MSIX steps only this repo needs are hooks in
+  `scripts/windows/modules/Accelerant.BuildHooks.psm1`; `-OrtVariant` becomes the driver's variant. The hub moves to `ae4146f`.
+- The coverage step, which found no profile since the Debug preset leaves coverage off, and the PGO step, whose profile
+  nothing read, are gone, with `-SkipPGO`. So are `-SkipStaticAnalysis`, `-SkipScanBuild`, `-ContinueOnError` and
+  `-StopOnError`, which no step read.
+- The arm64 ASan suite's `tests.json` entry names `debug_crt`, so the hub's runner finds the debug CRT itself.
+- The MSIX input checks and the critical MSIX step are the driver's now; the Pester suites read the hooks, the settings
+  and the driver's plan instead of the script's text.
+
 ### Changed (2026-12-21, the skip gate is the hub's report verifier)
 
 - `ci-run-all.sh --part skips` and `ci-build-and-test.sh` call the hub's `verify-test-reports.py --no-skips`, which

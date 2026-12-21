@@ -229,11 +229,11 @@ bundle as a whole is not this lane's to gate: the hub proves it in its own `wind
 On a cross build `Build-Windows.ps1`:
 
 - refuses every target but clangcl-release and clangcl-debug, before the log opens. The hub's
-  `Sanitizers.cmake` picks Debug's aarch64 ASan runtime by `CMAKE_SYSTEM_PROCESSOR`. Profile runs
-  benchmarks and PGO, which stay host-only;
+  `Sanitizers.cmake` picks Debug's aarch64 ASan runtime by `CMAKE_SYSTEM_PROCESSOR`. Profile's
+  benchmarks stay host-only;
 - stages the Debug (ASan) suite as `commitTestSuite-debug.exe` with Microsoft's aarch64 ASan runtime
-  beside it. The runner supplies the /MDd debug CRT and ucrtbased.dll from its own VS and SDK, since
-  neither is redistributable;
+  beside it. Its `tests.json` entry names `debug_crt`, so `Invoke-StagedTests.ps1` puts the runner's /MDd
+  debug CRT and ucrtbased.dll on `PATH`; neither is redistributable;
 - configures with the hub's `Get-CrossConfigureArgs -Corrosion` and builds into
   `build-clangcl-release-arm64`;
 - ships the `aarch64` MSI and ZIP and the arm64 MSIX, whose manifest takes `__ARCH__`. There is no NSIS

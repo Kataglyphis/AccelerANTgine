@@ -1,12 +1,11 @@
 #requires -Version 7.0
 BeforeAll {
-    # Exercise the actual MSIX staging helper with the build script's selected demo.
+    # Exercise the actual MSIX staging helper with the MsixStage hook's selected demo.
     Import-Module (Join-Path $PSScriptRoot '..\..\..\third_party\ANTfrastructure\windows\scripts\tests\TestHarness.psm1') `
         -Function ConvertTo-TestScriptAst -ErrorAction Stop
     Import-Module (Join-Path $PSScriptRoot 'BuildAstFixture.psm1') -ErrorAction Stop
     $script:module = Import-Module (Join-Path $PSScriptRoot '..\..\..\third_party\ANTfrastructure\windows\scripts\modules\WindowsMsix.Common.psm1') -PassThru -DisableNameChecking
-    $source = Get-Content -LiteralPath (Join-Path $PSScriptRoot '..\Build-Windows.ps1') -Raw
-    $step = Get-UniqueBuildAstNode -Ast (ConvertTo-TestScriptAst -Text $source) -StepName 'MSIX Packaging'
+    $step = ConvertTo-TestScriptAst -Text (Get-BuildFunctionSource -Ast (Get-BuildScriptAst) -Name 'New-AccelerantMsixStage')
     $script:selection = @($step.FindAll({ param($node) $node -is [System.Management.Automation.Language.AssignmentStatementAst] -and
         $node.Left.Extent.Text -eq '$demo' -and $node.Right.Extent.Text.Contains('AccelerANTgine_demo.exe') }, $true))
     $script:guard = @($step.FindAll({ param($node) $node -is [System.Management.Automation.Language.IfStatementAst] -and
