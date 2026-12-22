@@ -218,7 +218,10 @@ clangcl-debug,clangcl-profile,clangcl-release -StageTests -Coverage` in the fami
 `host-command` runs `Start-Windows.ps1` for each configuration on the runner host, which has the desktop
 the container lacks. `-Config Release` runs the suites `-StageTests` built in Release, from
 `dist\windows-x64-tests`, through the `Invoke-StagedTests.ps1` the arm64 run job uses. It fails on a failed
-or an empty verdict. `dist/windows-x64` then uploads as `AccelerANTgine-windows-x64`.
+or an empty verdict. The hub then
+[installs the MSI and the setup](https://github.com/Kataglyphis/ANTfrastructure/blob/develop/docs/windows-installed-package-check.md)
+on the runner. In each, `AccelerANTgine_demo.exe --onnx-only` must load the packaged ONNX Runtime.
+`dist/windows-x64` uploads as `AccelerANTgine-windows-x64`.
 
 clangcl-release reads a PGO profile. `windows-pgo.yml` trains it: `Build-Windows.ps1 -PgoTrain` builds
 clangcl-release instrumented (the `Pgo` section of `Build-Windows.config.psd1`) and runs
@@ -234,8 +237,8 @@ arm64 cross build reads none, since the profile records the host's x64 code. The
 `windows-arm64-cross.yml` is one `uses:` onto the same workflow. It runs `Build-Windows.ps1 -TargetArch
 arm64 -BuildTargets clangcl-release,clangcl-debug -SkipFormat` in the family image's arm64 bundle. The
 format steps are the x64 lane's, since they read the source, not the target. The hub's arch gate then
-grades `dist/windows-arm64`, and `windows-11-arm` runs `AccelerANTgine.exe` from the bundle. The image's runtime
-bundle as a whole is not this lane's to gate: the hub proves it in its own `windows-arm64.yml`.
+grades `dist/windows-arm64`, and `windows-11-arm` runs `AccelerANTgine.exe` from the bundle, the installed MSI
+and the installed setup. The image's runtime bundle as a whole is not this lane's to gate: the hub proves it in its own `windows-arm64.yml`.
 
 On a cross build `Build-Windows.ps1`:
 
@@ -247,8 +250,8 @@ On a cross build `Build-Windows.ps1`:
   debug CRT and ucrtbased.dll on `PATH`; neither is redistributable;
 - configures with the hub's `Get-CrossConfigureArgs -Corrosion` and builds into
   `build-clangcl-release-arm64`;
-- ships the `aarch64` MSI and ZIP and the arm64 MSIX, whose manifest takes `__ARCH__`. There is no NSIS
-  installer, because its stub is x86;
+- ships the `aarch64` MSI, ZIP and NSIS setup and the arm64 MSIX, whose manifest takes `__ARCH__`. The
+  setup's own stub is x86, which Windows on Arm emulates;
 - with `-StageTests`, which the lane passes, builds the commit, compile, fuzz and perf suites in Release
   (`KATAGLYPHIS_RELEASE_TESTS`). It stages them with their DLL closure, the hub's
   `Invoke-StagedTests.ps1` and a `tests.json` in `dist\windows-arm64-tests`. The three gtest binaries count
@@ -264,8 +267,7 @@ Both arches ship the same product. clangcl-release configures `KATAGLYPHIS_PACKA
 runtime. The CPack installers and the portable bundle in `dist/windows-<x64|arm64>/bundle` carry that
 closure, and G6 proves the ORT in each. The bundle is the hub's `New-PortableBundle
 -RequireCompleteInstall`: a DLL its closure has to add to the install tree fails the build, because every
-installer packs that tree. The MSIX ships the bundle's `bin\` whole. On x64 the NSIS installer joins the MSI
-and ZIP in `dist/windows-x64/packages`. The MSIX is signed through the hub's `Invoke-MsixPackage -Sign
+installer packs that tree. The MSIX ships the bundle's `bin\` whole. The MSIX is signed through the hub's `Invoke-MsixPackage -Sign
 -SigningRoot` with the first `*.pfx` at the repository root and `MSIX_PFX_PASSWORD`. With no `.pfx` there
 the step warns and the package stays unsigned.
 

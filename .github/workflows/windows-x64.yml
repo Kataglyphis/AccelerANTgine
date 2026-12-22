@@ -81,6 +81,10 @@ jobs:
         ./scripts/windows/Start-Windows.ps1 -Config Debug -ProjectRoot .
         ./scripts/windows/Start-Windows.ps1 -Config Profile -ProjectRoot .
         ./scripts/windows/Start-Windows.ps1 -Config Release -ProjectRoot .
+      # In each installed package, on a runner without the image; the MSIX has no bin\, and --onnx-only loads the packaged ONNX Runtime.
+      installed-run-command: |
+        $bin = if (Test-Path bin) { 'bin' } else { '.' }
+        Assert-InstalledProgram $bin AccelerANTgine_demo.exe '--onnx-only'
       artifact-name: AccelerANTgine-windows-x64
       artifact-dir: dist/windows-x64
       # A cold container build takes about three hours; 240 still ends a hung step early.
