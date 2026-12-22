@@ -269,34 +269,6 @@ function(accelerantgine_amdgpu_ep_module helper out_module)
       PARENT_SCOPE)
 endfunction()
 
-# CPack's AppImage step patches every ELF and the hub's wrapper keeps glibc and libonnxruntime* only.
-function(accelerantgine_keep_module_in_appimage module_name patchelf_var)
-  set(_inner "${${patchelf_var}}")
-  if(NOT _inner)
-    message(FATAL_ERROR "The AppImage patchelf wrapper must be set before ${module_name} is kept out of it")
-  endif()
-  set(_wrapper "${PROJECT_BINARY_DIR}/tools/patchelf-keep-plugin-module.sh")
-  file(MAKE_DIRECTORY "${PROJECT_BINARY_DIR}/tools")
-  file(
-    WRITE "${_wrapper}"
-    "#!/usr/bin/env bash\nfor arg in \"$@\"; do [[ \"\${arg##*/}\" != \"${module_name}\" ]] || exit 0; done\nexec \"${_inner}\" \"$@\"\n"
-  )
-  file(
-    CHMOD
-    "${_wrapper}"
-    PERMISSIONS
-    OWNER_READ
-    OWNER_WRITE
-    OWNER_EXECUTE
-    GROUP_READ
-    GROUP_EXECUTE
-    WORLD_READ
-    WORLD_EXECUTE)
-  set(${patchelf_var}
-      "${_wrapper}"
-      PARENT_SCOPE)
-endfunction()
-
 # The staged module must still be the image's bytes after the closure ran over the tree.
 function(accelerantgine_install_plugin_module_proof helper module)
   install(

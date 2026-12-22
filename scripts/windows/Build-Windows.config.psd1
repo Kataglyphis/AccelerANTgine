@@ -47,7 +47,7 @@
     }
   }
 
-  # In place like the Linux gate: cmake-format and clang-format rewrite; .venv holds the step's own CMake files.
+  # In place, where the Linux gates only check; .venv holds the step's own CMake files.
   Format = @{
     Mode = 'rewrite'
     CmakeExcludePattern = @('\\\.venv\\')

@@ -127,11 +127,13 @@ endif()
 math(EXPR protect_length "${closure_end} - ${protect_begin}")
 string(SUBSTRING "${closure_source}" ${protect_begin} ${protect_length} closure_protect)
 string(FIND "${closure_protect}" "\${_gpu_protect}" protected)
-string(FIND "${closure_source}" "accelerantgine_keep_module_in_appimage(" kept)
 string(FIND "${closure_source}" "accelerantgine_install_plugin_module_proof(" proved)
 string(FIND "${closure_source}" "include(CPack)" cpack)
-if(protected LESS 0 OR kept LESS closure_end OR proved LESS closure_end OR cpack LESS kept)
-  message(FATAL_ERROR "The plugin module must be protected in the closure, kept in the AppImage and proved after both")
+if(protected LESS 0 OR proved LESS closure_end OR cpack LESS proved)
+  message(FATAL_ERROR "The plugin module must be protected in the closure and proved after it")
+endif()
+if(NOT cpack_source MATCHES "set\\(_gpu_closure_args[^)]*PRESERVE_ORT_IN_APPIMAGE")
+  message(FATAL_ERROR "The AppImage step must keep the ONNX Runtime files and the plugin module as they are")
 endif()
 accelerantgine_install_gpu_host_runtime_guard("${HELPER}" "${KIND}")
 CMAKE
@@ -167,7 +169,7 @@ if [ -z "${ORT_TEST_HELPER:-}" ]; then
   done
 fi
 
-# The plugin module: found through the hub's own names, kept from CPack's AppImage patching and proved at install.
+# The plugin module: found through the hub's own names and proved at install.
 mkdir -p "${work}/plugin" "${work}/ep/lib" "${work}/package/lib/accelerantgine"
 cat > "${work}/plugin/CMakeLists.txt" <<'CMAKE'
 cmake_minimum_required(VERSION 3.24)
@@ -177,32 +179,18 @@ accelerantgine_amdgpu_ep_module("${HELPER}" module)
 if(NOT module STREQUAL EXPECTED)
   message(FATAL_ERROR "Wrong plugin module: ${module}")
 endif()
-set(CPACK_APPIMAGE_PATCHELF_EXECUTABLE "${INNER}")
-accelerantgine_keep_module_in_appimage(libmigraphx-ep.so CPACK_APPIMAGE_PATCHELF_EXECUTABLE)
-file(WRITE "${CMAKE_BINARY_DIR}/wrapper-path" "${CPACK_APPIMAGE_PATCHELF_EXECUTABLE}")
 accelerantgine_install_plugin_module_proof("${HELPER}" "lib/accelerantgine/libmigraphx-ep.so")
 CMAKE
-printf '#!/usr/bin/env bash\nprintf "%%s\\n" "$*" >> "%s"\n' "${work}/patched" > "${work}/inner-patchelf"
-chmod +x "${work}/inner-patchelf"
-# Usage: configure_plugin BUILD_DIR HELPER [INNER]; the image's plugin root is ${work}/ep.
+# Usage: configure_plugin BUILD_DIR HELPER; the image's plugin root is ${work}/ep.
 configure_plugin() {
   ORT_AMDGPU_EP_ROOT="${work}/ep" cmake -S "${work}/plugin" -B "$1" "-DMODULE=${root}/cmake/OrtPackageVariant.cmake" \
-    "-DHELPER=$2" "-DEXPECTED=${work}/ep/lib/libmigraphx-ep.so" "-DINNER=${3-${work}/inner-patchelf}" >"${work}/output" 2>&1
+    "-DHELPER=$2" "-DEXPECTED=${work}/ep/lib/libmigraphx-ep.so" >"${work}/output" 2>&1
 }
 real_helper="${root}/third_party/ANTfrastructure/linux/scripts/06-packaging/ort-runtime-bundle.sh"
 suite_refuses_logged 'an image without the plugin module unexpectedly accepted' "requires the image's plugin MIGraphX module" \
   "${work}/output" configure_plugin "${work}/plugin-missing" "${real_helper}"
 printf 'image module\n' > "${work}/ep/lib/libmigraphx-ep.so"
 configure_plugin "${work}/plugin-build" "${real_helper}" || { cat "${work}/output" >&2; exit 1; }
-suite_refuses_logged 'an AppImage step without a patchelf wrapper unexpectedly accepted' 'must be set before' \
-  "${work}/output" configure_plugin "${work}/plugin-no-wrapper" "${real_helper}" ''
-wrapper="$(cat "${work}/plugin-build/wrapper-path")"
-"${wrapper}" --set-rpath '$ORIGIN' /bundle/usr/lib/accelerantgine/libmigraphx-ep.so
-[[ ! -e "${work}/patched" ]] || { echo "CPack's AppImage step would patch the plugin module" >&2; exit 1; }
-"${wrapper}" --set-rpath '$ORIGIN' /bundle/usr/lib/accelerantgine/libfoo.so
-[[ "$(cat "${work}/patched")" == '--set-rpath $ORIGIN /bundle/usr/lib/accelerantgine/libfoo.so' ]] || {
-  echo 'The AppImage patchelf wrapper did not pass another library on' >&2; exit 1;
-}
 cp "${work}/ep/lib/libmigraphx-ep.so" "${work}/package/lib/accelerantgine/"
 install_plugin() { ORT_AMDGPU_EP_ROOT="${work}/ep" cmake --install "${work}/plugin-build" --prefix "${work}/package"; }
 install_plugin >"${work}/output" 2>&1 || { cat "${work}/output" >&2; exit 1; }

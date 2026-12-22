@@ -81,17 +81,13 @@ has not got. `Build-PythonBindings.ps1` stops, naming the hub commit, while the 
 
 clang-tidy runs without `-fix` on Linux and in `Build-Windows.ps1` and writes
 `logs/code-quality/clang-tidy.txt`, the quality report's clang-tidy metric.
-`run-static-analysis-format.sh` ends with `git diff --exit-code -- Src Test` on both compilers. scan-build
-configures a fresh, uncached `build-scan-build/` through `scan-build-cxx.sh`, since ccc-analyzer drops
-CMake's module `@modmap` files and `-pthread`. It runs with `--status-bugs` and fails on a unit it could not
-analyse or on 0 analysed units. Run it on a clean worktree: an unstaged edit under `Src/` or `Test/` fails
-the last gate.
+`run-static-analysis-format.sh` ends with `git diff --exit-code -- Src Test` on both compilers, so run it on a
+clean worktree. The format checks, clang-tidy, IWYU and scan-build are the hub's `code_quality_gate_*`
+([whole gates](https://github.com/Kataglyphis/ANTfrastructure/blob/develop/docs/cpp-and-python-tooling.md#whole-gates-for-a-project)),
+which BeschleunigerBallett runs too. scan-build analyses the library in a fresh `build-scan-build/`.
 
 A GCC-generated `compile_commands.json` carries C++ module flags clang-tidy cannot parse. Re-enabling
-clang-tidy for GCC produces a wall of parse errors, not findings. Two analyses stay local rather than going
-upstream: `scan-build` (the pinned LLVM's), which the clang lane runs, and `clang++ --analyze`, which runs
-only under `--direct-analyze`. No other hub consumer runs them, and one consumer does not justify moving code
-upstream.
+clang-tidy for GCC produces a wall of parse errors, not findings.
 
 ## LLVM tools
 

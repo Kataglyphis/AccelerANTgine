@@ -240,7 +240,6 @@ kataglyphis_install_linux_closure(
   "lib/accelerantgine/libonnxruntime*"
   ${_gpu_protect})
 if(PROJECT_IS_TOP_LEVEL AND _gpu_kind STREQUAL "migraphx")
-  accelerantgine_keep_module_in_appimage("${_gpu_module_name}" CPACK_APPIMAGE_PATCHELF_EXECUTABLE)
   accelerantgine_install_plugin_module_proof("${_gpu_helper}"
                                              "${CMAKE_INSTALL_LIBDIR}/accelerantgine/${_gpu_module_name}")
 endif()
