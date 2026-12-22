@@ -64,6 +64,12 @@
 
   # The hub logs sanitizer reports to files beside the tests; a later log_path wins, so they reach ctest's output.
   Tests = @{ Row = 'clangcl-debug'; AsanOptions = 'log_path=stderr' }
+  # -Coverage: the engine DLL is what the suites exercise; Test\ and the fetched deps are not this repository's code.
+  Coverage = @{
+    ConfigureArgs = @('-Dmyproject_ENABLE_COVERAGE=ON')
+    Objects       = @('AccelerANTgine.dll', 'commitTestSuite.exe', 'compileTestSuite.exe')
+    IgnoreRegex   = '(third_party|_deps|[\\/]Test[\\/])'
+  }
 
   # The installers pack the install tree, so a DLL the closure has to add is one they would all lack.
   Bundle = @{ RequireCompleteInstall = $true }

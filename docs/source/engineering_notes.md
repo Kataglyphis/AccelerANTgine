@@ -254,7 +254,7 @@ The hub hands ty its quality environment (`pytest`) and the pinned docs theme (`
 
 ## Packages
 
-`cmake/ThirdPartyNotices.cmake` runs `scripts/packaging/third_party_notices.py` as the last install step:
+`cmake/ThirdPartyNotices.cmake` runs the hub's `linux/scripts/06-packaging/third_party_notices_tree.py` as the last install step:
 Linux after the ELF closure, Windows only when `KATAGLYPHIS_PACKAGE_DLL_DIR` is set, the wheel for its
 `python_bindings` component. A Linux library a Debian package owns is listed with its `copyright` file,
 searched in the closure's order with the compiler's runtime directory first. Everything else needs an

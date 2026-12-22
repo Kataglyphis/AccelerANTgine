@@ -2,7 +2,7 @@
 # Exercises the notice stager on synthetic trees; the CPack and MSIX wiring is proven by the release lanes.
 set -euo pipefail
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
-stager="${repo}/scripts/packaging/third_party_notices.py"
+stager="${repo}/third_party/ANTfrastructure/linux/scripts/06-packaging/third_party_notices_tree.py"
 manifest="${repo}/packaging/third-party/components.json"
 python="${PYTHON:-python3}"
 tmp="$(mktemp -d)"
@@ -74,7 +74,7 @@ expect_tree_refused() {
 stage_windows() {
   local root="$1"
   shift
-  "${python}" "${stager}" --manifest "${manifest}" --root "${root}" --dest "${root}/licenses" --platform windows \
+  "${python}" "${stager}" --project AccelerANTgine --manifest "${manifest}" --root "${root}" --dest "${root}/licenses" --platform windows \
     --repo "${repo}" --project-license share/licenses/AccelerANTgine/LICENSE --text-root "abseil=${tmp}/absl" "$@"
 }
 
@@ -193,7 +193,7 @@ cat > "${tmp}/bin/dpkg-query" <<'SHELL'
 SHELL
 chmod +x "${tmp}/bin/dpkg" "${tmp}/bin/dpkg-query"
 run_linux() {
-  "${python}" "${stager}" --manifest "${manifest}" --root "${lin}" --dest "${lin}/share/licenses/AccelerANTgine" \
+  "${python}" "${stager}" --project AccelerANTgine --manifest "${manifest}" --root "${lin}" --dest "${lin}/share/licenses/AccelerANTgine" \
     --platform linux --repo "${repo}" --project-license share/licenses/AccelerANTgine/LICENSE \
     --define ONNXRUNTIME_VERSION=v9.9 --define GSTREAMER_VERSION=1.99 --text-root "abseil=${tmp}/absl" \
     --search "${tmp}/opt-gst" --search "${tmp}/distro" --dpkg "${tmp}/bin/dpkg" --dpkg-query "${tmp}/bin/dpkg-query" \
@@ -283,7 +283,7 @@ printf 'json mit\n' > "${tmp}/fakerepo/third_party/NLOHMANN_JSON/LICENSE.MIT"
 printf 'toml mit\n' > "${tmp}/fakerepo/third_party/tomlplusplus/LICENSE"
 printf 'nanobind bsd\n' > "${tmp}/fakerepo/third_party/nanobind/LICENSE"
 printf 'robin mit\n' > "${tmp}/fakerepo/third_party/nanobind/ext/robin_map/LICENSE"
-if "${python}" "${stager}" --manifest "${manifest}" --root "${wheel}" --dest "${wheel}/licenses" --platform linux \
+if "${python}" "${stager}" --project AccelerANTgine --manifest "${manifest}" --root "${wheel}" --dest "${wheel}/licenses" --platform linux \
   --scope wheel --repo "${tmp}/fakerepo" --project-license licenses/LICENSE > "${tmp}/wheel.log" 2>&1; then
   expect_grep "${wheel}/licenses/THIRD-PARTY-NOTICES.txt" "nanobind"
   expect_grep "${wheel}/licenses/THIRD-PARTY-NOTICES.txt" "robin-map"

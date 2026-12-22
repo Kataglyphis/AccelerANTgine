@@ -4,9 +4,9 @@ include(FetchContent)
 include(CargoLicenseStager)
 
 get_filename_component(_ACCELERANTGINE_ROOT "${CMAKE_CURRENT_LIST_DIR}/.." ABSOLUTE)
-set(_ACCELERANTGINE_NOTICES_SCRIPT "${_ACCELERANTGINE_ROOT}/scripts/packaging/third_party_notices.py")
 set(_ACCELERANTGINE_NOTICES_MANIFEST "${_ACCELERANTGINE_ROOT}/packaging/third-party/components.json")
 set(_ACCELERANTGINE_HUB "${_ACCELERANTGINE_ROOT}/third_party/ANTfrastructure")
+set(_ACCELERANTGINE_NOTICES_SCRIPT "${_ACCELERANTGINE_HUB}/linux/scripts/06-packaging/third_party_notices_tree.py")
 
 # The Cargo half: crates the Rust static library links, collected by ANTfrastructure's tool.
 function(_accelerantgine_cargo_notice_args out_var)

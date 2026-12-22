@@ -28,6 +28,7 @@ jobs:
         -BuildTargets
         clangcl-debug,clangcl-profile,clangcl-release
         -StageTests
+        -Coverage
       container-env: |
         SCCACHE_CACHE_SIZE=1500M
       compiler-cache-key: x64-windows

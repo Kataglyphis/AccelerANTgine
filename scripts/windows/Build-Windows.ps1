@@ -12,6 +12,10 @@ param(
     [switch]$SkipFormat,
     [switch]$SkipClangTidy,
     [switch]$SkipMSIX,
+    # Past a failed critical step too, so one local run lists every failure; the exit code is still 1.
+    [switch]$ContinueOnError,
+    # Instruments clangcl-debug and reports its tests' line cover under logs\coverage (the Coverage section).
+    [switch]$Coverage,
     [ValidateSet('cpu', 'nvidia', 'amd')][string]$OrtVariant = 'cpu',
     [ValidateRange(0, 1024)][int]$ParallelJobs = 0,
     # amd64 (alias x64) or arm64; empty means the image's WINDOWS_TARGET_ARCH, else amd64.

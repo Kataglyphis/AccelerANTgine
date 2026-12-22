@@ -36,7 +36,7 @@ How The List Is Made
 --------------------
 
 ``cmake/ThirdPartyNotices.cmake`` adds an install step that runs
-``scripts/packaging/third_party_notices.py`` over the tree being installed, so every CPack generator,
+the hub's ``linux/scripts/06-packaging/third_party_notices_tree.py`` over the tree being installed, so every CPack generator,
 the Flatpak and the Windows install proof get the list of exactly what they pack:
 
 - **Inventory:** ``packaging/third-party/components.json`` names every component that is not a
