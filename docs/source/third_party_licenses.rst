@@ -81,10 +81,9 @@ How The Packages Are Checked
 ----------------------------
 
 - Linux: ``ci-release.sh`` installs the tree once more and checks that every ``.deb``,
-  ``.tar.gz``, Flatpak and AppImage carries the same notices, the project license and ONNX
-  Runtime's two texts (ANTfrastructure's ``verify_package_license.py`` and
-  ``verify-native-appimage-license.sh``), and the project logo as the 256 px PNG and the scalable SVG
-  icon, byte for byte against ``images/``.
+  ``.tar.gz``, Flatpak and AppImage carries each text below its ``share/licenses``
+  (ANTfrastructure's ``verify-package-licenses.sh``), and the project logo as the 256 px PNG and the
+  scalable SVG icon, byte for byte against ``images/``. ``test-release-licenses.sh`` tests that check.
 - Linux GPU candidates: ``verify-gpu-packages.sh`` opens the tarball, the DEB and the AppImage.
   ANTfrastructure's ``ort_package_verify_gpu_tree`` compares every ONNX Runtime library with the image's
   wheel. For AMD it also compares the plugin module and its texts with the image's own.

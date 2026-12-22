@@ -18,6 +18,12 @@ belongs in the **Changed** list below with that consequence spelled out.
 
 ## [Unreleased]
 
+### Changed (2026-12-22, the release check compares every license text)
+
+- `ci-release.sh` compares each text below the install tree's `share/licenses` with every DEB, tarball, Flatpak and
+  AppImage, 178 texts at the moment. Before, it compared four. An AppImage unpacks itself once for all of them, through
+  ANTfrastructure's `verify-package-licenses.sh`.
+
 ### Fixed (2026-12-22, the demo starts from the MSIX)
 
 - Windows refused to start `AccelerANTgine_demo.exe` from the installed MSIX, because the manifest did not name it.
