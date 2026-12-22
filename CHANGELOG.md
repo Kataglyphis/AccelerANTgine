@@ -25,6 +25,8 @@ belongs in the **Changed** list below with that consequence spelled out.
   in all three formats; the tarball and the DEB were compared with the image's CPU build before.
 - A packaged program sees no inherited `KATAGLYPHIS_*`, `ORT_*`, `MIGRAPHX_*` or `GST_*` setting at all. Before, lists
   named the ones to clear.
+- Fixed: with `promote-verified`, the clean-host job of `linux-gpu-candidate.yml` always failed. It then downloaded an
+  artifact that only a run without promotion uploads.
 
 ### Changed (2026-12-22, build policy and analysis gates come from the hub)
 
