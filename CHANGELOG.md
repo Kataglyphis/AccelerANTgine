@@ -18,6 +18,11 @@ belongs in the **Changed** list below with that consequence spelled out.
 
 ## [Unreleased]
 
+### Changed (the GPU package fixture's MSI comes from the hub)
+
+- `WindowsGpuPackageFixture.ps1` builds its MSI through ANTfrastructure's `WindowsMsiDatabase.Fixture.psm1`, which
+  OrchestrANT's DirectML test uses too. The hub pin moves to `2a12891f`, the first commit that has it.
+
 ### Changed
 
 - The CI-image guard `require_container_run` is ANTfrastructure's `linux/scripts/lib/container-guard.sh`;
