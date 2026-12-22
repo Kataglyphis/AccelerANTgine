@@ -15,33 +15,24 @@ param(
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 . (Join-Path $PSScriptRoot 'Resolve-BuildModule.ps1')
-Import-BuildModule @('WindowsMsiLicense.Common', 'WindowsPackageBinary.Common', 'WindowsOrtPayload.Common', 'WindowsGpuCandidate.Common')
+Import-BuildModule @('WindowsMsiLicense.Common', 'WindowsPackageBinary.Common', 'WindowsOrtGpu.Common')
 
 function Assert-LockedDemoModel {
     $repo = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
-    $hub = Join-Path $repo 'third_party/ANTfrastructure'
-    $verifier = Join-Path $hub 'shared/python/verify_locked_files.py'
-    $fetcher = Join-Path $hub 'linux/scripts/lib/fetch-data-lock.py'
-    $lock = Join-Path $repo 'models/models.lock'
-    $modelDir = Join-Path $Bundle 'bin/models'
-    & python -I $verifier --root $Bundle --directory $modelDir --lock $lock --fetcher $fetcher `
-        --file deim_dfine_n_coco.onnx --file deim_dfine_n_coco.LICENSE --file deim_dfine_n_coco.NOTICE
+    & python -I (Join-Path $repo 'third_party/ANTfrastructure/shared/python/verify_locked_files.py') `
+        --root $Bundle --directory (Join-Path $Bundle 'bin/models') --lock (Join-Path $repo 'models/models.lock')
     if ($LASTEXITCODE -ne 0) { throw 'Staged demo model and notices do not match models.lock.' }
 }
 
+$licenses = Join-Path $Bundle 'licenses\onnxruntime'
+$runtimeProof = @{ Provider = ($Variant -eq 'nvidia' ? 'cuda' : 'directml'); OnnxRoot = $OnnxRoot; WheelDir = $WheelDir
+    Bundle = (Join-Path $Bundle 'bin'); LicenseDirectory = $licenses }
+
 # Re-prove the source immediately before comparing the bytes shipped to users.
 Assert-LockedDemoModel
-& (Join-Path $PSScriptRoot 'Test-WindowsGpuImage.ps1') -Variant $Variant -OnnxRoot $OnnxRoot -WheelDir $WheelDir
-$names = @(Get-WindowsGpuOrtName -Variant $Variant -OnnxRoot $OnnxRoot)
-$sources = [string[]]@($names | ForEach-Object { Get-ChainOrtRuntimeFile -OnnxRoot $OnnxRoot -Name $_ })
+$sources = [string[]]@(Assert-ChainOrtGpuRuntime @runtimeProof)
+$names = [string[]]@($sources | Split-Path -Leaf)
 Assert-PackageOrtFamily -Path $Bundle -Directory 'bin' -Name $names
-for ($i = 0; $i -lt $names.Count; $i++) {
-    $staged = Join-Path $Bundle "bin\$($names[$i])"
-    if (-not (Test-Path -LiteralPath $staged -PathType Leaf) -or
-        (Get-FileHash -LiteralPath $staged -Algorithm SHA256).Hash -ne (Get-FileHash -LiteralPath $sources[$i] -Algorithm SHA256).Hash) {
-        throw "GPU bundle does not contain the proven $($names[$i]) bytes"
-    }
-}
 $zips = @(Get-ChildItem -LiteralPath $PackageDir -Filter '*.zip' -File)
 $msis = @(Get-ChildItem -LiteralPath $PackageDir -Filter '*.msi' -File)
 if ($zips.Count -ne 1 -or $msis.Count -ne 1 -or @(Get-ChildItem -LiteralPath $PackageDir -Filter '*.exe' -File).Count) {
@@ -67,7 +58,6 @@ $ids = [string[]]@($bundleMembers | ForEach-Object { Get-MsiInstalledFileId -Pat
 Assert-PackageOrtFamily -Path $msis[0].FullName -Directory 'bin' -Name $names -RootDirectoryId 'INSTALL_ROOT' -RootDirectoryName 'AccelerANTgine'
 Assert-PackageBinary -Path $msis[0].FullName -Member $ids -SourcePath $packageSources
 Assert-PackageOrtProviderSet -Path $msis[0].FullName -Directory 'bin' -Expected $names -Label 'MSI' -RootDirectoryId 'INSTALL_ROOT' -RootDirectoryName 'AccelerANTgine'
-$licenses = Join-Path $Bundle 'licenses\onnxruntime'
 foreach ($name in 'LICENSE', 'ThirdPartyNotices.txt') {
     $id = Get-MsiInstalledFileId -Path $msis[0].FullName -RelativePath "licenses/onnxruntime/$name" -RootDirectoryId 'INSTALL_ROOT' -RootDirectoryName 'AccelerANTgine'
     Assert-PackageLicense -Path $msis[0].FullName -Pattern $id -LicensePath (Join-Path $licenses $name)
@@ -78,6 +68,6 @@ if ($MsixPath) {
     Assert-PackageOrtProviderSet -Path $MsixPath -Expected $names -Label 'MSIX'
 }
 # The source wheel might have changed while packages were being checked.
-& (Join-Path $PSScriptRoot 'Test-WindowsGpuImage.ps1') -Variant $Variant -OnnxRoot $OnnxRoot -WheelDir $WheelDir
+$null = Assert-ChainOrtGpuRuntime @runtimeProof
 Assert-LockedDemoModel
 Write-Host "Windows x64 $Variant GPU package bytes verified; GPU execution remains unverified."

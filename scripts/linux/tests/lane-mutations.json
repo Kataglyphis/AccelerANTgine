@@ -216,36 +216,36 @@
   "why": "An AMD candidate built in an image without the plugin module would fail hours later, or ship without it."
  },
  {
-  "id": "amd-plugin.package-module",
+  "id": "gpu-package.runtime-proof",
   "target": "scripts/linux/verify-gpu-packages.sh",
-  "find": "  ort_assert_plugin_module \"$prefix/usr/lib/accelerantgine/$ORT_AMDGPU_EP_MODULE\"\n",
-  "replace": "",
+  "find": "  ort_package_verify_gpu_tree --reject-invalid",
+  "replace": "  : --reject-invalid",
   "test": "bash scripts/linux/tests/test-verify-gpu-packages.sh",
-  "why": "A tarball or DEB whose plugin module is not the image's bytes must not pass."
+  "why": "Every finished package's runtime, plugin module and texts go through the hub's proof."
  },
  {
   "id": "amd-plugin.package-texts",
   "target": "scripts/linux/verify-gpu-packages.sh",
-  "find": "  verify_plugin_texts \"$prefix\"\n",
+  "find": " --plugin-notices \"$prefix/usr/share/licenses/AccelerANTgine/third-party/onnxruntime-ep-amdgpu\"",
   "replace": "",
   "test": "bash scripts/linux/tests/test-verify-gpu-packages.sh",
-  "why": "A tarball or DEB without the plugin's own licence tree must not pass."
+  "why": "A package without the plugin's own licence tree must not pass."
  },
  {
-  "id": "amd-plugin.appimage-texts",
+  "id": "gpu-package.appimage-proof",
   "target": "scripts/linux/verify-gpu-packages.sh",
-  "find": "[[ \"$kind\" != migraphx ]] || verify_plugin_texts \"$work/appimage/squashfs-root\"",
+  "find": "verify_package appimage \"$appimage\"",
   "replace": ":",
   "test": "bash scripts/linux/tests/test-verify-gpu-packages.sh",
-  "why": "The hub's AppImage check does not read the plugin's texts, so this line is the AppImage's only one."
+  "why": "The AppImage gets the same proof as the tarball and the DEB."
  },
  {
-  "id": "amd-plugin.package-core",
+  "id": "gpu-package.same-programs",
   "target": "scripts/linux/verify-gpu-packages.sh",
-  "find": "--chain-dir \"${ORT_LIB_LOCATION:-/usr/local/lib/onnxruntime-cpu/lib}\"",
-  "replace": "--chain-dir \"$prefix/usr/lib/accelerantgine\"",
+  "find": "  [[ \"${program_sums:=$sums}\" == \"$sums\" ]] || {",
+  "replace": "  true || {",
   "test": "bash scripts/linux/tests/test-verify-gpu-packages.sh",
-  "why": "The core of an AMD package must be the image's CPU build, not whatever the package holds."
+  "why": "The three formats must carry the same demo programs, so a check of one speaks for all."
  },
  {
   "id": "amd-plugin.clean-host-refusal",
@@ -274,16 +274,16 @@
  {
   "id": "amd-plugin.parity-package-module",
   "target": "scripts/linux/lib/detector-evidence.sh",
-  "find": "-u ORT_LIB_LOCATION -u ORT_AMDGPU_EP_ROOT -u KATAGLYPHIS_ONNX_MODEL",
-  "replace": "-u ORT_LIB_LOCATION -u KATAGLYPHIS_ONNX_MODEL",
+  "find": "  gpu_package_env \"$@\"",
+  "replace": "  gpu_without_migraphx_overrides env \"$@\"",
   "test": "bash scripts/linux/tests/test-check-gpu-detector-parity.sh",
   "why": "A parity run inside the rocm image would load the image's module, not the package's."
  },
  {
   "id": "amd-plugin.profile-package-module",
   "target": "scripts/linux/profile-gpu-candidate.sh",
-  "find": "env -u LD_PRELOAD -u LD_AUDIT -u ORT_AMDGPU_EP_ROOT",
-  "replace": "env -u LD_PRELOAD -u LD_AUDIT",
+  "find": "  run=(gpu_package_env ",
+  "replace": "  run=(gpu_without_migraphx_overrides env ",
   "test": "bash scripts/linux/tests/test-profile-gpu-candidate.sh",
   "why": "A profile run inside the rocm image would load the image's module, not the package's."
  },

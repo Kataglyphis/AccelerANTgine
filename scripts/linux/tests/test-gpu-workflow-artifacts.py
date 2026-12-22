@@ -181,6 +181,13 @@ class ArtifactReruns(unittest.TestCase):
             ) and "/accelerantgine-gpu-" in line:
                 self.assertIn(suffix, line)
 
+    def test_a_promotion_never_waits_for_the_plain_runs_artifact(self):
+        steps = re.split(r"(?m)^      - ", LINUX.read_text(encoding="utf-8"))
+        plain = [step for step in steps if ": accelerantgine-unverified-gpu-" in step]
+        self.assertEqual(len(plain), 4)
+        for step in plain:
+            self.assertIn("\n        if: ${{ !inputs.promote-verified }}\n", step)
+
     def test_clean_host_checks_other_rows_after_a_build_failure(self):
         text = LINUX.read_text(encoding="utf-8")
         clean = text.split("\n  clean-host:\n", 1)[1].split("\n  gpu-profile:\n", 1)[0]

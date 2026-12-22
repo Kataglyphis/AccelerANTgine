@@ -3,7 +3,7 @@
 Describe 'Windows GPU clean-host startup' {
     BeforeAll {
         . (Join-Path $PSScriptRoot '..\Resolve-BuildModule.ps1')
-        Import-BuildModule @('WindowsGpuCandidate.Common')
+        Import-BuildModule @('WindowsScripts.Shared')
         $script:script = Join-Path $PSScriptRoot '..\Test-WindowsGpuCleanHost.ps1'
         $script:probe = Join-Path $TestDrive 'environment.txt'
         function Get-StartupFailure([string]$Executable, [string[]]$CandidateArguments) {
