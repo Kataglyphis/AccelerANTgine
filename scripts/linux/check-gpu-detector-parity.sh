@@ -16,8 +16,5 @@ for run in cpu gpu; do
   if [[ "$selected" == cpu && "$device" != xnnpack && "$device" != dnnl ]]; then clean+=(-u LD_LIBRARY_PATH); fi
   detector_evidence_leg "$run" "$selected" "${run}1" "${run}2" -- "${clean[@]}"
 done
-detector_evidence_compare cpu1 cpu2
-detector_evidence_compare cpu1 gpu1
-detector_evidence_compare cpu1 gpu2
-detector_evidence_compare gpu1 gpu2 --pairwise
+detector_evidence_compare cpu1 cpu2 gpu1 gpu2
 echo "Detector parity evidence: $DETECTOR_EVIDENCE_DIR"

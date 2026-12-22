@@ -3,10 +3,8 @@
 
 DETECTOR_EVIDENCE_REPO=$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)
 DETECTOR_EVIDENCE_SHARED="$DETECTOR_EVIDENCE_REPO/third_party/ANTfrastructure/shared/python"
-DETECTOR_EVIDENCE_GST_UNSET=(-u GST_PLUGIN_PATH -u GST_PLUGIN_PATH_1_0 -u GST_PLUGIN_SYSTEM_PATH -u GST_PLUGIN_SYSTEM_PATH_1_0
-  -u GST_PLUGIN_SCANNER -u GST_PLUGIN_SCANNER_1_0 -u GST_REGISTRY -u GST_REGISTRY_1_0 -u GST_REGISTRY_FORK)
-DETECTOR_EVIDENCE_CLEAN=(env -u LD_PRELOAD -u LD_AUDIT -u ORT_DYLIB_PATH -u ORT_LIB_LOCATION -u ORT_AMDGPU_EP_ROOT -u KATAGLYPHIS_ONNX_MODEL
-  -u KATAGLYPHIS_ONNX_BACKEND -u KATAGLYPHIS_ORT_DEVICE "${DETECTOR_EVIDENCE_GST_UNSET[@]}")
+# shellcheck source=/dev/null
+source "$DETECTOR_EVIDENCE_REPO/third_party/ANTfrastructure/linux/scripts/lib/gpu-profile-env.sh"
 
 # Usage: detector_evidence_args WANT USAGE DEMO MODEL [MORE...]; a wrong count exits 2 before any path is resolved.
 detector_evidence_args() {
@@ -17,15 +15,6 @@ detector_evidence_args() {
   DETECTOR_MODEL=$(realpath -e "$2")
 }
 
-# Exits rather than returns so a missing hub API stops the caller before it creates evidence.
-detector_evidence_load_gpu_env() {
-  local gpu_env="$DETECTOR_EVIDENCE_REPO/third_party/ANTfrastructure/linux/scripts/lib/gpu-profile-env.sh"
-  [[ -f "$gpu_env" ]] || { echo 'Pinned ANTfrastructure lacks GPU profile environment isolation' >&2; exit 1; }
-  # shellcheck source=/dev/null
-  source "$gpu_env"
-  declare -F gpu_without_migraphx_overrides >/dev/null || { echo 'Pinned GPU environment helper lacks its API' >&2; exit 1; }
-}
-
 # Usage: detector_evidence_prepare MISSING_MESSAGE FIXTURE NEW_EVIDENCE_DIR; proves every input before creating the directory.
 detector_evidence_prepare() {
   local repo=$DETECTOR_EVIDENCE_REPO missing_message=$1 parity_help profile_help
@@ -33,7 +22,6 @@ detector_evidence_prepare() {
   [[ -x "$DETECTOR_DEMO" && -f "$DETECTOR_MODEL" && -f "$_detector_fixture" && -f "$DETECTOR_EVIDENCE_SHARED/verify_ort_profile.py" && -f "$DETECTOR_EVIDENCE_SHARED/compare_detector_parity.py" ]] || {
     echo "$missing_message" >&2; exit 1;
   }
-  detector_evidence_load_gpu_env
   parity_help=$(python3 -I "$DETECTOR_EVIDENCE_SHARED/compare_detector_parity.py" --help)
   profile_help=$(python3 -I "$DETECTOR_EVIDENCE_SHARED/verify_ort_profile.py" --help)
   [[ "$parity_help" == *--pairwise* && "$profile_help" == *--min-runs* ]] || {
@@ -74,14 +62,17 @@ detector_evidence_leg() {
   shift 4
   while [[ $1 != -- ]]; do wrapper+=("$1"); shift; done
   shift
-  gpu_without_migraphx_overrides "${wrapper[@]}" "${DETECTOR_EVIDENCE_CLEAN[@]}" "$@" GST_REGISTRY_1_0="$evidence/$label-gst-registry.bin" "$DETECTOR_DEMO" --model "$DETECTOR_MODEL" --device "$device" \
+  gpu_package_env "$@" GST_REGISTRY_1_0="$evidence/$label-gst-registry.bin" "${wrapper[@]}" "$DETECTOR_DEMO" --model "$DETECTOR_MODEL" --device "$device" \
     --detector-image "$_detector_fixture" --detector-output "$evidence/$output.json" \
     --detector-repeat-output "$evidence/$repeat.json" --profile "$evidence/$label-profile"
   shopt -s nullglob
   detector_evidence_verify_profile "$label detector" "$device" 2 "$evidence/$label-profile/"*.json
 }
 
-# Usage: detector_evidence_compare LEFT RIGHT [--pairwise]; both are evidence basenames.
+# Usage: detector_evidence_compare [--pairwise] RESULT...; evidence basenames, the first one the CPU baseline unless --pairwise.
 detector_evidence_compare() {
-  python3 -I "$DETECTOR_EVIDENCE_SHARED/compare_detector_parity.py" "$DETECTOR_EVIDENCE_DIR/$1.json" "$DETECTOR_EVIDENCE_DIR/$2.json" "${@:3}"
+  local -a options=() results=()
+  if [[ $1 == --pairwise ]]; then options=(--pairwise); shift; fi
+  results=("${@/#/"$DETECTOR_EVIDENCE_DIR/"}")
+  python3 -I "$DETECTOR_EVIDENCE_SHARED/compare_detector_parity.py" "${options[@]}" "${results[@]/%/.json}"
 }

@@ -18,6 +18,14 @@ belongs in the **Changed** list below with that consequence spelled out.
 
 ## [Unreleased]
 
+### Changed (2026-12-22, the GPU package checks run on the hub's functions)
+
+- `verify-gpu-packages.sh`, `profile-gpu-candidate.sh`, the detector parity check and `gpu-promotion-metadata.py` use
+  ANTfrastructure's checks for finished packages. An AMD package's ONNX Runtime is now proved against the image's wheel
+  in all three formats; the tarball and the DEB were compared with the image's CPU build before.
+- A packaged program sees no inherited `KATAGLYPHIS_*`, `ORT_*`, `MIGRAPHX_*` or `GST_*` setting at all. Before, lists
+  named the ones to clear.
+
 ### Changed (2026-12-22, build policy and analysis gates come from the hub)
 
 - `cmake/ProjectOptions.cmake` calls the hub's `myproject_set_exceptions` and `myproject_require_cpp_modules`, and the
