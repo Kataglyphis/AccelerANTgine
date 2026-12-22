@@ -219,7 +219,7 @@ clangcl-debug,clangcl-profile,clangcl-release -StageTests -Coverage` in the fami
 the container lacks. `-Config Release` runs the suites `-StageTests` built in Release, from
 `dist\windows-x64-tests`, through the `Invoke-StagedTests.ps1` the arm64 run job uses. It fails on a failed
 or an empty verdict. The hub then
-[installs the MSI and the setup](https://github.com/Kataglyphis/ANTfrastructure/blob/develop/docs/windows-installed-package-check.md)
+[installs the MSI, the MSIX and the setup](https://github.com/Kataglyphis/ANTfrastructure/blob/develop/docs/windows-installed-package-check.md)
 on the runner. In each, `AccelerANTgine_demo.exe --onnx-only` must load the packaged ONNX Runtime.
 `dist/windows-x64` uploads as `AccelerANTgine-windows-x64`.
 
@@ -237,8 +237,8 @@ arm64 cross build reads none, since the profile records the host's x64 code. The
 `windows-arm64-cross.yml` is one `uses:` onto the same workflow. It runs `Build-Windows.ps1 -TargetArch
 arm64 -BuildTargets clangcl-release,clangcl-debug -SkipFormat` in the family image's arm64 bundle. The
 format steps are the x64 lane's, since they read the source, not the target. The hub's arch gate then
-grades `dist/windows-arm64`, and `windows-11-arm` runs `AccelerANTgine.exe` from the bundle, the installed MSI
-and the installed setup. The image's runtime bundle as a whole is not this lane's to gate: the hub proves it in its own `windows-arm64.yml`.
+grades `dist/windows-arm64`, and `windows-11-arm` runs `AccelerANTgine.exe` from the bundle and from the installed
+MSI, MSIX and setup. The image's runtime bundle as a whole is not this lane's to gate: the hub proves it in its own `windows-arm64.yml`.
 
 On a cross build `Build-Windows.ps1`:
 
