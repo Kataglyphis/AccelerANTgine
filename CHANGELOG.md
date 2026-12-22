@@ -18,6 +18,17 @@ belongs in the **Changed** list below with that consequence spelled out.
 
 ## [Unreleased]
 
+### Fixed (2026-12-22, the demo starts from the MSIX)
+
+- Windows refused to start `AccelerANTgine_demo.exe` from the installed MSIX, because the manifest did not name it.
+  Now it does, and both programs have an alias: `AccelerANTgine` and `AccelerANTgine_demo` run from any shell.
+
+### Changed (2026-12-22, CI installs every Windows installer)
+
+- `windows-x64.yml` and `windows-arm64-cross.yml` install the MSI and the NSIS setup on a runner without the build
+  image, through ANTfrastructure's shared check. The demo must load the packaged ONNX Runtime there. Only the arm64
+  setup was installed before. The command fits the MSIX too, which has no `bin\`.
+
 ### Changed (2026-12-22, the GPU package checks run on the hub's functions)
 
 - `verify-gpu-packages.sh`, `profile-gpu-candidate.sh`, the detector parity check and `gpu-promotion-metadata.py` use
