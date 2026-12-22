@@ -11,7 +11,7 @@ cat >> "${hub}/01-core/common.sh" <<'STUB'
 FLATPAK_RUNTIME_VERSION=1
 STUB
 touch "${hub}/01-core/modules.sh" "${hub}/01-core/tool-checks.sh" \
-  "${hub}/lib/cli-value-options.sh" "${hub}/lib/app-packaging.sh"
+  "${hub}/lib/cli-value-options.sh" "${hub}/lib/app-packaging.sh" "${hub}/lib/container-guard.sh"
 cat > "${hub}/lib/cmake-build.sh" <<'STUB'
 cmake_build_main() { printf '%s\n' "$@" > "${TEST_CONFIGURE_LOG:?}"; exit 0; }
 STUB

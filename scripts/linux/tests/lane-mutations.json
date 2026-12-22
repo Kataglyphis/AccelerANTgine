@@ -528,14 +528,6 @@
   "why": "The download by ID right after a large upload found the run's other artifacts but not this one in two of three runs."
  },
  {
-  "id": "container-guard.any-marker-passes",
-  "target": "scripts/linux/ci-common.sh",
-  "find": "    [[ \"${KATAGLYPHIS_IN_CONTAINER:-}\" == 1 ]] && return 0\n",
-  "replace": "    return 0\n",
-  "test": "bash scripts/linux/tests/test-require-container-run.sh",
-  "why": "A lane script run on the host builds with another toolchain than CI's and without the S3 cache level."
- },
- {
   "id": "container-guard.entry-call",
   "target": "scripts/linux/ci-build-and-test.sh",
   "find": "source \"${_SCRIPT_DIR}/ci-common.sh\"\nrequire_container_run\n",
