@@ -384,22 +384,6 @@
   "why": "The plugin module is a shipped binary and needs its inventory entry."
  },
  {
-  "id": "amd-plugin.notices-empty-tree",
-  "target": "scripts/packaging/third_party_notices.py",
-  "find": "        if not files:\n",
-  "replace": "        if False:\n",
-  "test": "bash scripts/linux/tests/test-third-party-notices.sh",
-  "why": "A plugin module whose licence tree is empty would ship with a provenance line and no licence."
- },
- {
-  "id": "amd-plugin.notices-tree-layout",
-  "target": "scripts/packaging/third_party_notices.py",
-  "find": "f\"{name}/{path.relative_to(source).as_posix()}\"",
-  "replace": "f\"{name}/{path.parent.name}/{path.name}\"",
-  "test": "bash scripts/linux/tests/test-third-party-notices.sh",
-  "why": "The package's tree is compared with the image's, so every text keeps its place."
- },
- {
   "id": "amd-plugin.hub-api",
   "target": "cmake/OrtPackageVariant.cmake",
   "find": "message(FATAL_ERROR \"GPU packaging needs ANTfrastructure's plugin MIGraphX module staging and proof\")",

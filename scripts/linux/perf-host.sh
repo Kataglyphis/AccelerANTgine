@@ -31,18 +31,14 @@ setup() {
   uv pip install --python "${VENV}/bin/python" --no-deps "${wheels[0]}"
 }
 
-# A fresh process's first reply is noisy, so one run is the per-metric median of five; the CLI prints `<n> tokens, <ms> ms to the first, <rate> tokens/s` to stderr.
 text_cpp() {
-  local prompt tokens figures ttft rate
+  local prompt tokens
   prompt="$(python3 -I scripts/linux/perf_host_text.py --print-prompt)"
   tokens="$(python3 -I scripts/linux/perf_host_text.py --print-tokens)"
-  figures="$(for _ in 1 2 3 4 5; do
-    "${BUILD_DIR}/bin/AccelerANTgine" --chat_model "${LLM_MODEL}" --prompt "${prompt}" --max_new_tokens "${tokens}" 2>&1 >/dev/null |
-      sed -nE 's/^[0-9]+ tokens, ([0-9.e+-]+) ms to the first, ([0-9.e+-]+) tokens\/s$/\1 \2/p' | tail -1
-  done)"
-  ttft="$(cut -d' ' -f1 <<< "${figures}" | sort -g | sed -n 3p)"
-  rate="$(cut -d' ' -f2 <<< "${figures}" | sort -g | sed -n 3p)"
-  printf '{"ttft_ms": %s, "decode_tok_s": %s}\n' "${ttft}" "${rate}"
+  # shellcheck source=/dev/null
+  source "${REPO_ROOT}/scripts/linux/lib/antfrastructure.sh"
+  antfrastructure_source linux/scripts/lib/perf-text.sh
+  perf_text_median 5 "${BUILD_DIR}/bin/AccelerANTgine" --chat_model "${LLM_MODEL}" --prompt "${prompt}" --max_new_tokens "${tokens}"
 }
 
 case "${1:-}" in

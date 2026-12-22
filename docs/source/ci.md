@@ -67,8 +67,8 @@ Files are kebab-case, one per platform and arch, with display names `<Platform> 
 or a GPU candidate. Both Windows container callers request `submodules: 'true'`: their build inputs are
 direct submodules, while a recursive checkout follows ANTfrastructure's documentation cycle.
 
-Only the `on:` filters and the inputs of `lint-gates.yml` and `submodule-pins.yml` stay local:
-`ratchets: true` for the lint gates and `pester-version: '6.2.0'` for the pins. `lint-gates.yml` runs the
+Only the `on:` filters and the inputs of `lint-gates.yml` stay local, `ratchets: true` among them. Every Pester
+run takes the hub's `PESTER_VERSION`. `lint-gates.yml` runs the
 same aggregator as `bash scripts/linux/run-lint-gates.sh`, against the same root. Every workflow follows the
 hub's [workflow conventions](https://github.com/Kataglyphis/ANTfrastructure/blob/develop/docs/gate-history.md#six-fleet-workflow-conventions-workflow-lint).
 
@@ -213,12 +213,23 @@ The rest is in the hub's
 Both Windows lanes call the hub's reusable `container-ci-windows.yml`.
 
 `windows-x64.yml` runs `Build-Windows.ps1 -WorkspaceDir C:\ws -BuildTargets
-clangcl-debug,clangcl-profile,clangcl-release -StageTests` in the family image, on the hub's bind mount
+clangcl-debug,clangcl-profile,clangcl-release -StageTests -Coverage` in the family image, on the hub's bind mount
 (`D:\ws` to `C:\ws`). The tar-pipe of `Invoke-ContainerBuild.ps1` stays the local entry point. Its
 `host-command` runs `Start-Windows.ps1` for each configuration on the runner host, which has the desktop
 the container lacks. `-Config Release` runs the suites `-StageTests` built in Release, from
 `dist\windows-x64-tests`, through the `Invoke-StagedTests.ps1` the arm64 run job uses. It fails on a failed
 or an empty verdict. `dist/windows-x64` then uploads as `AccelerANTgine-windows-x64`.
+
+clangcl-release reads a PGO profile. `windows-pgo.yml` trains it: `Build-Windows.ps1 -PgoTrain` builds
+clangcl-release instrumented (the `Pgo` section of `Build-Windows.config.psd1`) and runs
+`perfTestSuite.exe --benchmark_min_time=0.2s`. It merges the profiles into `pgo\AccelerANTgine.profdata`, which
+uploads as `AccelerANTgine-pgo-profile` and is kept 30 days. The training runs in the nightly round, on
+`[ci windows-pgo]`, `[ci pgo]` or `[ci windows]`, and by hand. The first job of `windows-x64.yml` finds `develop`'s
+newest unexpired profile through the Actions API and uploads it into its own run as `pgo-profile-input`. A profile
+from another branch or a fork is never read, since any run can upload an artifact of that name. The build job
+unpacks it into `pgo\` before the container starts. Without one, the build warns and builds without PGO. The
+arm64 cross build reads none, since the profile records the host's x64 code. The rest is in the hub's
+[`cmake-product-build.md`](https://github.com/Kataglyphis/ANTfrastructure/blob/develop/docs/cmake-product-build.md#pgo).
 
 `windows-arm64-cross.yml` is one `uses:` onto the same workflow. It runs `Build-Windows.ps1 -TargetArch
 arm64 -BuildTargets clangcl-release,clangcl-debug -SkipFormat` in the family image's arm64 bundle. The

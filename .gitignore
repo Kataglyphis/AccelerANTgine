@@ -106,3 +106,6 @@ vgcore.*
 /docs/source/CHANGELOG.md
 /docs/source/_static/start/
 /docs/source/graphviz_files.rst
+
+# Build-Windows.ps1 -PgoTrain writes the profile here; CI hands it over as an artifact.
+pgo/

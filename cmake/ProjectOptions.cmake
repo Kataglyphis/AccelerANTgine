@@ -210,6 +210,9 @@ macro(myproject_local_options)
 
   myproject_apply_unity_pch_cache(myproject_options)
 
+  # KATAGLYPHIS_PGO comes from the Windows driver's Pgo section; it is OFF everywhere else.
+  myproject_apply_pgo(myproject_options)
+
   if(CMAKE_BUILD_TYPE STREQUAL "Debug")
     # Scopes the clang-tidy build gate to this repo's sources.
     myproject_apply_static_analysis(myproject_options "Src/.*")

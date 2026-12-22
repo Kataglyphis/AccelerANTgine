@@ -64,6 +64,22 @@
 
   # The hub logs sanitizer reports to files beside the tests; a later log_path wins, so they reach ctest's output.
   Tests = @{ Row = 'clangcl-debug'; AsanOptions = 'log_path=stderr' }
+  # -Coverage: the engine DLL is what the suites exercise; Test\ and the fetched deps are not this repository's code.
+  Coverage = @{
+    ConfigureArgs = @('-Dmyproject_ENABLE_COVERAGE=ON')
+    Objects       = @('AccelerANTgine.dll', 'commitTestSuite.exe', 'compileTestSuite.exe')
+    IgnoreRegex   = '(third_party|_deps|[\\/]Test[\\/])'
+  }
+
+  # -PgoTrain: Release built instrumented runs the perf suite, the engine's hot paths; a normal Release build reads the profile.
+  Pgo = @{
+    Row           = 'clangcl-release'
+    Profile       = 'pgo\AccelerANTgine.profdata'
+    ConfigureArgs = @('-DBUILD_TESTING=ON', '-DKATAGLYPHIS_RELEASE_TESTS=ON')
+    Train         = @(
+      @{ Exe = 'perfTestSuite.exe'; Args = @('--benchmark_min_time=0.2s') }
+    )
+  }
 
   # The installers pack the install tree, so a DLL the closure has to add is one they would all lack.
   Bundle = @{ RequireCompleteInstall = $true }

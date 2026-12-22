@@ -18,6 +18,26 @@ belongs in the **Changed** list below with that consequence spelled out.
 
 ## [Unreleased]
 
+### Changed (2026-12-22, PGO, coverage and the shared scripts come from the hub)
+
+- Release builds read a PGO profile again, and this time something writes it. `windows-pgo.yml` runs
+  `Build-Windows.ps1 -PgoTrain`, which builds clangcl-release instrumented (the new `Pgo` section), runs the perf suite
+  and uploads the merged `pgo\AccelerANTgine.profdata` as `AccelerANTgine-pgo-profile`. It runs in the nightly round,
+  on `[ci windows-pgo]` or `[ci pgo]`, and by hand. `windows-x64.yml` hands `develop`'s newest unexpired profile to its
+  build, never one from another branch or a fork. Without one, Release warns and builds without PGO.
+  `cmake/ProjectOptions.cmake` applies the hub's `myproject_apply_pgo`, which is OFF unless the driver sets it.
+- `windows-x64.yml` passes `-Coverage`: Debug is instrumented and its tests' line cover lands in `logs\coverage`
+  (the new `Coverage` section). The coverage step the port dropped on 2026-12-21 found no profile; this one does.
+- `-ContinueOnError` is back. It is the hub driver's: one local run lists every failed step and still exits 1.
+- `scripts/linux/run-in-container.sh` is the hub's `run-in-container-sh` template, declared in the manifest. Only its
+  `RUN_IN_CONTAINER_ARGS` line is this repository's.
+- `perf-host.sh` reads its text metrics' medians through the hub's `perf_text_median`.
+- The third-party notices come from the hub's tree reader (`third_party_notices_core.py`).
+  `scripts/packaging/third_party_notices.py` and its four lane recipes are gone.
+- `submodule-pins.yml` stops pinning Pester 6.2.0; the hub reads `PESTER_VERSION` from its `versions.env`. The
+  Windows Pester job is the hub's `cmake-product-pester.yml`, so its suites run at the hub's pin too, instead of a
+  copied 6.2.0. So does the Linux lane's Pester step.
+
 ### Changed (the GPU package fixture's MSI comes from the hub)
 
 - `WindowsGpuPackageFixture.ps1` builds its MSI through ANTfrastructure's `WindowsMsiDatabase.Fixture.psm1`, which
