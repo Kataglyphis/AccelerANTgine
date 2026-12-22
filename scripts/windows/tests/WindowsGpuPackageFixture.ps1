@@ -3,103 +3,14 @@
 param([Parameter(Mandatory)][string]$Scratch)
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
+Import-Module (Join-Path $PSScriptRoot '..\..\..\third_party\ANTfrastructure\windows\scripts\tests\WindowsMsiDatabase.Fixture.psm1') -ErrorAction Stop
 $fixture = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..\..'))
 $root = Join-Path $Scratch "gst-gpu-$([guid]::NewGuid().ToString('N'))"
 if (Test-Path -LiteralPath $root) { throw 'Fixture root already exists' }
 $null = New-Item -ItemType Directory -Path $root
-function New-FixtureCabinet([string]$Ddf, [string]$Directory) {
-    Push-Location $Directory
-    try {
-        & makecab.exe /F $Ddf | Out-Null
-        if ($LASTEXITCODE) { throw 'makecab failed creating fixture cabinet' }
-    } finally { Pop-Location }
-}
-
-function Write-FixtureCabinet([string]$Directory, [object[]]$Items, [hashtable]$Replace = @{}, [string[]]$Omit = @()) {
-    $lines = @('.OPTION EXPLICIT', '.Set CabinetNameTemplate=payload.cab', ".Set DiskDirectoryTemplate=$Directory", '.Set MaxDiskSize=0', '.Set Compress=ON')
-    foreach ($item in $Items) {
-        if ($item.Name -in $Omit) { continue }
-        $source = if ($Replace.ContainsKey($item.Name)) { $Replace[$item.Name] } else { $item.Source }
-        $lines += "`"$source`" $($item.Id)"
-    }
-    $ddf = Join-Path $Directory 'payload.ddf'
-    [IO.File]::WriteAllLines($ddf, $lines)
-    New-FixtureCabinet -Ddf $ddf -Directory $Directory
-    return (Join-Path $Directory 'payload.cab')
-}
-
-function Remove-FixtureComObject([object[]]$ComObject) {
-    foreach ($object in $ComObject) { [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($object) }
-}
-
-# $installer and $db stay visible to Body and to Invoke-FixtureMsiView through dynamic scope.
-function Invoke-FixtureMsiDatabase([string]$Msi, [int]$Mode, [scriptblock]$Body) {
-    $installer = New-Object -ComObject WindowsInstaller.Installer
-    $db = $installer.OpenDatabase($Msi, $Mode)
-    try { & $Body; $null = $db.Commit() }
-    finally { Remove-FixtureComObject @($db, $installer) }
-}
-
-function Invoke-FixtureMsiView([string]$Statement, [int]$Fields = 0, [scriptblock]$Fill) {
-    $view = $db.OpenView($Statement)
-    $objects = @($view)
-    try {
-        if ($Fields) {
-            $record = $installer.CreateRecord($Fields)
-            $objects = @($record, $view)
-            & $Fill $record
-            $null = $view.Execute($record)
-        } else {
-            $null = $view.Execute()
-        }
-        $null = $view.Close()
-    } finally { Remove-FixtureComObject $objects }
-}
-
-function Write-FixtureMsiCabinet([string]$Msi, [string]$Cabinet) {
-    Invoke-FixtureMsiDatabase $Msi 1 {
-        Invoke-FixtureMsiView 'UPDATE `_Streams` SET `Data` = ? WHERE `Name` = ''payload.cab''' 1 { param($record) $record.SetStream(1, $Cabinet) }
-    }
-}
-
-# Usage: Cabinet holds Write-FixtureCabinet's Directory and its optional Replace or Omit.
+# Usage: Cabinet holds New-TestMsiCabinet's Directory and its optional Replace or Omit.
 function Write-FixtureMsiMutant([string]$Msi, [hashtable]$Cabinet) {
-    $null = New-Item -ItemType Directory -Path $Cabinet.Directory -Force
-    Write-FixtureMsiCabinet -Msi $Msi -Cabinet (Write-FixtureCabinet @Cabinet -Items $script:items)
-}
-
-function Invoke-FixtureMsiStatement([string]$Msi, [string]$Statement) {
-    Invoke-FixtureMsiDatabase $Msi 1 { Invoke-FixtureMsiView $Statement }
-}
-
-# Build an embedded cabinet and MSI directory/file tables with the CPack install-root shape.
-function New-FixtureMsi([string]$Msi, [string]$Cabinet, [object[]]$Items) {
-    Invoke-FixtureMsiDatabase $Msi 3 {
-        $sql = @(
-            'CREATE TABLE `Directory` (`Directory` CHAR(72) NOT NULL, `Directory_Parent` CHAR(72), `DefaultDir` CHAR(255) NOT NULL PRIMARY KEY `Directory`)',
-            'CREATE TABLE `Component` (`Component` CHAR(72) NOT NULL, `Directory_` CHAR(72) NOT NULL PRIMARY KEY `Component`)',
-            'CREATE TABLE `File` (`File` CHAR(72) NOT NULL, `FileName` CHAR(255) NOT NULL, `Component_` CHAR(72) NOT NULL, `Sequence` SHORT NOT NULL PRIMARY KEY `File`)',
-            'CREATE TABLE `Media` (`DiskId` SHORT NOT NULL, `LastSequence` SHORT NOT NULL, `Cabinet` CHAR(255) PRIMARY KEY `DiskId`)',
-            'INSERT INTO `Directory` (`Directory`, `Directory_Parent`, `DefaultDir`) VALUES (''TARGETDIR'', NULL, ''SourceDir'')',
-            'INSERT INTO `Directory` (`Directory`, `Directory_Parent`, `DefaultDir`) VALUES (''INSTALL_ROOT'', ''TARGETDIR'', ''AccelerANTgine'')',
-            'INSERT INTO `Directory` (`Directory`, `Directory_Parent`, `DefaultDir`) VALUES (''bin'', ''INSTALL_ROOT'', ''bin'')',
-            'INSERT INTO `Directory` (`Directory`, `Directory_Parent`, `DefaultDir`) VALUES (''models'', ''bin'', ''models'')',
-            'INSERT INTO `Directory` (`Directory`, `Directory_Parent`, `DefaultDir`) VALUES (''lib'', ''INSTALL_ROOT'', ''lib'')',
-            'INSERT INTO `Directory` (`Directory`, `Directory_Parent`, `DefaultDir`) VALUES (''gst'', ''lib'', ''gstreamer-1.0'')',
-            'INSERT INTO `Directory` (`Directory`, `Directory_Parent`, `DefaultDir`) VALUES (''licenses'', ''INSTALL_ROOT'', ''licenses'')',
-            'INSERT INTO `Directory` (`Directory`, `Directory_Parent`, `DefaultDir`) VALUES (''ort'', ''licenses'', ''onnxruntime'')',
-            # Use format strings because backticks are PowerShell escapes in double-quoted strings.
-            ('INSERT INTO `Media` (`DiskId`, `LastSequence`, `Cabinet`) VALUES (1, {0}, ''#payload.cab'')' -f $Items.Count)
-        )
-        $seq = 0
-        foreach ($item in $Items) {
-            $seq++
-            $sql += 'INSERT INTO `Component` (`Component`, `Directory_`) VALUES (''c{0}'', ''{1}'')' -f $seq, $item.Dir
-            $sql += 'INSERT INTO `File` (`File`, `FileName`, `Component_`, `Sequence`) VALUES (''{0}'', ''{1}'', ''c{2}'', {2})' -f $item.Id, $item.Name, $seq
-        }
-        foreach ($statement in $sql) { Invoke-FixtureMsiView $statement }
-        Invoke-FixtureMsiView 'INSERT INTO `_Streams` (`Name`, `Data`) VALUES (?, ?)' 2 { param($record) $record.StringData(1) = 'payload.cab'; $record.SetStream(2, $Cabinet) }
-    }
+    Set-TestMsiCabinet -Path $Msi -Cabinet (New-TestMsiCabinet @Cabinet -Item $script:items)
 }
 
 function Get-FixtureMsiItem([object[]]$Group) {
@@ -272,9 +183,18 @@ $items = @(Get-FixtureMsiItem @(
         @{ Dir = 'models'; Directory = $modelDir; Names = $modelNames }
         @{ Dir = 'ort'; Directory = $licenses; Names = $licenseNames }
     ))
-$cab = Write-FixtureCabinet -Directory $root -Items $items
+$cab = New-TestMsiCabinet -Directory $root -Item $items
 $msi = Join-Path $packages 'candidate.msi'
-New-FixtureMsi -Msi $msi -Cabinet $cab -Items $items
+# The CPack install-root shape.
+New-TestMsi -Path $msi -Cabinet $cab -Item $items -Directory ([ordered]@{
+        INSTALL_ROOT = 'TARGETDIR', 'AccelerANTgine'
+        bin          = 'INSTALL_ROOT', 'bin'
+        models       = 'bin', 'models'
+        lib          = 'INSTALL_ROOT', 'lib'
+        gst          = 'lib', 'gstreamer-1.0'
+        licenses     = 'INSTALL_ROOT', 'licenses'
+        ort          = 'licenses', 'onnxruntime'
+    })
 
 $proof = New-FixtureRepo -Root $root -ModelDir $modelDir
 $msix = New-FixtureMsix -Root $root -Bin $bin -ModelDir $modelDir -PluginDir $pluginDir
@@ -335,7 +255,7 @@ try {
     Assert-FixtureRejected -Pattern 'ORT family' -Failure 'Nested staged ORT family DLL was accepted'
 } finally { Remove-Item -LiteralPath $nestedRuntime -Force }
 
-Invoke-FixtureMsiStatement -Msi $msi -Statement 'INSERT INTO `File` (`File`, `FileName`, `Component_`, `Sequence`) VALUES (''f_extra'', ''onnxruntime.dll'', ''c10'', 1)'
+Invoke-TestMsiStatement -Path $msi -Statement 'INSERT INTO `File` (`File`, `FileName`, `Component_`, `Sequence`) VALUES (''f_extra'', ''onnxruntime.dll'', ''c10'', 1)'
 try {
     Assert-FixtureRejected -Pattern 'ORT family' -Failure 'Duplicate MSI ORT family DLL was accepted'
 } finally { Copy-Item $msiBackup $msi -Force }
