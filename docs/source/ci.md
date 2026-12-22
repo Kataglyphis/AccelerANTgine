@@ -267,9 +267,10 @@ Both arches ship the same product. clangcl-release configures `KATAGLYPHIS_PACKA
 runtime. The CPack installers and the portable bundle in `dist/windows-<x64|arm64>/bundle` carry that
 closure, and G6 proves the ORT in each. The bundle is the hub's `New-PortableBundle
 -RequireCompleteInstall`: a DLL its closure has to add to the install tree fails the build, because every
-installer packs that tree. The MSIX ships the bundle's `bin\` whole. The MSIX is signed through the hub's `Invoke-MsixPackage -Sign
--SigningRoot` with the first `*.pfx` at the repository root and `MSIX_PFX_PASSWORD`. With no `.pfx` there
-the step warns and the package stays unsigned.
+installer packs that tree. The MSIX ships the bundle's `bin\` whole. Its manifest names both programs, since
+Windows starts no other, and gives each an alias for any shell. The MSIX is signed through the hub's
+`Invoke-MsixPackage -Sign -SigningRoot` with the first `*.pfx` at the repository root and
+`MSIX_PFX_PASSWORD`. With no `.pfx` there the step warns and the package stays unsigned.
 
 ## The riscv64 lane in detail
 

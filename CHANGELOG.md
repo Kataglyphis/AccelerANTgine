@@ -18,6 +18,11 @@ belongs in the **Changed** list below with that consequence spelled out.
 
 ## [Unreleased]
 
+### Fixed (2026-12-22, the demo starts from the MSIX)
+
+- Windows refused to start `AccelerANTgine_demo.exe` from the installed MSIX, because the manifest did not name it.
+  Now it does, and both programs have an alias: `AccelerANTgine` and `AccelerANTgine_demo` run from any shell.
+
 ### Changed (2026-12-22, CI installs every Windows installer)
 
 - `windows-x64.yml` and `windows-arm64-cross.yml` install the MSI and the NSIS setup on a runner without the build
