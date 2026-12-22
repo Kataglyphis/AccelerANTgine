@@ -176,17 +176,6 @@ function Copy-ChainOrtWheelLicenses {
     Copy-OrtWheelLicenses -OrtDll $OrtDll -WheelDir (Get-OrtChainWheelStore) -Destination $Destination
 }
 
-# GenAI loads at run time, so no import closure finds it; a staged suite needs the chain DLL beside it.
-function Copy-ChainGenaiBeside {
-    param([Parameter(Mandatory)][string]$Destination)
-    if (-not $env:ONNX_GENAI_ROOT) { throw 'ONNX_GENAI_ROOT is not set; the staged suites cannot load ONNX Runtime GenAI' }
-    $dll = @('bin', 'lib') | ForEach-Object { Join-Path (Join-Path $env:ONNX_GENAI_ROOT $_) 'onnxruntime-genai.dll' } |
-        Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Select-Object -First 1
-    if (-not $dll) { throw "ONNX_GENAI_ROOT ($env:ONNX_GENAI_ROOT) holds no onnxruntime-genai.dll in bin\ or lib\" }
-    Copy-Item -LiteralPath $dll -Destination $Destination -Force
-    return (Join-Path $Destination 'onnxruntime-genai.dll')
-}
-
 # CPack names each installer relative to its package directory; a kind it did not produce is refused with Failure.
 function Get-InstallerPackagePath {
     param(
@@ -314,8 +303,8 @@ function Add-AccelerantStagedRuntime {
     param([Parameter(Mandatory)][pscustomobject]$Product, [Parameter(Mandatory)][string]$TestsDir, [string[]]$SearchDirectory = @())
     $tests = $TestsDir
     $release = $Product.Rows[$Product.ProductRow].BuildPath
-    $genai = Copy-ChainGenaiBeside -Destination $tests
-    # GenAI is loaded at run time, so the suites' import walk never reaches the CRT it needs itself.
+    # GenAI is loaded at run time, so the suites' import walk reaches neither it nor the CRT it needs itself.
+    $genai = Copy-ChainGenAiBeside -Destination $tests
     $closure = @($genai) + @(Copy-PeImportClosure -Path @($genai) -SearchDirectory $SearchDirectory -Destination $tests -Arch $Product.Arch)
     # The suites look for the configure-time GenAI test model beside themselves once its build path is gone.
     Copy-Item -LiteralPath (Join-Path $release 'test-models') -Destination $tests -Recurse -Force

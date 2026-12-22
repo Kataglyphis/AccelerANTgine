@@ -31,6 +31,8 @@ belongs in the **Changed** list below with that consequence spelled out.
 - `lint-gates.yml` runs the push hook's `pre-push-checks.sh` on each pull request: every suite in
   `scripts/linux/tests/` but the one that needs a built demo. It had listed 18 of the 36 by name, and the suites of
   the GPU scripts ran only in lanes that start by hand.
+- The staged Windows suites get ONNX Runtime GenAI through the hub's `Copy-ChainGenAiBeside`. This repository's own
+  function had the same name to PowerShell and is gone.
 - Fixed: with `promote-verified`, the clean-host job of `linux-gpu-candidate.yml` always failed. It then downloaded an
   artifact that only a run without promotion uploads.
 
