@@ -18,6 +18,11 @@ belongs in the **Changed** list below with that consequence spelled out.
 
 ## [Unreleased]
 
+### Changed
+
+- The CI-image guard `require_container_run` is ANTfrastructure's `linux/scripts/lib/container-guard.sh`;
+  this repository's copy is gone. The hub pin moves to `8077d38`, the first commit that has it.
+
 ### Changed (2026-12-21, the Windows build is the hub's driver)
 
 - `Build-Windows.ps1` hands its parameters to ANTfrastructure's `Invoke-CmakeProductBuild.ps1`, which reads
