@@ -34,7 +34,9 @@ belongs in the **Changed** list below with that consequence spelled out.
 - `perf-host.sh` reads its text metrics' medians through the hub's `perf_text_median`.
 - The third-party notices come from the hub's tree reader (`third_party_notices_core.py`).
   `scripts/packaging/third_party_notices.py` and its four lane recipes are gone.
-- `submodule-pins.yml` stops pinning Pester 6.2.0; the hub reads `PESTER_VERSION` from its `versions.env`.
+- `submodule-pins.yml` stops pinning Pester 6.2.0; the hub reads `PESTER_VERSION` from its `versions.env`. The
+  Windows Pester job is the hub's `cmake-product-pester.yml`, so its suites run at the hub's pin too, instead of a
+  copied 6.2.0. So does the Linux lane's Pester step.
 
 ### Changed (the GPU package fixture's MSI comes from the hub)
 

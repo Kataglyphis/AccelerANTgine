@@ -67,8 +67,8 @@ Files are kebab-case, one per platform and arch, with display names `<Platform> 
 or a GPU candidate. Both Windows container callers request `submodules: 'true'`: their build inputs are
 direct submodules, while a recursive checkout follows ANTfrastructure's documentation cycle.
 
-Only the `on:` filters and the inputs of `lint-gates.yml` and `submodule-pins.yml` stay local:
-`ratchets: true` for the lint gates and `pester-version: '6.2.0'` for the pins. `lint-gates.yml` runs the
+Only the `on:` filters and the inputs of `lint-gates.yml` stay local, `ratchets: true` among them. Every Pester
+run takes the hub's `PESTER_VERSION`. `lint-gates.yml` runs the
 same aggregator as `bash scripts/linux/run-lint-gates.sh`, against the same root. Every workflow follows the
 hub's [workflow conventions](https://github.com/Kataglyphis/ANTfrastructure/blob/develop/docs/gate-history.md#six-fleet-workflow-conventions-workflow-lint).
 
