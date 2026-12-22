@@ -13,10 +13,6 @@ include(GNUInstallDirs)
 set(AUTHOR "Jonas Heinle")
 set(PROJECT_APP_ID "org.kataglyphis.accelerantgine")
 
-set(WINDOWS_CI
-    OFF
-    CACHE BOOL "Enable Windows CI build options")
-
 option(KATAGLYPHIS_BUILD_PYTHON_BINDINGS "Build Python bindings with nanobind" OFF)
 if(KATAGLYPHIS_BUILD_PYTHON_BINDINGS)
   # nanobind needs exceptions, and module BMIs re-emit exception flags into every importer.
@@ -102,50 +98,26 @@ if(KATAGLYPHIS_BUILD_PYTHON_BINDINGS)
   add_subdirectory(Bindings/python)
 endif()
 
-if(NOT WINDOWS_CI AND BUILD_TESTING)
+if(BUILD_TESTING)
   include(CTest)
   enable_testing()
-  message(STATUS "WINDOWS_CI is OFF or not defined.")
-else()
-  message(STATUS "WINDOWS_CI is OFF or not defined.")
-endif()
-
-if(BUILD_TESTING)
-  message(STATUS "Tests are enabled.!")
-  if(CMAKE_BUILD_TYPE STREQUAL "Debug")
-    add_subdirectory(Test/commit)
-    add_subdirectory(Test/compile)
-    kataglyphis_fuzztest_enabled(_kataglyphis_fuzz)
-    if(_kataglyphis_fuzz)
-      add_subdirectory(Test/fuzz)
-    endif()
-    message(STATUS "Building test suites: commit, compile, fuzz=${_kataglyphis_fuzz} (Debug)")
-    # The real model runs natively on the Linux lanes, which fetch it before ctest; QEMU would take too long.
-    if(NOT myproject_ENABLE_SANITIZER_THREAD
-       AND CMAKE_SYSTEM_NAME STREQUAL "Linux"
-       AND NOT CMAKE_CROSSCOMPILING)
-      add_subdirectory(Test/golden)
-    endif()
-  elseif(CMAKE_BUILD_TYPE STREQUAL "RelWithDebInfo")
-    add_subdirectory(Test/perf)
-    message(STATUS "Building test suite: perf (RelWithDebInfo)")
-  elseif(CMAKE_BUILD_TYPE STREQUAL "Release" AND KATAGLYPHIS_RELEASE_TESTS)
-    add_subdirectory(Test/commit)
-    add_subdirectory(Test/compile)
-    kataglyphis_fuzztest_enabled(_kataglyphis_fuzz)
-    if(_kataglyphis_fuzz)
-      add_subdirectory(Test/fuzz)
-    endif()
-    add_subdirectory(Test/perf)
-    message(STATUS "Building test suites: commit, compile, fuzz, perf (Release, KATAGLYPHIS_RELEASE_TESTS)")
-  else()
-    message(
-      STATUS
-        "Skipping test suites for CMAKE_BUILD_TYPE='${CMAKE_BUILD_TYPE}'. Use Debug for commit/compile/fuzz or RelWithDebInfo for perf."
-    )
+  set(_debug_suites commit compile fuzz)
+  # The real model runs natively on the Linux lanes, which fetch it before ctest; QEMU would take too long.
+  if(NOT myproject_ENABLE_SANITIZER_THREAD
+     AND CMAKE_SYSTEM_NAME STREQUAL "Linux"
+     AND NOT CMAKE_CROSSCOMPILING)
+    list(APPEND _debug_suites golden)
   endif()
-else()
-  message(STATUS "Tests are disabled.!")
+  kataglyphis_add_test_suites(
+    DEBUG
+    ${_debug_suites}
+    RELWITHDEBINFO
+    perf
+    RELEASE
+    commit
+    compile
+    fuzz
+    perf)
 endif()
 
 # for correct library output needed

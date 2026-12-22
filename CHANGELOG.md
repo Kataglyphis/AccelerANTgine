@@ -18,6 +18,18 @@ belongs in the **Changed** list below with that consequence spelled out.
 
 ## [Unreleased]
 
+### Changed (2026-12-22, build policy and analysis gates come from the hub)
+
+- `cmake/ProjectOptions.cmake` calls the hub's `myproject_set_exceptions` and `myproject_require_cpp_modules`, and the
+  hub names the clang-cl Debug runtime. What compiles stays the same in every Linux preset. The options
+  `myproject_ENABLE_GLOBAL_HARDENING` and `WINDOWS_CI`, which nothing set, are gone.
+- `kataglyphis_add_test_suites` picks the test suites of each build type, and the log level reaches spdlog through the
+  hub's `log_level.hpp`.
+- `run-static-analysis-format.sh` runs the hub's whole gates; `scan-build-cxx.sh` and its recipes moved there with them.
+  `--direct-analyze` is gone: it ran `clang++ --analyze` without the build's flags.
+  With `--build-dir`, the script now also writes a missing compile database there; it went to the preset's own folder,
+  and clang-tidy and IWYU then found none.
+
 ### Changed (2026-12-22, PGO, coverage and the shared scripts come from the hub)
 
 - Release builds read a PGO profile again, and this time something writes it. `windows-pgo.yml` runs

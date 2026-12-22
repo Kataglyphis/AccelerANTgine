@@ -64,22 +64,18 @@ set_target_properties(
 set_target_properties(${PROJECT_NAME} PROPERTIES CXX_SCAN_FOR_MODULES ON)
 
 if(PROJECT_IS_TOP_LEVEL)
-  if(MYPROJECT_USE_CPP_MODULES)
-    add_executable(${PROJECT_NAME}_cli cli_main.cpp)
-    kataglyphis_add_windows_icon(${PROJECT_NAME}_cli "${PROJECT_SOURCE_DIR}/images/faviconNew.ico")
-    set_target_properties(${PROJECT_NAME}_cli PROPERTIES OUTPUT_NAME "${PROJECT_NAME}" RUNTIME_OUTPUT_DIRECTORY
-                                                                                       "${CMAKE_BINARY_DIR}/bin")
-    set_target_properties(${PROJECT_NAME}_cli PROPERTIES CXX_SCAN_FOR_MODULES ON)
-    add_executable(${PROJECT_NAME}_demo inference_demo.cpp)
-    kataglyphis_embed_text_file(${PROJECT_NAME}_demo "${PROJECT_SOURCE_DIR}/resources/configs/inference_config.toml"
-                                kShippedInferenceConfig)
-    accelerantgine_configure_demo_device(${PROJECT_NAME}_demo "${KATAGLYPHIS_ORT_VARIANT}" "${CMAKE_SYSTEM_NAME}")
-    kataglyphis_add_windows_icon(${PROJECT_NAME}_demo "${PROJECT_SOURCE_DIR}/images/faviconNew.ico")
-    set_target_properties(${PROJECT_NAME}_demo PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin"
-                                                          CXX_SCAN_FOR_MODULES ON)
-  else()
-    message(STATUS "Skipping ${PROJECT_NAME}_cli: requires C++ modules")
-  endif()
+  add_executable(${PROJECT_NAME}_cli cli_main.cpp)
+  kataglyphis_add_windows_icon(${PROJECT_NAME}_cli "${PROJECT_SOURCE_DIR}/images/faviconNew.ico")
+  set_target_properties(${PROJECT_NAME}_cli PROPERTIES OUTPUT_NAME "${PROJECT_NAME}" RUNTIME_OUTPUT_DIRECTORY
+                                                                                     "${CMAKE_BINARY_DIR}/bin")
+  set_target_properties(${PROJECT_NAME}_cli PROPERTIES CXX_SCAN_FOR_MODULES ON)
+  add_executable(${PROJECT_NAME}_demo inference_demo.cpp)
+  kataglyphis_embed_text_file(${PROJECT_NAME}_demo "${PROJECT_SOURCE_DIR}/resources/configs/inference_config.toml"
+                              kShippedInferenceConfig)
+  accelerantgine_configure_demo_device(${PROJECT_NAME}_demo "${KATAGLYPHIS_ORT_VARIANT}" "${CMAKE_SYSTEM_NAME}")
+  kataglyphis_add_windows_icon(${PROJECT_NAME}_demo "${PROJECT_SOURCE_DIR}/images/faviconNew.ico")
+  set_target_properties(${PROJECT_NAME}_demo PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin"
+                                                        CXX_SCAN_FOR_MODULES ON)
 endif()
 
 target_compile_features(${PROJECT_NAME} PUBLIC cxx_std_23)

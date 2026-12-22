@@ -47,25 +47,6 @@ namespace {
 #endif
     }
 
-    auto to_spdlog(Level message_level) -> spdlog::level::level_enum
-    {
-        switch (message_level) {
-        case Level::Trace:
-            return spdlog::level::trace;
-        case Level::Debug:
-            return spdlog::level::debug;
-        case Level::Info:
-            return spdlog::level::info;
-        case Level::Warning:
-            return spdlog::level::warn;
-        case Level::Error:
-            return spdlog::level::err;
-        case Level::Off:
-            break;
-        }
-        return spdlog::level::off;
-    }
-
     auto from_spdlog(spdlog::level::level_enum message_level) -> Level
     {
         switch (message_level) {
@@ -170,7 +151,8 @@ void write(Level message_level, std::string_view message)
     if (!enabled(message_level)) { return; }
     // Held across the log call: the callback sink reads g_sink on this thread, and set_sink swaps both.
     const std::scoped_lock lock(g_sink_mutex);
-    backend()->log(to_spdlog(message_level), spdlog::string_view_t(message.data(), message.size()));
+    backend()->log(antfrastructure::log_level::to_spdlog<spdlog::level::level_enum>(message_level),
+      spdlog::string_view_t(message.data(), message.size()));
 }
 
 auto path_text(const std::filesystem::path &path) -> std::string

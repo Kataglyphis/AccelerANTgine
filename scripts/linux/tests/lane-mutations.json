@@ -98,15 +98,15 @@
  {
   "id": "static.tidy-log",
   "target": "scripts/linux/run-static-analysis-format.sh",
-  "find": "\"${abs_src_files[@]}\" >\"${TIDY_LOG}\" 2>&1 || status=$?",
-  "replace": "\"${abs_src_files[@]}\" || status=$?",
+  "find": "logs/code-quality/clang-tidy.txt Src\n",
+  "replace": "logs/code-quality/tidy.txt Src\n",
   "test": "bash scripts/linux/tests/test-static-analysis-gates.sh",
   "why": "The clang-tidy findings must reach the quality-report artifact."
  },
  {
   "id": "static.iwyu-runs",
   "target": "scripts/linux/run-static-analysis-format.sh",
-  "find": "  run_gate iwyu run_iwyu\n",
+  "find": "  run_gate iwyu code_quality_gate_iwyu \"${BUILD_DIR}\" logs/code-quality/iwyu.txt Src Test\n",
   "replace": "",
   "test": "bash scripts/linux/tests/test-static-analysis-gates.sh",
   "why": "The static lane must run the hub's IWYU report, or the plain units go unchecked."
@@ -114,18 +114,26 @@
  {
   "id": "static.iwyu-log",
   "target": "scripts/linux/run-static-analysis-format.sh",
-  "find": "\"${CODE_QUALITY_COMPILE_DB_DIR}\" \"${IWYU_LOG}\" \"${abs_files[@]}\"",
-  "replace": "\"${CODE_QUALITY_COMPILE_DB_DIR}\" /dev/null \"${abs_files[@]}\"",
+  "find": "\"${BUILD_DIR}\" logs/code-quality/iwyu.txt Src Test",
+  "replace": "\"${BUILD_DIR}\" /dev/null Src Test",
   "test": "bash scripts/linux/tests/test-static-analysis-gates.sh",
   "why": "The IWYU report must reach the logs CI keeps."
  },
  {
-  "id": "static.iwyu-plain-units",
+  "id": "static.scan-own-tree",
   "target": "scripts/linux/run-static-analysis-format.sh",
-  "find": "mapfile -t IWYU_FILES   < <(code_quality_find_iwyu_files Src Test)",
-  "replace": "mapfile -t IWYU_FILES   < <(code_quality_find_clang_tidy_files Src Test)",
+  "find": "\"${BUILD_DIR}-scan-build\" scan-build-reports",
+  "replace": "\"${BUILD_DIR}\" scan-build-reports",
   "test": "bash scripts/linux/tests/test-static-analysis-gates.sh",
-  "why": "A module unit handed to the image's IWYU fails on the newer module format."
+  "why": "The gate deletes its tree first, so the build tree the later gates read must not be handed to it."
+ },
+ {
+  "id": "static.configures-build-dir",
+  "target": "scripts/linux/run-static-analysis-format.sh",
+  "find": "--preset \"${CLANG_DEBUG_PRESET}\" -B \"${BUILD_DIR}\" -D CMAKE_EXPORT_COMPILE_COMMANDS=ON",
+  "replace": "--preset \"${CLANG_DEBUG_PRESET}\" -D CMAKE_EXPORT_COMPILE_COMMANDS=ON",
+  "test": "bash scripts/linux/tests/test-static-analysis-gates.sh",
+  "why": "The preset's own folder is not --build-dir, whose compile database clang-tidy and IWYU then miss."
  },
  {
   "id": "static.sources-unchanged",
@@ -134,78 +142,6 @@
   "replace": "\n",
   "test": "bash scripts/linux/tests/test-static-analysis-gates.sh",
   "why": "A tool that rewrites Src or Test must fail the lane."
- },
- {
-  "id": "static.scan-units",
-  "target": "scripts/linux/run-static-analysis-format.sh",
-  "find": "[[ \"${units}\" -gt 0 ]]",
-  "replace": "[[ \"${units}\" -ge 0 ]]",
-  "test": "bash scripts/linux/tests/test-static-analysis-gates.sh",
-  "why": "A scan-build that analysed nothing graded nothing."
- },
- {
-  "id": "static.scan-status",
-  "target": "scripts/linux/run-static-analysis-format.sh",
-  "find": "-plist-html --keep-empty --status-bugs",
-  "replace": "-plist-html --keep-empty",
-  "test": "bash scripts/linux/tests/test-static-analysis-gates.sh",
-  "why": "A scan-build finding must fail the lane."
- },
- {
-  "id": "static.scan-fresh-tree",
-  "target": "scripts/linux/run-static-analysis-format.sh",
-  "find": "  rm -rf -- \"${SCAN_BUILD_DIR}\" \"${SCAN_BUILD_REPORTS}\"\n",
-  "replace": "  rm -rf -- \"${SCAN_BUILD_REPORTS}\"\n",
-  "test": "bash scripts/linux/tests/test-static-analysis-gates.sh",
-  "why": "A reused scan tree compiles nothing, so scan-build analyses no unit."
- },
- {
-  "id": "static.scan-wrapper",
-  "target": "scripts/linux/run-static-analysis-format.sh",
-  "find": "\"${_SCRIPT_DIR}/scan-build-cxx.sh\" || return 1",
-  "replace": "\"${CXX}\" || return 1",
-  "test": "bash scripts/linux/tests/test-static-analysis-gates.sh",
-  "why": "Without the wrapper ccc-analyzer cannot load a module BMI and analyses nothing."
- },
- {
-  "id": "static.scan-uncached",
-  "target": "scripts/linux/run-static-analysis-format.sh",
-  "find": "-B \"$2\" -D COMPILER_CACHE= -D",
-  "replace": "-B \"$2\" -D",
-  "test": "bash scripts/linux/tests/test-static-analysis-gates.sh",
-  "why": "A compiler-cache hit skips the analyzer, so the scan tree must run uncached."
- },
- {
-  "id": "static.scan-failures",
-  "target": "scripts/linux/run-static-analysis-format.sh",
-  "find": "  if [[ -n \"$(find \"${SCAN_BUILD_REPORTS}\" -type d -name failures)\" ]]; then",
-  "replace": "  if false; then",
-  "test": "bash scripts/linux/tests/test-static-analysis-gates.sh",
-  "why": "A unit the analyzer could not parse was never analysed."
- },
- {
-  "id": "static.empty-src-extensions",
-  "target": "scripts/linux/run-static-analysis-format.sh",
-  "find": "file (${CODE_QUALITY_CLANG_TIDY_EXTENSIONS[*]}) found under Src/",
-  "replace": "files found under Src/",
-  "test": "bash scripts/linux/tests/test-static-analysis-gates.sh",
-  "why": "An empty Src must be refused naming the list it searched, the read shellcheck needs to see."
- },
- {
-  "id": "scan-cxx.modmap",
-  "target": "scripts/linux/scan-build-cxx.sh",
-  "find": "  if [[ \"${arg}\" == @* && -f \"${arg#@}\" ]]; then",
-  "replace": "  if false; then",
-  "test": "bash scripts/linux/tests/test-static-analysis-gates.sh",
-  "why": "ccc-analyzer drops @modmap files, so they must be expanded first."
- },
- {
-  "id": "scan-cxx.pthread",
-  "target": "scripts/linux/scan-build-cxx.sh",
-  "find": "    args+=(-pthread -Xclang -pthread)",
-  "replace": "    args+=(-pthread)",
-  "test": "bash scripts/linux/tests/test-static-analysis-gates.sh",
-  "why": "A BMI built with -pthread refuses to load into an analysis without it."
  },
  {
   "id": "skip-gate.contract-reports",
