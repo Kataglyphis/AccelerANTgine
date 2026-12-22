@@ -25,6 +25,9 @@ belongs in the **Changed** list below with that consequence spelled out.
   in all three formats; the tarball and the DEB were compared with the image's CPU build before.
 - A packaged program sees no inherited `KATAGLYPHIS_*`, `ORT_*`, `MIGRAPHX_*` or `GST_*` setting at all. Before, lists
   named the ones to clear.
+- `lint-gates.yml` runs the push hook's `pre-push-checks.sh` on each pull request: every suite in
+  `scripts/linux/tests/` but the one that needs a built demo. It had listed 18 of the 36 by name, and the suites of
+  the GPU scripts ran only in lanes that start by hand.
 - Fixed: with `promote-verified`, the clean-host job of `linux-gpu-candidate.yml` always failed. It then downloaded an
   artifact that only a run without promotion uploads.
 

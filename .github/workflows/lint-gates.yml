@@ -27,78 +27,16 @@ jobs:
       # Measured clean of tag-pinned actions, so the sha-pin convention is enforced here.
       workflow-conventions: sha-pin
 
-  ci-value-options:
-    name: shared CI argument parser
+  # The push hook runs the same file, so a red suite stops the push before it reaches this job.
+  script-suites:
+    name: script suites
     runs-on: ubuntu-26.04
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - name: Check out direct submodules
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           submodules: true
           persist-credentials: false
-      - name: Test all CI argument contracts
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p logs/test-results
-          bash scripts/linux/tests/test-ci-value-options.sh > logs/test-results/ci-value-options.txt 2>&1 || {
-            cat logs/test-results/ci-value-options.txt
-            exit 1
-          }
-          cat logs/test-results/ci-value-options.txt
-      - name: Test locked documentation installation
-        shell: bash
-        run: |
-          set -euo pipefail
-          bash scripts/linux/tests/test-ci-docs-uv.sh > logs/test-results/ci-docs-uv.txt 2>&1 || {
-            cat logs/test-results/ci-docs-uv.txt
-            exit 1
-          }
-          cat logs/test-results/ci-docs-uv.txt
-      - name: Test locked Python wheel lifecycle
-        shell: bash
-        run: |
-          set -euo pipefail
-          bash scripts/linux/tests/test-ci-python-lock.sh > logs/test-results/ci-python-lock.txt 2>&1 || {
-            cat logs/test-results/ci-python-lock.txt
-            exit 1
-          }
-          cat logs/test-results/ci-python-lock.txt
-      - name: Test the third-party notice stager
-        shell: bash
-        run: |
-          set -euo pipefail
-          bash scripts/linux/tests/test-third-party-notices.sh > logs/test-results/third-party-notices.txt 2>&1 || {
-            cat logs/test-results/third-party-notices.txt
-            exit 1
-          }
-          cat logs/test-results/third-party-notices.txt
-          bash scripts/linux/tests/test-suite-fixture.sh
-          python3 scripts/linux/tests/test-model-notices.py
-          python3 scripts/linux/tests/test-demo-model-install.py
-          python3 scripts/linux/tests/test-perf-cachegrind.py
-          python3 scripts/linux/tests/test-check-python-stub.py
-          bash scripts/linux/tests/test-demo-model-path.sh
-          bash scripts/linux/tests/test-version-single-source.sh
-          bash scripts/linux/tests/test-require-container-run.sh
-      - name: Test the package hardening gate
-        shell: bash
-        run: bash scripts/linux/tests/test-verify-package-hardening.sh
-      - name: Test the ONNX Runtime package matrix
-        shell: bash
-        run: bash scripts/linux/tests/test-ort-package-variant.sh
-      - name: Test packaged GStreamer isolation
-        shell: bash
-        run: |
-          bash scripts/linux/tests/test-isolate-package-gstreamer.sh
-          bash scripts/linux/tests/test-package-gstreamer-cmake.sh
-          bash scripts/linux/tests/test-check-clean-host-inference.sh
-          bash scripts/linux/tests/test-check-package-fresh-registry.sh
-      - name: Save parser test log
-        if: always() && hashFiles('logs/test-results/ci-value-options.txt') != ''
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: ci-value-options-${{ github.run_id }}
-          path: logs/test-results/*.txt
-          if-no-files-found: error
+      - name: Run every script suite
+        run: bash scripts/linux/pre-push-checks.sh

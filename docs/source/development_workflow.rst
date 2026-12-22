@@ -170,8 +170,8 @@ bindings, finalization and the full chain share the value-option parser in ``ci-
 It calls ANTfrastructure's ``parse_cli_value_options`` and keeps each script's own accepted
 options and defaults. Repeated options still use the last value, unknown options still fail,
 and a missing value now names its
-flag instead of producing Bash's ``shift`` error. The standalone regression runs before builds
-in the Linux lint workflow and writes its CI log under ignored ``logs/test-results/``:
+flag instead of producing Bash's ``shift`` error. Its suite runs on every pull request, with the
+other script suites. After a change to one of these scripts, you can also run it alone:
 
 .. code-block:: bash
 
