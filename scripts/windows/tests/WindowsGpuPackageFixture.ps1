@@ -81,11 +81,9 @@ function New-FixtureRepo([string]$Root, [string]$ModelDir) {
     $fixtureHub = Join-Path $fixtureRepo 'third_party\ANTfrastructure'
     $null = New-Item -ItemType Directory -Force -Path $fixtureScripts, (Join-Path $fixtureRepo 'models'), `
         (Join-Path $fixtureHub 'windows'), (Join-Path $fixtureHub 'linux'), (Join-Path $fixtureHub 'shared')
-    foreach ($name in 'Test-WindowsGpuPackages.ps1', 'Test-WindowsGpuImage.ps1', 'Resolve-BuildModule.ps1') {
+    foreach ($name in 'Test-WindowsGpuPackages.ps1', 'Resolve-BuildModule.ps1') {
         Copy-Item -LiteralPath (Join-Path $script:fixture "scripts\windows\$name") -Destination $fixtureScripts
     }
-    $fixtureModules = New-Item -ItemType Directory -Force -Path (Join-Path $fixtureScripts 'modules')
-    Copy-Item -LiteralPath (Join-Path $script:fixture 'scripts\windows\modules\WindowsGpuCandidate.Common.psm1') -Destination $fixtureModules
     foreach ($part in 'windows/scripts', 'linux/scripts', 'shared/python') {
         Copy-Item -LiteralPath (Join-Path $script:fixture "third_party/ANTfrastructure/$part") `
             -Destination (Join-Path $fixtureHub (Split-Path $part -Parent)) -Recurse
@@ -166,8 +164,10 @@ $modelDir = Join-Path $bin 'models'; $null = New-Item -ItemType Directory -Force
 $pluginDir = Join-Path $bundle 'lib\gstreamer-1.0'; $null = New-Item -ItemType Directory -Force -Path $pluginDir
 $pluginNames = @('gstcoreelements.dll', 'gstwebrtc.dll')
 Write-FixturePayload -Image $image -Bin $bin -Licenses $licenses -ModelDir $modelDir -PluginDir $pluginDir
+# The image has the DNNL provider, which the CMake install leaves out.
+New-TestPeFile -Path (Join-Path $image 'onnxruntime_providers_dnnl.dll') -Tag 'dnnl'
 $wheelMembers = [ordered]@{}
-Add-FixtureZipMember $wheelMembers $image $gpuNames 'onnxruntime/capi/'
+Add-FixtureZipMember $wheelMembers $image ($gpuNames + 'onnxruntime_providers_dnnl.dll') 'onnxruntime/capi/'
 Add-FixtureZipMember $wheelMembers $licenses $licenseNames 'onnxruntime/'
 New-TestZipFile -Path (Join-Path $wheelDir 'onnxruntime_gpu-1.0.0-cp315-cp315-win_amd64.whl') -Member $wheelMembers -FileValues
 $zipPath = Join-Path $packages 'candidate.zip'
@@ -202,6 +202,10 @@ $packageArgs = @{ Variant = 'nvidia'; OnnxRoot = (Split-Path $image -Parent); Wh
 $msixArgs = $packageArgs + @{ MsixPath = $msix }
 & $proof @msixArgs
 Assert-FixtureModelMutationRejected -ModelDir $modelDir
+$licenseText = Join-Path $licenses 'LICENSE'; $licenseBytes = [IO.File]::ReadAllBytes($licenseText)
+Set-Content -LiteralPath $licenseText -Value 'another text'
+Assert-FixtureRejected -Pattern 'text differs from matching wheel' -Failure 'A bundle with another ONNX Runtime licence was accepted'
+[IO.File]::WriteAllBytes($licenseText, $licenseBytes)
 $backup = Join-Path $root 'original.msix'; Copy-Item -LiteralPath $msix -Destination $backup
 Write-FixtureArchiveEntry -Path $msix -Member 'lib/gstreamer-1.0/gstwebrtc.dll' -Text 'tampered' -Replace
 Assert-FixtureRejected -Failure 'Modified MSIX GStreamer plugin was accepted'

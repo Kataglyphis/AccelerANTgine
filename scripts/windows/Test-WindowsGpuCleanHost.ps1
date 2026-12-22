@@ -17,13 +17,14 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'Resolve-BuildModule.ps1')
-Import-BuildModule @('WindowsGpuCandidate.Common')
-$executablePath = Resolve-GpuCandidatePath -Path $Executable -PathType Leaf -Failure 'Executable is not a file: '
+Import-BuildModule @('WindowsScripts.Shared')
+$executablePath = (Resolve-Path -LiteralPath $Executable -ErrorAction Stop).ProviderPath
+if (-not (Test-Path -LiteralPath $executablePath -PathType Leaf)) { throw "Executable is not a file: $executablePath" }
 $variables = @('PATH', 'GST_PLUGIN_PATH', 'GST_PLUGIN_PATH_1_0', 'GST_PLUGIN_SYSTEM_PATH',
     'GST_PLUGIN_SYSTEM_PATH_1_0', 'GST_PLUGIN_SCANNER', 'GST_PLUGIN_SCANNER_1_0', 'GST_REGISTRY',
     'GST_REGISTRY_1_0', 'GST_REGISTRY_FORK')
-Invoke-WithGpuScratchDirectory -Parent ([IO.Path]::GetTempPath()) -Prefix 'accelerantgine-clean-host' -UnsafeMessage 'Unsafe clean-host scratch path: ' -ScriptBlock {
-    param($scratch)
+$scratch = New-TemporaryDirectory -Prefix 'accelerantgine-clean-host-'
+try {
     $isolated = @{}
     foreach ($name in $variables) { $isolated[$name] = $null }
     $isolated['PATH'] = if ($PreserveGpuRuntimePath) { $env:PATH } else { "$env:SystemRoot\System32;$env:SystemRoot" }
@@ -38,4 +39,4 @@ Invoke-WithGpuScratchDirectory -Parent ([IO.Path]::GetTempPath()) -Prefix 'accel
             if ($LASTEXITCODE -ne 0) { throw "Candidate startup failed: $LASTEXITCODE" }
         } finally { Pop-Location }
     }
-}
+} finally { Remove-Item -LiteralPath $scratch -Recurse -Force }

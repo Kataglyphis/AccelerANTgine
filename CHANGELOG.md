@@ -25,6 +25,9 @@ belongs in the **Changed** list below with that consequence spelled out.
   in all three formats; the tarball and the DEB were compared with the image's CPU build before.
 - A packaged program sees no inherited `KATAGLYPHIS_*`, `ORT_*`, `MIGRAPHX_*` or `GST_*` setting at all. Before, lists
   named the ones to clear.
+- `Test-WindowsGpuImage.ps1` and `Test-WindowsGpuPackages.ps1` use the hub's `Assert-ChainOrtGpuRuntime`. It covers the
+  DNNL provider that the images now have, and holds a bundle's ONNX Runtime licence texts to the wheel's.
+  `WindowsGpuCandidate.Common.psm1` is gone, and so is the preflight's `-ScratchRoot`.
 - `lint-gates.yml` runs the push hook's `pre-push-checks.sh` on each pull request: every suite in
   `scripts/linux/tests/` but the one that needs a built demo. It had listed 18 of the 36 by name, and the suites of
   the GPU scripts ran only in lanes that start by hand.

@@ -43,8 +43,7 @@ verify_package() {
   ort_package_verify_gpu_tree --reject-invalid --plugin-notices "$prefix/usr/share/licenses/AccelerANTgine/third-party/onnxruntime-ep-amdgpu" \
     "$kind" "$GPU_PACKAGE_ROOT" "$prefix/usr/lib/accelerantgine" "$prefix/usr/share/licenses/onnxruntime" libonnxruntime.so.1
   python3 -I "$hub/shared/python/verify_locked_files.py" --root "$GPU_PACKAGE_ROOT" --directory "$prefix/usr/share/accelerantgine/models" \
-    --fetcher "$hub/linux/scripts/lib/fetch-data-lock.py" --lock "$repo/models/models.lock" \
-    --file deim_dfine_n_coco.onnx --file deim_dfine_n_coco.LICENSE --file deim_dfine_n_coco.NOTICE
+    --lock "$repo/models/models.lock"
   sums="$(cd "$prefix" && sha256sum -- "${programs[@]}")"
   [[ "${program_sums:=$sums}" == "$sums" ]] || { echo "The $1 package's demo programs are not the tarball's" >&2; return 1; }
   rm -rf -- "$GPU_PACKAGE_ROOT"

@@ -174,7 +174,7 @@ embedder explicitly select CPU as well. The image inputs can be checked without 
 ``pwsh -File scripts/windows/Test-WindowsGpuImage.ps1 -Variant nvidia -OnnxRoot $env:ONNX_ROOT -WheelDir $env:PYTHON_WHEELS``
 or ``-Variant amd`` in the matching registry image. The NVIDIA check requires x64 core, shared and CUDA
 provider DLLs matching the same wheel. The AMD check also requires x64 DirectML matching
-that wheel, as does the NVIDIA check when the image includes DirectML.
+that wheel, as does the NVIDIA check when the image includes DirectML. An image's DNNL provider must match too.
 The DirectML DLL is checked against the image copy and covered by the vendor-license notice.
 The candidate build verifies the finished ZIP, MSI and MSIX provider bytes.
 The manually dispatched Windows GPU workflow labels its outputs unverified and is separate
