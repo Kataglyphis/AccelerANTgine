@@ -54,14 +54,11 @@ $prefix = [IO.Path]::GetFileNameWithoutExtension($zips[0].Name)
 Assert-PackageOrtFamily -Path $zips[0].FullName -Directory "$prefix/bin" -Name $names
 Assert-PackageBinary -Path $zips[0].FullName -Member @($bundleMembers | ForEach-Object { "$prefix/$_" }) -SourcePath $packageSources
 Assert-PackageOrtProviderSet -Path $zips[0].FullName -Directory "$prefix/bin" -Expected $names -Label 'ZIP'
-$ids = [string[]]@($bundleMembers | ForEach-Object { Get-MsiInstalledFileId -Path $msis[0].FullName -RelativePath $_ -RootDirectoryId 'INSTALL_ROOT' -RootDirectoryName 'AccelerANTgine' })
+$ids = [string[]]@(Get-MsiInstalledFileId -Path $msis[0].FullName -RelativePath $bundleMembers -RootDirectoryId 'INSTALL_ROOT' -RootDirectoryName 'AccelerANTgine')
 Assert-PackageOrtFamily -Path $msis[0].FullName -Directory 'bin' -Name $names -RootDirectoryId 'INSTALL_ROOT' -RootDirectoryName 'AccelerANTgine'
 Assert-PackageBinary -Path $msis[0].FullName -Member $ids -SourcePath $packageSources
 Assert-PackageOrtProviderSet -Path $msis[0].FullName -Directory 'bin' -Expected $names -Label 'MSI' -RootDirectoryId 'INSTALL_ROOT' -RootDirectoryName 'AccelerANTgine'
-foreach ($name in 'LICENSE', 'ThirdPartyNotices.txt') {
-    $id = Get-MsiInstalledFileId -Path $msis[0].FullName -RelativePath "licenses/onnxruntime/$name" -RootDirectoryId 'INSTALL_ROOT' -RootDirectoryName 'AccelerANTgine'
-    Assert-PackageLicense -Path $msis[0].FullName -Pattern $id -LicensePath (Join-Path $licenses $name)
-}
+Assert-PackageLicenses -Path $msis[0].FullName -Text @{ 'licenses/onnxruntime' = $licenses } -MsiRoot 'INSTALL_ROOT'
 if ($MsixPath) {
     Assert-PackageOrtFamily -Path $MsixPath -Name $names
     Assert-PackageBinary -Path $MsixPath -Member $msixMembers -SourcePath $packageSources

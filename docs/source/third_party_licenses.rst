@@ -87,9 +87,9 @@ How The Packages Are Checked
 - Linux GPU candidates: ``verify-gpu-packages.sh`` opens the tarball, the DEB and the AppImage.
   ANTfrastructure's ``ort_package_verify_gpu_tree`` compares every ONNX Runtime library with the image's
   wheel. For AMD it also compares the plugin module and its texts with the image's own.
-- Windows: ``Build-Windows.ps1`` checks the notices in every ZIP and MSI and in the MSIX
-  (``Assert-PackageLicense``, ``Assert-MsiPackageLicense``). NSIS packs the same install tree but
-  is not opened.
+- Windows: ANTfrastructure's build driver looks for every license text of the install tree in each ZIP, MSI and
+  NSIS setup. This repository's hooks do the rest. They compare the bundle's ONNX Runtime texts with the image
+  wheel's. They also look for the bundle's texts in the MSIX. ``PackageTexts.Tests.ps1`` tests them.
 - ``scripts/linux/tests/test-third-party-notices.sh`` (lint-gates lane) runs the stager on
   synthetic Windows, Linux and wheel trees; ``ThirdPartyNoticesWiring.Tests.ps1`` checks the
   Windows and CMake wiring.

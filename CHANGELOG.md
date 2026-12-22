@@ -18,6 +18,13 @@ belongs in the **Changed** list below with that consequence spelled out.
 
 ## [Unreleased]
 
+### Fixed (2026-12-22, the MSIX carries every license text)
+
+- The MSIX lacked the notice of the Visual C++ runtime it ships. It now takes the bundle's whole `licenses` folder.
+- The Windows build compares every license text of the bundle with the ZIP, the MSI, the MSIX and, for the first time,
+  the NSIS setup. Before, it looked for the notice list and the two ONNX Runtime texts only, and never opened the setup.
+  ANTfrastructure's build driver does this now, so the check left this repository.
+
 ### Changed (2026-12-22, the release check compares every license text)
 
 - `ci-release.sh` compares each text below the install tree's `share/licenses` with every DEB, tarball, Flatpak and
