@@ -71,6 +71,16 @@
     IgnoreRegex   = '(third_party|_deps|[\\/]Test[\\/])'
   }
 
+  # -PgoTrain: Release built instrumented runs the perf suite, the engine's hot paths; a normal Release build reads the profile.
+  Pgo = @{
+    Row           = 'clangcl-release'
+    Profile       = 'pgo\AccelerANTgine.profdata'
+    ConfigureArgs = @('-DBUILD_TESTING=ON', '-DKATAGLYPHIS_RELEASE_TESTS=ON')
+    Train         = @(
+      @{ Exe = 'perfTestSuite.exe'; Args = @('--benchmark_min_time=0.2s') }
+    )
+  }
+
   # The installers pack the install tree, so a DLL the closure has to add is one they would all lack.
   Bundle = @{ RequireCompleteInstall = $true }
 

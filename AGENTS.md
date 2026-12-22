@@ -125,7 +125,7 @@ Each rule's why: [`engineering_notes.md`](docs/source/engineering_notes.md), unl
 
 Programs: `AccelerANTgine_cli` and `AccelerANTgine_demo`. Workflows, each described in
 [`ci.md`](docs/source/ci.md): `linux-x64.yml`, `linux-arm64.yml`, `reusable-linux.yml`,
-`linux-riscv64.yml`, `windows-x64.yml`, `windows-arm64-cross.yml`, `lint-gates.yml`,
+`linux-riscv64.yml`, `windows-x64.yml`, `windows-pgo.yml`, `windows-arm64-cross.yml`, `lint-gates.yml`,
 `submodule-pins.yml`, `powershell-quality.yml`, `on-request.yml`, `nightly.yml`, `release.yml`,
 `codeql.yml`, `mutations.yml`, `cxx-mutations.yml`, `fuzz.yml`, `docs-linkcheck.yml`, `retry-disk-refusal.yml`,
 `code-quality-report.yml`, `security-audit.yml`, `python-static.yml`, `python-refactor.yml`,

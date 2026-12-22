@@ -32,7 +32,7 @@ jobs:
         id: pick
         uses: Kataglyphis/ANTfrastructure/.github/actions/requested-lanes@develop
         with:
-          lanes: linux-arm64 linux-riscv64 windows-x64 windows-arm64-cross gpu-lin gpu-win
+          lanes: linux-arm64 linux-riscv64 windows-x64 windows-pgo windows-arm64-cross gpu-lin gpu-win
           request: ${{ inputs.lanes }}
 
   # Each calling job grants what its lane's jobs ask for; less makes GitHub reject the whole run.
@@ -62,6 +62,15 @@ jobs:
       contents: read
       actions: write
     uses: ./.github/workflows/windows-x64.yml
+    secrets: inherit
+
+  windows-pgo:
+    needs: request
+    if: contains(needs.request.outputs.lanes, ' windows-pgo ')
+    permissions:
+      contents: read
+      actions: write
+    uses: ./.github/workflows/windows-pgo.yml
     secrets: inherit
 
   windows-arm64-cross:

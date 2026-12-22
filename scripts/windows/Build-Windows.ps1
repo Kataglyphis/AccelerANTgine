@@ -16,6 +16,10 @@ param(
     [switch]$ContinueOnError,
     # Instruments clangcl-debug and reports its tests' line cover under logs\coverage (the Coverage section).
     [switch]$Coverage,
+    # Builds clangcl-release instrumented, runs the perf suite and merges its profiles into pgo\ (the Pgo section); packages nothing.
+    [switch]$PgoTrain,
+    # The profile -PgoTrain writes and Release reads, instead of the Pgo section's pgo\AccelerANTgine.profdata.
+    [string]$PgoProfile = '',
     [ValidateSet('cpu', 'nvidia', 'amd')][string]$OrtVariant = 'cpu',
     [ValidateRange(0, 1024)][int]$ParallelJobs = 0,
     # amd64 (alias x64) or arm64; empty means the image's WINDOWS_TARGET_ARCH, else amd64.
