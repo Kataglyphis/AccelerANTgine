@@ -73,12 +73,6 @@ says what each means). Effort S/M/L, impact ★ … ★★★.
   image's module on the RX 9070 XT. The MIGraphX session places every node on `MIGraphX` in one partition and none on
   the CPU (2026-11-07: 13 on the CPU). Still open: the package run, the parity against the CPU and the commit suite.
 
-  Stand-ins the pinned hub may now replace: `accelerantgine_keep_module_in_appimage` (`cmake/OrtPackageVariant.cmake`),
-  as the hub's `patchelf-keep-glibc.sh --keep-ort` keeps `libmigraphx-ep.so` too; `verify_plugin_texts`
-  (`verify-gpu-packages.sh`) and the inventory's `tree` text, as the hub has `stage_plugin_ep_notices`
-  (`ort-runtime-bundle.sh`) and `ort_package_verify_amdgpu` (`ort-package-proof.sh`) for the plugin's `licenses/` and
-  `provenance.txt`.
-
 - [b] **CUDA still loads through the in-tree provider** (M, ★★; blocked on the hub's new NVIDIA image, CON233). Owner
   decision 2026-11-12: only AMD moves now. The hub's contract (`docs/consumer-image-contract.md` § *The CUDA plugin
   EP*) says the new `:latest-nvidia` builds `libonnxruntime_providers_cuda.so` as a plugin without `GetProvider`, so

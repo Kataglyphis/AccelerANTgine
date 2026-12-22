@@ -29,6 +29,9 @@ belongs in the **Changed** list below with that consequence spelled out.
   `--direct-analyze` is gone: it ran `clang++ --analyze` without the build's flags.
   With `--build-dir`, the script now also writes a missing compile database there; it went to the preset's own folder,
   and clang-tidy and IWYU then found none.
+- The AMD plugin's stand-ins are gone. The hub's AppImage step already leaves `libmigraphx-ep.so` alone, and its
+  `verify_plugin_ep_notices` compares the packaged licence texts with the image's.
+- `Start-Windows.ps1` leaves it to the hub to name the DLL a program could not find.
 
 ### Changed (2026-12-22, PGO, coverage and the shared scripts come from the hub)
 

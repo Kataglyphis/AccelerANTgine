@@ -240,30 +240,6 @@
   "why": "The hub's AppImage check does not read the plugin's texts, so this line is the AppImage's only one."
  },
  {
-  "id": "amd-plugin.texts-links",
-  "target": "scripts/linux/verify-gpu-packages.sh",
-  "find": "if [[ -n \"$(find \"$packaged\" -type l -print -quit 2>/dev/null)\" ]] ||",
-  "replace": "if",
-  "test": "bash scripts/linux/tests/test-verify-gpu-packages.sh",
-  "why": "A linked text can point outside the package and still compare equal."
- },
- {
-  "id": "amd-plugin.image-provenance",
-  "target": "scripts/linux/verify-gpu-packages.sh",
-  "find": "[[ ! -s \"$image/provenance.txt\" ||",
-  "replace": "[[",
-  "test": "bash scripts/linux/tests/test-verify-gpu-packages.sh",
-  "why": "Two empty provenance files compare equal and prove nothing."
- },
- {
-  "id": "amd-plugin.image-tree",
-  "target": "scripts/linux/verify-gpu-packages.sh",
-  "find": " || -z \"$(find \"$image/licenses\" -type f -print -quit 2>/dev/null)\" ]]; then",
-  "replace": " ]]; then",
-  "test": "bash scripts/linux/tests/test-verify-gpu-packages.sh",
-  "why": "Two empty licence trees compare equal and prove nothing."
- },
- {
   "id": "amd-plugin.package-core",
   "target": "scripts/linux/verify-gpu-packages.sh",
   "find": "--chain-dir \"${ORT_LIB_LOCATION:-/usr/local/lib/onnxruntime-cpu/lib}\"",
@@ -337,9 +313,9 @@
  },
  {
   "id": "amd-plugin.appimage-patch",
-  "target": "cmake/OrtPackageVariant.cmake",
-  "find": "]] || exit 0; done",
-  "replace": "]] || true; done",
+  "target": "cmake/CPackOptions.cmake",
+  "find": "      PRESERVE_ORT_IN_APPIMAGE\n",
+  "replace": "",
   "test": "bash scripts/linux/tests/test-ort-package-variant.sh",
   "why": "CPack's AppImage step would patch the module, which then is not the image's bytes."
  },

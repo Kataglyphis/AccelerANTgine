@@ -193,30 +193,12 @@ for vendor in nvidia amd; do
     printf 'changed\n' > "$plugin_texts/licenses/fmt/LICENSE"
     refused 'A changed plugin licence text passed'
     cp "$image_ep/licenses/fmt/LICENSE" "$plugin_texts/licenses/fmt/LICENSE"
-    rm "$plugin_texts/licenses/onnxruntime-ep-amdgpu/LICENSES/Apache-2.0.txt"
-    refused 'A missing plugin licence text passed'
-    cp "$image_ep/licenses/onnxruntime-ep-amdgpu/LICENSES/Apache-2.0.txt" "$plugin_texts/licenses/onnxruntime-ep-amdgpu/LICENSES/"
     rm "$plugin_texts/provenance.txt"
     refused 'A package without the plugin provenance passed'
     cp "$image_ep/provenance.txt" "$plugin_texts/provenance.txt"
-    ln -s provenance.txt "$plugin_texts/linked.txt"
-    refused 'A linked plugin text passed'
-    rm "$plugin_texts/linked.txt"
     printf 'changed\n' > "$app_plugin_texts/licenses/fmt/LICENSE"
     refused 'A changed AppImage plugin licence text passed'
     cp "$image_ep/licenses/fmt/LICENSE" "$app_plugin_texts/licenses/fmt/LICENSE"
-    for side in "$image_ep" "$plugin_texts" "$app_plugin_texts"; do : > "$side/provenance.txt"; done
-    refused 'An empty plugin provenance in the image and the package passed'
-    for side in "$image_ep" "$plugin_texts" "$app_plugin_texts"; do
-      printf 'onnxruntime-ep-amdgpu fixture\n' > "$side/provenance.txt"
-      mv "$side/licenses" "$side/licenses.keep"
-      mkdir "$side/licenses"
-    done
-    refused 'An empty plugin licence tree in the image and the package passed'
-    for side in "$image_ep" "$plugin_texts" "$app_plugin_texts"; do
-      rmdir "$side/licenses"
-      mv "$side/licenses.keep" "$side/licenses"
-    done
     pack_tar; pack_deb
     check amd || { echo 'The restored AMD candidate failed' >&2; exit 1; }
     fixture_uname=aarch64

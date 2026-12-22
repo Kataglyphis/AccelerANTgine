@@ -52,17 +52,9 @@ verify_demo() {
   verify_packaged_program "$1" "$2/usr/lib/accelerantgine/AccelerANTgine_demo" 'Missing inference demo binary' 'Inference demo binary escapes package'
 }
 
-# Usage: verify_plugin_texts PREFIX; the hub has no helper for the plugin's texts, so the image's tree is read here.
+# Usage: verify_plugin_texts PREFIX; the plugin's licence texts and provenance are the image's, with nothing beside them.
 verify_plugin_texts() {
-  local packaged="$1/usr/share/licenses/AccelerANTgine/third-party/onnxruntime-ep-amdgpu" image
-  image="$(dirname "$(ort_amdgpu_ep_dir)")"
-  if [[ ! -s "$image/provenance.txt" || -z "$(find "$image/licenses" -type f -print -quit 2>/dev/null)" ]]; then
-    echo "The image has no MIGraphX plugin texts or provenance under $image" >&2; return 1
-  fi
-  if [[ -n "$(find "$packaged" -type l -print -quit 2>/dev/null)" ]] ||
-    ! diff -r "$image/licenses" "$packaged/licenses" >&2 || ! cmp "$image/provenance.txt" "$packaged/provenance.txt" >&2; then
-    echo "The package's MIGraphX plugin texts are not the image's: $packaged" >&2; return 1
-  fi
+  verify_plugin_ep_notices "$(ort_amdgpu_ep_root)" "$1/usr/share/licenses/AccelerANTgine/third-party/onnxruntime-ep-amdgpu"
 }
 
 # Usage: verify_plugin_package PREFIX PROOF_DIR --library FILE...; every libonnxruntime* file must be the image's CPU build.

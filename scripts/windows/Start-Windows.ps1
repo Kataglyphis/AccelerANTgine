@@ -84,11 +84,7 @@ function Invoke-BuiltArtifact {
                 -RuntimeFlavor Clang
         })
 
-    if (-not $ran) {
-        $script:missingArtifacts += $ExecutableName
-        $exe = Resolve-TestExecutable -BuildRoot $buildDir -ExecutableName $ExecutableName -AdditionalRelativeDirectory $RelativeDirectory
-        if ($exe) { Write-ImportClosureReport -Executable $exe -SearchDirs @((Join-Path $buildDir 'bin'), $buildDir) }
-    }
+    if (-not $ran) { $script:missingArtifacts += $ExecutableName }
 }
 
 # Around a perf run alone, never the lane: CMake reads it too, for an llm.lock Windows never fetches.
@@ -113,40 +109,6 @@ function Invoke-PerfSuite {
                 -Arguments @("--benchmark_out=$(Join-Path $perfDir 'results.json')", '--benchmark_out_format=json')
         }
     } finally { $env:KATAGLYPHIS_DETECTOR_MODEL = $previous }
-}
-
-# Names the missing or stale DLL behind the hub's one "loader/runtime mismatch" message, searching as the loader does.
-function Write-ImportClosureReport {
-    param(
-        [Parameter(Mandatory)][string]$Executable,
-        [string[]]$SearchDirs = @()
-    )
-    $system = [Environment]::SystemDirectory
-    $dirs = @((Split-Path -Parent $Executable), $system) + $SearchDirs + @($env:PATH -split ';' | Where-Object { $_ })
-    $resolved = @{}
-    $queue = [System.Collections.Generic.Queue[string]]::new()
-    $queue.Enqueue($Executable)
-    while ($queue.Count -gt 0) {
-        $file = $queue.Dequeue()
-        foreach ($name in @(Get-PeImportNames -Path $file)) {
-            $key = $name.ToLowerInvariant()
-            if ($resolved.ContainsKey($key) -or $key -like 'api-ms-win-*' -or $key -like 'ext-ms-*') { continue }
-            $hit = $dirs | ForEach-Object { Join-Path $_ $name } |
-                Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Select-Object -First 1
-            $resolved[$key] = $hit
-            if (-not $hit) {
-                Write-BuildLogWarning -Context $ctx -Message "  import closure: $name (imported by $(Split-Path -Leaf $file)) -- NOT FOUND"
-            } elseif (-not $hit.StartsWith($system, [StringComparison]::OrdinalIgnoreCase)) {
-                $queue.Enqueue($hit)
-            }
-        }
-    }
-    foreach ($runtime in 'vcruntime140.dll', 'vcruntime140_1.dll', 'msvcp140.dll', 'clang_rt.asan_dynamic-x86_64.dll') {
-        if ($resolved[$runtime]) {
-            $version = (Get-Item -LiteralPath $resolved[$runtime]).VersionInfo.FileVersion
-            Write-BuildLog -Context $ctx -Message "  import closure: $runtime -> $($resolved[$runtime]) ($version)"
-        }
-    }
 }
 
 try {
