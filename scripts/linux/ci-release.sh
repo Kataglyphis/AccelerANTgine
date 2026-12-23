@@ -296,12 +296,20 @@ if [[ "${DO_FLATPAK}" -eq 1 ]]; then
       "${PROJECT_NAME_META}" "${VERSION_SUFFIX_META}" \
       "${FLATPAK_RUNTIME}" "${FLATPAK_SDK}" "${FLATPAK_RUNTIME_VERSION}" \
       "${FLATPAK_BRANCH}" "${FLATPAK_ARCH}"
+    bash "$(antfrastructure_path linux/scripts/06-packaging/verify-flatpak-install.sh)" \
+      "${FLATPAK_OUT_DIR}/${PROJECT_NAME_META}-${VERSION_SUFFIX_META}-linux.flatpak" "${APP_ID}" \
+      --version --gst_check --command=AccelerANTgine_demo || die "the finished Flatpak does not work"
   fi
 fi
 
 load_project_metadata "${BUILD_RELEASE_DIR}"
 verify_release_licenses "${BUILD_RELEASE_DIR}"
-bash "${_SCRIPT_DIR}/verify-package-hardening.sh" "${BUILD_RELEASE_DIR}" || die "the release packages are not hardened"
+packages=("${BUILD_RELEASE_DIR}"/*.deb "${BUILD_RELEASE_DIR}"/*.tar.gz)
+[[ "${DO_APPIMAGE}" -ne 1 ]] || packages+=("${BUILD_RELEASE_DIR}"/*.AppImage)
+# The demo calls no libc function _FORTIFY_SOURCE can bound, so it never imports a __*_chk.
+bash "$(antfrastructure_path linux/scripts/06-packaging/verify-elf-hardening.sh)" --in "${packages[@]}" -- \
+  AccelerANTgine AccelerANTgine_demo:executable:no-fortify libAccelerANTgine.so:library ||
+  die "the release packages are not hardened"
 
 if [[ "${DO_CALLGRIND}" -eq 1 ]]; then
   if ! has_tool valgrind; then

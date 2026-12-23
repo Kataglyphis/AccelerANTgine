@@ -18,6 +18,13 @@ belongs in the **Changed** list below with that consequence spelled out.
 
 ## [Unreleased]
 
+### Changed (2026-12-23, the finished Linux packages are checked by the hub)
+
+- The hub's hardening gate now looks into the packages itself, so our own script for it is gone. It also reads the
+  AppImage, which nothing checked before.
+- The release build installs the finished Flatpak and starts the program, its GStreamer check and the demo. Until now
+  nothing ever started it.
+
 ### Changed (2026-12-23, the script suites run through the hub)
 
 - The lint workflow and the push hook run the script suites through the hub's shared runner, side by side, each with its
