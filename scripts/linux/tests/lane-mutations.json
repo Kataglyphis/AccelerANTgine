@@ -216,34 +216,34 @@
   "why": "An AMD candidate built in an image without the plugin module would fail hours later, or ship without it."
  },
  {
-  "id": "gpu-package.runtime-proof",
+  "id": "gpu-package.model",
   "target": "scripts/linux/verify-gpu-packages.sh",
-  "find": "  ort_package_verify_gpu_tree --reject-invalid",
-  "replace": "  : --reject-invalid",
+  "find": " --models usr/share/accelerantgine/models --lock \"$repo/models/models.lock\"",
+  "replace": "",
   "test": "bash scripts/linux/tests/test-verify-gpu-packages.sh",
-  "why": "Every finished package's runtime, plugin module and texts go through the hub's proof."
+  "why": "The packaged demo needs the locked model beside it."
  },
  {
   "id": "amd-plugin.package-texts",
   "target": "scripts/linux/verify-gpu-packages.sh",
-  "find": " --plugin-notices \"$prefix/usr/share/licenses/AccelerANTgine/third-party/onnxruntime-ep-amdgpu\"",
+  "find": "  --plugin-notices usr/share/licenses/AccelerANTgine/third-party/onnxruntime-ep-amdgpu \\\n",
   "replace": "",
   "test": "bash scripts/linux/tests/test-verify-gpu-packages.sh",
   "why": "A package without the plugin's own licence tree must not pass."
  },
  {
-  "id": "gpu-package.appimage-proof",
-  "target": "scripts/linux/verify-gpu-packages.sh",
-  "find": "verify_package appimage \"$appimage\"",
-  "replace": ":",
+  "id": "gpu-package.appimage-hook",
+  "target": "cmake/VerifyGpuAppImage.cmake.in",
+  "find": " COMMAND_ERROR_IS_FATAL ANY)",
+  "replace": ")",
   "test": "bash scripts/linux/tests/test-verify-gpu-packages.sh",
-  "why": "The AppImage gets the same proof as the tarball and the DEB."
+  "why": "CPack must stop at an AppImage that the check refuses."
  },
  {
   "id": "gpu-package.same-programs",
   "target": "scripts/linux/verify-gpu-packages.sh",
-  "find": "  [[ \"${program_sums:=$sums}\" == \"$sums\" ]] || {",
-  "replace": "  true || {",
+  "find": " --program usr/bin/AccelerANTgine_demo",
+  "replace": "",
   "test": "bash scripts/linux/tests/test-verify-gpu-packages.sh",
   "why": "The three formats must carry the same demo programs, so a check of one speaks for all."
  },

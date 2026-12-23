@@ -84,9 +84,9 @@ How The Packages Are Checked
   ``.tar.gz``, Flatpak and AppImage carries each text below its ``share/licenses``
   (ANTfrastructure's ``verify-package-licenses.sh``), and the project logo as the 256 px PNG and the
   scalable SVG icon, byte for byte against ``images/``. ``test-release-licenses.sh`` tests that check.
-- Linux GPU candidates: ``verify-gpu-packages.sh`` opens the tarball, the DEB and the AppImage.
-  ANTfrastructure's ``ort_package_verify_gpu_tree`` compares every ONNX Runtime library with the image's
-  wheel. For AMD it also compares the plugin module and its texts with the image's own.
+- Linux GPU candidates: ANTfrastructure's ``verify-gpu-packages.sh`` opens the tarball, the DEB and the
+  AppImage. It compares every ONNX Runtime library with the image's wheel. For AMD it also compares the
+  plugin module and its texts with the image's own.
 - Windows: ANTfrastructure's build driver looks for every license text of the install tree in each ZIP, MSI and
   NSIS setup. This repository's hooks do the rest. They compare the bundle's ONNX Runtime texts with the image
   wheel's. They also look for the bundle's texts in the MSIX. ``PackageTexts.Tests.ps1`` tests them.

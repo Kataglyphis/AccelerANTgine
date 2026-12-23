@@ -26,8 +26,8 @@ touch "${TEST_WHEEL_PROOF:?}"
 STUB
 cat > "${work}/bin/bash" <<'STUB'
 #!/bin/bash
-if [[ "$*" == "scripts/linux/verify-gpu-packages.sh build-gpu ${GPU_VARIANT}" ]]; then
-  exit 0
+if [[ "$*" == "scripts/linux/verify-gpu-packages.sh build-gpu ${GPU_VARIANT} ${TEST_ARCH}" ]]; then
+  exit "${PACKAGES_FAIL:-0}"
 fi
 case "$*" in
   "scripts/linux/ci-release.sh --ort-variant ${GPU_VARIANT} --no-flatpak --build-release-dir build-gpu")
@@ -36,10 +36,7 @@ case "$*" in
       amd:/usr/local/lib/onnxruntime-cpu/lib*) ;;
       *) exit 1 ;;
     esac
-    mkdir -p build-gpu
-    for format in deb tar.gz AppImage; do
-      [[ "${OMIT_FORMAT:-}" == "$format" ]] || touch "build-gpu/example.${format}"
-    done ;;
+    mkdir -p build-gpu ;;
   *) exit 1 ;;
 esac
 STUB
@@ -59,5 +56,5 @@ check amd x86_64 || { echo 'AMD x64 candidate was rejected' >&2; exit 1; }
 [[ ! -e "${TEST_WHEEL_PROOF}" ]] || { echo 'The AMD candidate ran a wheel proof' >&2; exit 1; }
 if check amd aarch64; then echo 'AMD arm64 candidate was accepted' >&2; exit 1; fi
 if check cpu x86_64; then echo 'CPU candidate was accepted' >&2; exit 1; fi
-if OMIT_FORMAT=AppImage check nvidia x86_64; then echo 'missing AppImage was accepted' >&2; exit 1; fi
+if PACKAGES_FAIL=1 check nvidia x86_64; then echo 'a refused package was accepted' >&2; exit 1; fi
 printf 'GPU candidate routing, image preflight and package checks passed\n'

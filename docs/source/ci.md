@@ -92,8 +92,9 @@ Eight entry scripts share `ci_parse_value_options` in `ci-common.sh`, backed by 
 `parse_cli_value_options`. Each lane keeps its accepted flags, defaults and last-value-wins order. An
 unknown flag or a missing value fails before a product build starts. `test-ci-value-options.sh` covers all eight
 modes and broken-map mutants. `lint-gates.yml` runs it on every pull request through the push hook's
-`pre-push-checks.sh`, with every other suite in `scripts/linux/tests/` that needs no built demo. Among them are the
-suites of the GPU candidate scripts, whose own lanes start by hand only.
+`pre-push-checks.sh`, with every other suite in `scripts/linux/tests/`
+([how the hub finds and runs them](https://github.com/Kataglyphis/ANTfrastructure/blob/develop/docs/test-tiers.md#a-consumers-script-suites)).
+Among them are the suites of the GPU candidate scripts, whose own lanes start by hand only.
 
 ## Gates in the chain
 
@@ -119,19 +120,22 @@ On clang-cl (the hidden `windows-clangcl`) it adds `/sdl /guard:cf` to the compi
 `AccelerANTgine.exe`, `AccelerANTgine_demo.exe` and `AccelerANTgine.dll` with the hub's
 `Assert-PeHardening`: ASLR, high-entropy ASLR, DEP and the CFG bit. Android builds leave it off.
 
-`ci-release.sh` runs `verify-package-hardening.sh` inside the `.deb` and the `.tar.gz`:
+`ci-release.sh` looks into the `.deb`, the `.tar.gz` and the AppImage with the hub's
+[ELF hardening gate](https://github.com/Kataglyphis/ANTfrastructure/blob/develop/docs/linux-build-basics.md#the-elf-hardening-gate):
 
 | ELF | Required |
 | --- | --- |
-| `AccelerANTgine` (the CLI) | PIE (type `DYN` with `INTERP`), BIND_NOW, `__stack_chk_fail`, a `__*_chk` import |
-| `AccelerANTgine_demo` | PIE, BIND_NOW, `__stack_chk_fail` |
-| `libAccelerANTgine.so` | BIND_NOW, `__stack_chk_fail`, a `__*_chk` import |
+| `AccelerANTgine` (the CLI) | PIE (type `DYN` with `INTERP`), `GNU_RELRO`, BIND_NOW, `__stack_chk_fail`, a `__*_chk` import |
+| `AccelerANTgine_demo` | PIE, `GNU_RELRO`, BIND_NOW, `__stack_chk_fail` |
+| `libAccelerANTgine.so` | `GNU_RELRO`, BIND_NOW, `__stack_chk_fail`, a `__*_chk` import |
 
 The demo calls no libc function `_FORTIFY_SOURCE` can bound, so it needs no `__*_chk` import. The gate
-does not check CET or IBT notes, `GNU_RELRO` segments, static linking, the other bundled libraries, the
-AppImage or the Flatpak. Run it on any package directory with
-`bash scripts/linux/verify-package-hardening.sh build-release`. `test-verify-package-hardening.sh`
-builds synthetic packages with each property removed.
+does not check CET or IBT notes, static linking, the other bundled libraries or the Flatpak.
+
+### The Flatpak
+
+`ci-release.sh` installs the finished Flatpak with the hub's `verify-flatpak-install.sh`. It starts
+`AccelerANTgine --version`, then `--gst_check`, then the demo on the packaged model, and removes the app again.
 
 ### Warning census
 

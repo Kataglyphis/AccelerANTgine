@@ -53,7 +53,7 @@ if check amd Linux x86_64 ON ON; then echo 'missing shared helper unexpectedly a
 grep -Fq "GPU packaging needs ANTfrastructure's ORT staging" "${work}/output"
 mkdir -p "${work}/hub/linux/scripts/06-packaging" "${work}/hub/cmake"
 touch "${work}/hub/linux/scripts/06-packaging/ort-runtime-bundle.sh"
-touch "${work}/hub/linux/scripts/06-packaging/verify-ort-appimage-payload.sh"
+touch "${work}/hub/linux/scripts/06-packaging/verify-gpu-packages.sh"
 printf '%s\n' '--require-unstripped' > "${work}/hub/linux/scripts/06-packaging/stage-ort-wheel-licenses.py"
 printf 'EXTERNAL_LIBRARY_PATH\n' > "${work}/hub/cmake/CPackCommon.cmake"
 if check amd Linux x86_64 ON ON; then echo 'missing host-runtime checks unexpectedly accepted' >&2; exit 1; fi
@@ -196,31 +196,5 @@ install_plugin() { ORT_AMDGPU_EP_ROOT="${work}/ep" cmake --install "${work}/plug
 install_plugin >"${work}/output" 2>&1 || { cat "${work}/output" >&2; exit 1; }
 printf 'patched\n' >> "${work}/package/lib/accelerantgine/libmigraphx-ep.so"
 suite_refuses_logged "a staged module that is not the image's unexpectedly accepted" "is not the image's" "${work}/output" install_plugin
-mkdir -p "${work}/hook/third_party/ANTfrastructure/linux/scripts/06-packaging"
-cat > "${work}/hook/third_party/ANTfrastructure/linux/scripts/06-packaging/verify-ort-appimage-payload.sh" <<'VERIFY'
-#!/usr/bin/env bash
-exit "${MOCK_APPIMAGE_FAILURE:-0}"
-VERIFY
-cat > "${work}/hook/CMakeLists.txt" <<'CMAKE'
-cmake_minimum_required(VERSION 3.24)
-project(appimage_postbuild NONE)
-set(_gpu_wheels /fixture/wheels)
-set(_gpu_strip strip)
-set(CMAKE_INSTALL_LIBDIR lib)
-set(KATAGLYPHIS_ORT_VARIANT amd)
-configure_file("${TEMPLATE}" "${CMAKE_BINARY_DIR}/VerifyGpuAppImage.cmake" @ONLY)
-CMAKE
-cmake -S "${work}/hook" -B "${work}/hook-build" "-DTEMPLATE=${root}/cmake/VerifyGpuAppImage.cmake.in" >"${work}/output" 2>&1
-post_check() {
-  cmake "-DCPACK_PACKAGE_FILES=$1" "-DCPACK_GENERATOR=$2" -P "${work}/hook-build/VerifyGpuAppImage.cmake" >"${work}/output" 2>&1
-}
-post_check "${work}/test.AppImage" AppImage || { cat "${work}/output" >&2; exit 1; }
-if MOCK_APPIMAGE_FAILURE=1 post_check "${work}/test.AppImage" AppImage; then
-  echo 'A failed final AppImage verification unexpectedly passed CPack' >&2; exit 1
-fi
-post_check "${work}/test.deb" DEB || { cat "${work}/output" >&2; exit 1; }
-if post_check "${work}/test.deb" AppImage; then
-  echo 'AppImage generation without a finished AppImage unexpectedly passed' >&2; exit 1
-fi
 bash "${root}/scripts/linux/tests/test-demo-device.sh"
 echo 'ORT package matrix and shared API checks passed'

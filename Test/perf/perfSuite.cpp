@@ -1,3 +1,4 @@
+#include "environment.hpp"
 #include "kataglyphis_test_support.h"
 
 #include <benchmark/benchmark.h>
@@ -14,7 +15,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
-#include <cstdlib>
 #include <filesystem>
 #include <optional>
 #include <string>
@@ -100,8 +100,7 @@ std::atomic<bool> required_input_failed{ false };
 // KATAGLYPHIS_REQUIRE_MODEL=1 (the Linux lanes) turns a missing model or GenAI into a failed run instead of a skip.
 auto skip_or_fail(benchmark::State &state, const char *reason) -> void
 {
-    const char *require = std::getenv("KATAGLYPHIS_REQUIRE_MODEL");
-    if (require != nullptr && std::string_view(require) == "1") { required_input_failed = true; }
+    if (antfrastructure::environment::variable("KATAGLYPHIS_REQUIRE_MODEL") == "1") { required_input_failed = true; }
     state.SkipWithError(reason);
 }
 
@@ -117,8 +116,10 @@ auto fail_benchmark(benchmark::State &state, const char *reason) -> void
 // KATAGLYPHIS_DETECTOR_MODEL, else the configure-time models/ path, else the copy a staged suite carries beside it.
 auto detector_model() -> std::filesystem::path
 {
-    const char *model = std::getenv("KATAGLYPHIS_DETECTOR_MODEL");
-    if (model != nullptr && *model != '\0') { return model; }
+    if (auto model = antfrastructure::environment::variable("KATAGLYPHIS_DETECTOR_MODEL").value_or("");
+      !model.empty()) {
+        return model;
+    }
     const std::filesystem::path built{ KATAGLYPHIS_DETECTOR_MODEL };
     if (std::filesystem::exists(built)) { return built; }
     return kataglyphis::test::executable_dir() / "models" / built.filename();

@@ -18,6 +18,57 @@ belongs in the **Changed** list below with that consequence spelled out.
 
 ## [Unreleased]
 
+### Fixed (2026-12-23, the PGO training finds its DLLs)
+
+- The first nightly training stopped with `0xC0000135`: `perfTestSuite.exe` lies beside `bin\`, which holds the engine,
+  ONNX Runtime and GStreamer. The hub's driver now puts that folder first on the path of each training run.
+
+### Changed (2026-12-23, two tests use the hub's stand-ins)
+
+- `test-static-analysis-gates.sh` runs `run-static-analysis-format.sh` over the hub's stand-in tools instead of its own.
+  It now also checks which folders clang-format, clang-tidy and IWYU read.
+- `WindowsGpuImagePreflight.Tests.ps1` takes its GPU image from the hub's fixture and tests only what
+  `Test-WindowsGpuImage.ps1` decides itself. The hub tests the comparison with the wheel.
+
+### Changed (2026-12-23, the Doxygen settings come from the hub)
+
+- `Doxyfile.in` names only this project's own settings, 9 lines instead of 2,883. The rest comes from the hub's
+  `Doxyfile.base`, which BeschleunigerBallett uses too. The API pages and all 1,777 graphs stay the same.
+- The documentation's version is the project's own. It said 1.3.
+- A debug build no longer runs Doxygen. `ci-docs.sh` does, or `cmake --build build --target doc_doxygen`.
+
+### Changed (2026-12-23, the hub checks the finished Linux GPU packages)
+
+- `verify-gpu-packages.sh` names the places of our files, and the hub's command of that name opens and checks the
+  packages. CPack's AppImage hook calls the same command, so an AMD AppImage without the plugin's texts now stops there.
+- A DEB for another architecture is refused.
+
+### Changed (2026-12-23, one check for the finished Windows GPU packages)
+
+- `Test-WindowsGpuPackages.ps1` lists each file of a package once. The hub's `Assert-PackagePayload` compares the ZIP,
+  the MSI and the MSIX with that list and refuses any other ONNX Runtime DLL.
+
+### Changed (2026-12-23, the finished Linux packages are checked by the hub)
+
+- The hub's hardening gate now looks into the packages itself, so our own script for it is gone. It also reads the
+  AppImage, which nothing checked before.
+- The release build installs the finished Flatpak and starts the program, its GStreamer check and the demo. Until now
+  nothing ever started it.
+
+### Changed (2026-12-23, the script suites run through the hub)
+
+- The lint workflow and the push hook run the script suites through the hub's shared runner, side by side, each with its
+  own temp folder and a time limit. A job and a loop of our own are gone.
+
+### Changed (2026-12-23, environment variables and test files come from the hub)
+
+- The log level and the suites' settings are read through the hub's `shared/native/environment.hpp` (asset
+  `environment-native`), an exact copy like the other shared headers.
+- Every test file and folder comes from the hub's `shared/native/temp_files.hpp` (asset `temp-files-native`), under a
+  name of its own. Three tests used a fixed folder, so two runs on one host shared it.
+- The test that every lane script refuses a host run starts each script now, through the hub's
+  `t_assert_container_only`. Before, it searched most of them for the call.
+
 ### Fixed (2026-12-22, the MSIX carries every license text)
 
 - The MSIX lacked the notice of the Visual C++ runtime it ships. It now takes the bundle's whole `licenses` folder.

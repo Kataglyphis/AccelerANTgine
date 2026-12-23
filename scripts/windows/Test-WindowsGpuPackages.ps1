@@ -31,38 +31,31 @@ $runtimeProof = @{ Provider = ($Variant -eq 'nvidia' ? 'cuda' : 'directml'); Onn
 # Re-prove the source immediately before comparing the bytes shipped to users.
 Assert-LockedDemoModel
 $sources = [string[]]@(Assert-ChainOrtGpuRuntime @runtimeProof)
-$names = [string[]]@($sources | Split-Path -Leaf)
-Assert-PackageOrtFamily -Path $Bundle -Directory 'bin' -Name $names
+Assert-PackageOrtFamily -Path $Bundle -Directory 'bin' -Name @($sources | Split-Path -Leaf)
 $zips = @(Get-ChildItem -LiteralPath $PackageDir -Filter '*.zip' -File)
 $msis = @(Get-ChildItem -LiteralPath $PackageDir -Filter '*.msi' -File)
 if ($zips.Count -ne 1 -or $msis.Count -ne 1 -or @(Get-ChildItem -LiteralPath $PackageDir -Filter '*.exe' -File).Count) {
     throw 'GPU candidates require exactly one ZIP and MSI and no unverified NSIS installer.'
 }
-$appNames = @('AccelerANTgine.exe', 'AccelerANTgine_demo.exe', 'AccelerANTgine.dll', 'gst-plugin-scanner.exe')
-$appSources = [string[]]@($appNames | ForEach-Object { Join-Path $Bundle "bin\$_" })
-$packageNames = [string[]]@($names + $appNames)
 $pluginDir = Join-Path $Bundle 'lib\gstreamer-1.0'
-$plugins = @(Get-ChildItem -LiteralPath $pluginDir -File -ErrorAction Stop | Sort-Object Name)
+$plugins = @(Get-ChildItem -LiteralPath $pluginDir -File -ErrorAction Stop)
 if ($plugins.Count -eq 0) { throw "GPU bundle has no GStreamer plugins: $pluginDir" }
-$pluginMembers = [string[]]@($plugins | ForEach-Object { "lib/gstreamer-1.0/$($_.Name)" })
-$modelNames = @('deim_dfine_n_coco.onnx', 'deim_dfine_n_coco.LICENSE', 'deim_dfine_n_coco.NOTICE')
-$modelSources = [string[]]@($modelNames | ForEach-Object { Join-Path $Bundle "bin\models\$_" })
-$bundleMembers = [string[]]@(@($packageNames | ForEach-Object { "bin/$_" }) + $pluginMembers + @($modelNames | ForEach-Object { "bin/models/$_" }))
-$msixMembers = [string[]]@($packageNames + $pluginMembers + @($modelNames | ForEach-Object { "models/$_" }))
-$packageSources = [string[]]@($sources + $appSources + @($plugins | ForEach-Object FullName) + $modelSources)
-$prefix = [IO.Path]::GetFileNameWithoutExtension($zips[0].Name)
-Assert-PackageOrtFamily -Path $zips[0].FullName -Directory "$prefix/bin" -Name $names
-Assert-PackageBinary -Path $zips[0].FullName -Member @($bundleMembers | ForEach-Object { "$prefix/$_" }) -SourcePath $packageSources
-Assert-PackageOrtProviderSet -Path $zips[0].FullName -Directory "$prefix/bin" -Expected $names -Label 'ZIP'
-$ids = [string[]]@(Get-MsiInstalledFileId -Path $msis[0].FullName -RelativePath $bundleMembers -RootDirectoryId 'INSTALL_ROOT' -RootDirectoryName 'AccelerANTgine')
-Assert-PackageOrtFamily -Path $msis[0].FullName -Directory 'bin' -Name $names -RootDirectoryId 'INSTALL_ROOT' -RootDirectoryName 'AccelerANTgine'
-Assert-PackageBinary -Path $msis[0].FullName -Member $ids -SourcePath $packageSources
-Assert-PackageOrtProviderSet -Path $msis[0].FullName -Directory 'bin' -Expected $names -Label 'MSI' -RootDirectoryId 'INSTALL_ROOT' -RootDirectoryName 'AccelerANTgine'
-Assert-PackageLicenses -Path $msis[0].FullName -Text @{ 'licenses/onnxruntime' = $licenses } -MsiRoot 'INSTALL_ROOT'
+$payload = @{}
+foreach ($source in $sources) { $payload["bin/$(Split-Path -Leaf $source)"] = $source }
+foreach ($name in 'AccelerANTgine.exe', 'AccelerANTgine_demo.exe', 'AccelerANTgine.dll', 'gst-plugin-scanner.exe',
+    'models/deim_dfine_n_coco.onnx', 'models/deim_dfine_n_coco.LICENSE', 'models/deim_dfine_n_coco.NOTICE') {
+    $payload["bin/$name"] = Join-Path $Bundle "bin\$name"
+}
+foreach ($plugin in $plugins) { $payload["lib/gstreamer-1.0/$($plugin.Name)"] = $plugin.FullName }
+$msi = @{ Path = $msis[0].FullName; MsiRoot = 'INSTALL_ROOT' }
+Assert-PackagePayload -Path $zips[0].FullName -Prefix "$([IO.Path]::GetFileNameWithoutExtension($zips[0].Name))/" -File $payload
+Assert-PackagePayload @msi -MsiRootName 'AccelerANTgine' -File $payload
+Assert-PackageLicenses @msi -Text @{ 'licenses/onnxruntime' = $licenses }
 if ($MsixPath) {
-    Assert-PackageOrtFamily -Path $MsixPath -Name $names
-    Assert-PackageBinary -Path $MsixPath -Member $msixMembers -SourcePath $packageSources
-    Assert-PackageOrtProviderSet -Path $MsixPath -Expected $names -Label 'MSIX'
+    # The MSIX has the content of bin at its root.
+    $flat = @{}
+    foreach ($name in $payload.Keys) { $flat[$name -creplace '^bin/', ''] = $payload[$name] }
+    Assert-PackagePayload -Path $MsixPath -File $flat
 }
 # The source wheel might have changed while packages were being checked.
 $null = Assert-ChainOrtGpuRuntime @runtimeProof
