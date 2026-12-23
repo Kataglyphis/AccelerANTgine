@@ -239,6 +239,16 @@
       "texts": [{"root": "repo", "path": "packaging/third-party/texts/GPL-3.0.txt"}]
     },
     {
+      "id": "openvino",
+      "name": "OpenVINO",
+      "version_var": "OPENVINO_VERSION",
+      "spdx": "Apache-2.0",
+      "url": "https://openvino.ai/",
+      "source": "https://github.com/openvinotoolkit/openvino.git at the OpenVINO tag",
+      "binaries": ["libopenvino*.so*"],
+      "texts": [{"root": "openvino", "tree": "licenses"}]
+    },
+    {
       "id": "gcc-runtime",
       "name": "GCC runtime libraries (libstdc++, libgcc_s, libgomp)",
       "version_var": "GCC_VERSION",
