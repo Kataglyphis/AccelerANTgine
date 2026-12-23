@@ -14,7 +14,6 @@
 #include <set>
 #include <string>
 #include <string_view>
-#include <system_error>
 #include <thread>
 #include <utility>
 #include <vector>
@@ -24,6 +23,7 @@ import kataglyphis.text_generation;
 import nlohmann.json;
 
 namespace text = kataglyphis::text;
+using kataglyphis::test::TempFolder;
 
 namespace {
 
@@ -304,18 +304,13 @@ TEST_F(TextGeneration, EmptyMessagesOrNoBudgetAreInvalid)
 TEST_F(TextGeneration, AModelDirectoryWithLettersOutsideAsciiLoads)
 {
     // The path a Windows user called Jörg has: GenAI takes UTF-8, not the ANSI code page.
-    const auto directory = kataglyphis::test::outside_ascii_dir("kataglyphis-genai");
-    std::error_code ignored;
-    std::filesystem::remove_all(directory, ignored);
-    std::filesystem::copy(kModelDir, directory, std::filesystem::copy_options::recursive);
-    {
-        text::TextGenerator moved_in;
-        ASSERT_TRUE(moved_in.initialize(directory).has_value());
-        const auto result = moved_in.generate(user(expected.prompt), budget(expected.ids.size()));
-        ASSERT_TRUE(result.has_value());
-        EXPECT_EQ(result->tokens, expected.ids);
-    }
-    std::filesystem::remove_all(directory, ignored);
+    const TempFolder directory(kataglyphis::test::outside_ascii_name("kataglyphis-genai"));
+    std::filesystem::copy(kModelDir, directory.path(), std::filesystem::copy_options::recursive);
+    text::TextGenerator moved_in;
+    ASSERT_TRUE(moved_in.initialize(directory.path()).has_value());
+    const auto result = moved_in.generate(user(expected.prompt), budget(expected.ids.size()));
+    ASSERT_TRUE(result.has_value());
+    EXPECT_EQ(result->tokens, expected.ids);
 }
 
 TEST_F(TextGeneration, TextThatIsNotPlainUtf8IsInvalidInsteadOfAnAbort)
@@ -353,10 +348,10 @@ TEST_F(TextGeneration, IsInitializedAnswersDuringAGenerationEvenFromItsCallback)
 
 TEST(TextGenerationSetup, TheDecoderTakesHalfTheOrtThreadRuleUnlessTheModelSetsItsOwn)
 {
-    const auto dir = std::filesystem::temp_directory_path() / "kataglyphis-text-threads";
-    std::filesystem::create_directories(dir);
+    const TempFolder folder("kataglyphis-text-threads");
+    const auto &dir = folder.path();
     const auto write = [&dir](std::string_view json) -> void {
-        std::ofstream(dir / "genai_config.json", std::ios::trunc) << json;
+        ASSERT_TRUE(kataglyphis::test::write_file(dir / "genai_config.json", json));
     };
     write(R"({"model": {"decoder": {"session_options": {}}}})");
     const auto rule = text::text_intra_op_threads(dir);
@@ -367,8 +362,6 @@ TEST(TextGenerationSetup, TheDecoderTakesHalfTheOrtThreadRuleUnlessTheModelSetsI
     // An unreadable config is GenAI's to refuse at load; the rule still holds for the count.
     write("{");
     EXPECT_EQ(text::text_intra_op_threads(dir), rule);
-    std::error_code ignored;
-    std::filesystem::remove_all(dir, ignored);
 }
 
 TEST(TextGenerationSetup, TheModelLiesBesideTheSuiteForAStagedOrMovedBuild)

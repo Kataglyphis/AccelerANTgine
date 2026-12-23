@@ -1,9 +1,7 @@
 module;
 
 #include <atomic>
-#include <cstddef>
 #include <cstdio>
-#include <cstdlib>
 #include <filesystem>
 #include <memory>
 #include <mutex>
@@ -12,6 +10,7 @@ module;
 #include <string_view>
 #include <utility>
 
+#include "environment.hpp"
 #include "log_level.hpp"
 #include "spdlog/logger.h"
 #include "spdlog/sinks/base_sink.h"
@@ -30,22 +29,6 @@ namespace {
     std::atomic<int> g_level{ kUnresolved };
     std::mutex g_sink_mutex;
     Sink g_sink;
-
-    auto environment_value() -> std::optional<std::string>
-    {
-#if defined(_WIN32)
-        char *buffer = nullptr;
-        std::size_t length = 0;
-        if (_dupenv_s(&buffer, &length, kEnvironmentVariable) != 0 || buffer == nullptr) { return std::nullopt; }
-        std::string value(buffer);
-        std::free(buffer);
-        return value;
-#else
-        const char *value = std::getenv(kEnvironmentVariable);
-        if (value == nullptr) { return std::nullopt; }
-        return std::string(value);
-#endif
-    }
 
     auto from_spdlog(spdlog::level::level_enum message_level) -> Level
     {
@@ -115,7 +98,7 @@ auto level() noexcept -> Level
 {
     int current = g_level.load(std::memory_order_acquire);
     if (current == kUnresolved) {
-        const std::optional<std::string> value = environment_value();
+        const std::optional<std::string> value = antfrastructure::environment::variable(kEnvironmentVariable);
         const int resolved = static_cast<int>(level_from_environment(value));
         // A concurrent set_level wins over the environment default.
         if (g_level.compare_exchange_strong(current, resolved, std::memory_order_acq_rel)) { current = resolved; }

@@ -12,6 +12,7 @@ import kataglyphis.toml_config;
 
 namespace cfg = kataglyphis::config;
 using kataglyphis::test::TempFile;
+using kataglyphis::test::TempFolder;
 
 namespace {
 
@@ -213,12 +214,9 @@ TEST(TomlConfig, APathTheSystemRefusesIsFileNotFound)
 // toml++ reads a narrow path as UTF-8; the ANSI one refused this file on Windows or ended the process.
 TEST(TomlConfig, AConfigInAFolderWithLettersOutsideAsciiLoads)
 {
-    const auto folder = kataglyphis::test::outside_ascii_dir("kataglyphis-toml");
-    std::error_code ignored;
-    std::filesystem::create_directories(folder, ignored);
-    std::ofstream(folder / "inference.toml", std::ios::binary) << "[model]\ninput_width = 320\n";
-    const auto config = cfg::load_inference_config(folder / "inference.toml");
-    std::filesystem::remove_all(folder, ignored);
+    const TempFolder folder(kataglyphis::test::outside_ascii_name("kataglyphis-toml"));
+    kataglyphis::test::write_file(folder.path() / "inference.toml", "[model]\ninput_width = 320\n");
+    const auto config = cfg::load_inference_config(folder.path() / "inference.toml");
     ASSERT_TRUE(config.has_value());
     EXPECT_EQ(config->model.input_width, 320U);
 }

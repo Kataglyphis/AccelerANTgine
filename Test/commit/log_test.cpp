@@ -59,7 +59,7 @@ TEST(Log, ParsesEveryLevelNameCaseInsensitively)
 
 TEST(Log, APathIsWrittenAsUtf8WhateverTheCodePage)
 {
-    const auto name = kataglyphis::test::outside_ascii_dir("kataglyphis-log").filename();
+    const auto name = kataglyphis::test::outside_ascii_name("kataglyphis-log");
     EXPECT_EQ(klog::path_text(name), "kataglyphis-log" + std::string(kataglyphis::test::kOutsideAsciiUtf8));
 }
 

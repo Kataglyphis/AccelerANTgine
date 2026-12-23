@@ -6,14 +6,13 @@
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
-#include <fstream>
 #include <optional>
-#include <random>
 #include <string>
 #include <string_view>
-#include <system_error>
 #include <utility>
 #include <vector>
+
+#include "temp_files.hpp"
 
 namespace kataglyphis::test {
 
@@ -222,36 +221,10 @@ inline auto yolo_reshape_model(const YoloReshapeGeometry &geometry, const Metada
       metadata);
 }
 
-// A uniquely named file that is removed again when the object goes.
-class TempFile
-{
-  public:
-    TempFile(std::string_view stem, std::string_view extension, std::string_view contents)
-    {
-        std::random_device device;
-        const auto suffix = (static_cast<std::uint64_t>(device()) << 32U) ^ device();
-        path_ = std::filesystem::temp_directory_path()
-                / (std::string(stem) + "-" + std::to_string(suffix) + std::string(extension));
-        std::ofstream out(path_, std::ios::binary | std::ios::trunc);
-        out.write(contents.data(), static_cast<std::streamsize>(contents.size()));
-    }
-
-    ~TempFile()
-    {
-        std::error_code ignored;
-        std::filesystem::remove(path_, ignored);
-    }
-
-    TempFile(const TempFile &) = delete;
-    auto operator=(const TempFile &) -> TempFile & = delete;
-    TempFile(TempFile &&) = delete;
-    auto operator=(TempFile &&) -> TempFile & = delete;
-
-    [[nodiscard]] auto path() const -> const std::filesystem::path & { return path_; }
-
-  private:
-    std::filesystem::path path_;
-};
+using antfrastructure::temp_files::fresh_path;
+using antfrastructure::temp_files::TempFile;
+using antfrastructure::temp_files::TempFolder;
+using antfrastructure::temp_files::write_file;
 
 // The error of an expected, or nothing: unlike .error() it is defined when the call unexpectedly succeeded.
 template<typename Expected> auto error_of(const Expected &result) -> std::optional<typename Expected::error_type>
@@ -280,18 +253,18 @@ inline auto all_differ(std::vector<std::string> names) -> bool
 }
 
 // A path in the temp directory that nothing created.
-inline auto missing_path(std::string_view name) -> std::filesystem::path
-{ return std::filesystem::temp_directory_path() / "kataglyphis-test-does-not-exist" / std::string(name); }
+inline auto missing_path(const std::filesystem::path &name) -> std::filesystem::path
+{ return std::filesystem::temp_directory_path() / "kataglyphis-test-does-not-exist" / name; }
 
-// What outside_ascii_dir appends, as the UTF-8 that a library call or a log line must receive.
+// What outside_ascii_name appends, as the UTF-8 that a library call or a log line must receive.
 inline constexpr std::string_view kOutsideAsciiUtf8 = "-j\xC3\xB6rg-\xE6\xA8\xA1\xE5\x9E\x8B";
 
-// A temp folder the Windows ANSI code page cannot spell, so path::string() throws there.
-inline auto outside_ascii_dir(std::string_view stem) -> std::filesystem::path
+// A name the Windows ANSI code page cannot spell, so path::string() throws there.
+inline auto outside_ascii_name(std::string_view stem) -> std::filesystem::path
 {
     std::u8string name(stem.begin(), stem.end());
     name += u8"-j\u00F6rg-\u6A21\u578B";
-    return std::filesystem::temp_directory_path() / name;
+    return name;
 }
 
 #ifdef KATAGLYPHIS_TINY_GENAI_MODEL

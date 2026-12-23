@@ -15,9 +15,9 @@
 #include <iterator>
 #include <latch>
 #include <optional>
-#include <random>
 #include <string>
 #include <string_view>
+#include <system_error>
 #include <thread>
 #include <utility>
 #include <vector>
@@ -574,35 +574,12 @@ namespace plugin = inference::ort_plugin;
 using Paths = std::vector<std::filesystem::path>;
 
 // A plugin root as the image lays it out: the module, where there is one, is lib/libmigraphx-ep.so.
-class PluginRoot
+struct PluginRoot : kataglyphis::test::TempFolder
 {
-  public:
-    PluginRoot()
-    {
-        std::random_device device;
-        root_ = std::filesystem::temp_directory_path()
-                / ("kataglyphis-plugin-root-" + std::to_string(device()) + "-" + std::to_string(device()));
-        std::filesystem::create_directories(root_ / "lib");
-    }
+    PluginRoot() : TempFolder("kataglyphis-plugin-root") { std::filesystem::create_directories(path() / "lib"); }
 
-    ~PluginRoot()
-    {
-        std::error_code ignored;
-        std::filesystem::remove_all(root_, ignored);
-    }
-
-    PluginRoot(const PluginRoot &) = delete;
-    auto operator=(const PluginRoot &) -> PluginRoot & = delete;
-
-    [[nodiscard]] auto path() const -> const std::filesystem::path & { return root_; }
-    [[nodiscard]] auto module_path() const -> std::filesystem::path { return root_ / "lib" / "libmigraphx-ep.so"; }
-
-  private:
-    std::filesystem::path root_;
+    [[nodiscard]] auto module_path() const -> std::filesystem::path { return path() / "lib" / "libmigraphx-ep.so"; }
 };
-
-void write_file(const std::filesystem::path &path, std::string_view contents)
-{ std::ofstream(path, std::ios::binary | std::ios::trunc) << contents; }
 
 auto read_file(const std::filesystem::path &path) -> std::string
 {
@@ -738,7 +715,7 @@ TEST(OrtPlugin, AModuleThatCannotLoadFailsTheSameWayEachTime)
     in_a_child([] {
         const TempFile model("kataglyphis-relu", ".onnx", kataglyphis::test::relu_model());
         const PluginRoot root;
-        write_file(root.module_path(), "not a shared object");
+        kataglyphis::test::write_file(root.module_path(), "not a shared object");
         ASSERT_EQ(setenv("ORT_AMDGPU_EP_ROOT", root.path().c_str(), 1), 0);
         // The module on disk is all that availability can say; registration needs the card.
         EXPECT_TRUE(inference::provider_available(inference::ExecutionProvider::MigraphX));

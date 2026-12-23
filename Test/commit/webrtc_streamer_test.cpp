@@ -1,3 +1,4 @@
+#include "environment.hpp"
 #include "kataglyphis_test_support.h"
 
 #include <gtest/gtest.h>
@@ -8,17 +9,14 @@
 #include <condition_variable>
 #include <cstdint>
 #include <cstdlib>
-#include <filesystem>
 #include <future>
 #include <initializer_list>
 #include <iterator>
 #include <memory>
 #include <mutex>
 #include <optional>
-#include <random>
 #include <string>
 #include <string_view>
-#include <system_error>
 #include <thread>
 #include <tuple>
 #include <utility>
@@ -34,6 +32,8 @@ import kataglyphis.webrtc_streamer;
 namespace webrtc = kataglyphis::webrtc;
 namespace cfg = kataglyphis::config;
 namespace klog = kataglyphis::log;
+using antfrastructure::environment::set_variable;
+using antfrastructure::temp_files::TempPath;
 using kataglyphis::test::TempFile;
 
 namespace {
@@ -508,8 +508,8 @@ TEST(WebRtcStreamer, AMissingConfigOutsideAsciiIsNamedInTheFallbackWarning)
     klog::set_level(klog::Level::Warning);
     std::vector<std::string> warnings;
     klog::set_sink([&warnings](klog::Level, std::string_view message) -> void { warnings.emplace_back(message); });
-    std::ignore =
-      webrtc::create_webrtc_stream_from_config(kataglyphis::test::outside_ascii_dir("kataglyphis-webrtc") / "w.json");
+    std::ignore = webrtc::create_webrtc_stream_from_config(
+      kataglyphis::test::missing_path(kataglyphis::test::outside_ascii_name("kataglyphis-webrtc") / "w.json"));
     klog::set_sink({});
     klog::set_level(saved);
     EXPECT_TRUE(std::ranges::any_of(warnings, [](const std::string &warning) -> bool {
@@ -548,15 +548,6 @@ template<typename Case> void in_a_child(Case scenario, LeakCheck leak_check = Le
       "");
 }
 
-void set_variable(const char *name, const std::string &value)
-{
-#ifdef _WIN32
-    ASSERT_EQ(_putenv_s(name, value.c_str()), 0);
-#else
-    ASSERT_EQ(setenv(name, value.c_str(), 1), 0);
-#endif
-}
-
 }// namespace
 
 TEST(GStreamerRuntime, DeinitialiseWithALivePipelineIsRefused)
@@ -593,16 +584,13 @@ TEST(GStreamerRuntime, TheScannerFailureIsSeenWhicheverClassInitialisesFirst)
     in_a_child(
       [] -> void {
           // A fresh registry makes GStreamer scan, and a scanner that is not there makes it scan in process.
-          const auto registry = std::filesystem::temp_directory_path()
-                                / ("kataglyphis-registry-" + std::to_string(std::random_device{}()) + ".bin");
-          set_variable("GST_REGISTRY", registry.string());
-          set_variable("GST_PLUGIN_SCANNER", "/nonexistent/gst-plugin-scanner");
+          const TempPath registry(kataglyphis::test::fresh_path("kataglyphis-registry", ".bin"));
+          ASSERT_TRUE(set_variable("GST_REGISTRY", registry.path().string()));
+          ASSERT_TRUE(set_variable("GST_PLUGIN_SCANNER", "/nonexistent/gst-plugin-scanner"));
           // The riscv64 lane sets GST_REGISTRY_FORK=no (hub riscv64-cross.sh), which never starts a scanner to fail.
-          set_variable("GST_REGISTRY_FORK", "yes");
+          ASSERT_TRUE(set_variable("GST_REGISTRY_FORK", "yes"));
           ASSERT_TRUE(kataglyphis::gstreamer::GStreamerPipeline::initialize_gstreamer().has_value());
           EXPECT_TRUE(webrtc::WebRTCStreamer::plugin_scanner_failed());
-          std::error_code ignored;
-          std::filesystem::remove(registry, ignored);
       },
       LeakCheck::Off);
 }

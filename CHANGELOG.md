@@ -18,6 +18,15 @@ belongs in the **Changed** list below with that consequence spelled out.
 
 ## [Unreleased]
 
+### Changed (2026-12-23, environment variables and test files come from the hub)
+
+- The log level and the suites' settings are read through the hub's `shared/native/environment.hpp` (asset
+  `environment-native`), an exact copy like the other shared headers.
+- Every test file and folder comes from the hub's `shared/native/temp_files.hpp` (asset `temp-files-native`), under a
+  name of its own. Three tests used a fixed folder, so two runs on one host shared it.
+- The test that every lane script refuses a host run starts each script now, through the hub's
+  `t_assert_container_only`. Before, it searched most of them for the call.
+
 ### Fixed (2026-12-22, the MSIX carries every license text)
 
 - The MSIX lacked the notice of the Visual C++ runtime it ships. It now takes the bundle's whole `licenses` folder.
