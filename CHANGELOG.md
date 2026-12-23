@@ -18,6 +18,11 @@ belongs in the **Changed** list below with that consequence spelled out.
 
 ## [Unreleased]
 
+### Fixed (2026-12-23, the x64 packages carry OpenVINO)
+
+- The amd64 CI image of 23 December links FFmpeg's `libavfilter` against OpenVINO, so packing stopped at the missing
+  `libopenvino_c.so`. The packages now bundle it, and the notices list OpenVINO with its licence texts.
+
 ### Fixed (2026-12-23, the weekly link check has a start page)
 
 - `docs-linkcheck.yml` writes `docs/source/index.md` from the README first, as `ci-docs.sh` does. The page is no longer

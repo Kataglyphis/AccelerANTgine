@@ -214,6 +214,7 @@ set(_closure_search
     "${_gst_lib_dir}"
     "${_ffmpeg_lib_dir}"
     "/opt/libcamera/lib"
+    "/opt/openvino/runtime/lib/intel64"
     "/usr/lib/${CMAKE_LIBRARY_ARCHITECTURE}"
     "/lib/${CMAKE_LIBRARY_ARCHITECTURE}")
 if(_gst_scanner_launcher)
@@ -282,6 +283,10 @@ execute_process(COMMAND \"${Python3_EXECUTABLE}\" \"${CMAKE_CURRENT_SOURCE_DIR}/
   configure_file("${CMAKE_CURRENT_SOURCE_DIR}/cmake/VerifyGpuAppImage.cmake.in"
                  "${PROJECT_BINARY_DIR}/VerifyGpuAppImage.cmake" @ONLY)
   list(APPEND CPACK_POST_BUILD_SCRIPTS "${PROJECT_BINARY_DIR}/VerifyGpuAppImage.cmake")
+endif()
+# The amd64 image links its FFmpeg against OpenVINO, which brings its texts along.
+if(EXISTS "/opt/openvino/licenses/LICENSE")
+  accelerantgine_add_notice_text_root(openvino "/opt/openvino")
 endif()
 # After the closure: the notices list exactly what each generator is about to pack, in the closure's search order.
 accelerantgine_install_linux_notices(SEARCH ${_closure_search})
