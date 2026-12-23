@@ -18,6 +18,11 @@ belongs in the **Changed** list below with that consequence spelled out.
 
 ## [Unreleased]
 
+### Changed (2026-12-23, one check for the finished Windows GPU packages)
+
+- `Test-WindowsGpuPackages.ps1` lists each file of a package once. The hub's `Assert-PackagePayload` compares the ZIP,
+  the MSI and the MSIX with that list and refuses any other ONNX Runtime DLL.
+
 ### Changed (2026-12-23, the finished Linux packages are checked by the hub)
 
 - The hub's hardening gate now looks into the packages itself, so our own script for it is gone. It also reads the
