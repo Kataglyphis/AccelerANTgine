@@ -22,7 +22,6 @@ DOCS_OUT="build/build/html"
 RELEASE_CALLGRIND="0"
 RELEASE_APPIMAGE="1"
 RELEASE_FLATPAK="1"
-RELEASE_APPIMAGE_OUT_DIR=""
 RELEASE_FLATPAK_OUT_DIR=""
 # all runs the parts in order; the lane runs one per step (BACKLOG step 10).
 PART="all"
@@ -120,9 +119,6 @@ part_release() {
 		release_args+=(--flatpak)
 	else
 		release_args+=(--no-flatpak)
-	fi
-	if [[ -n "${RELEASE_APPIMAGE_OUT_DIR}" ]]; then
-		release_args+=(--appimage-out-dir "${RELEASE_APPIMAGE_OUT_DIR}")
 	fi
 	if [[ -n "${RELEASE_FLATPAK_OUT_DIR}" ]]; then
 		release_args+=(--flatpak-out-dir "${RELEASE_FLATPAK_OUT_DIR}")
