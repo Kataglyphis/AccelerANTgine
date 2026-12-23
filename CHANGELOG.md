@@ -18,6 +18,12 @@ belongs in the **Changed** list below with that consequence spelled out.
 
 ## [Unreleased]
 
+### Fixed (2026-12-23, the weekly link check has a start page)
+
+- `docs-linkcheck.yml` writes `docs/source/index.md` from the README first, as `ci-docs.sh` does. The page is no longer
+  tracked, so the check of 21 December ended at "unable to load the master document".
+- `ci-run-all.sh` loses `--release-appimage-out-dir`. It passed a flag `ci-release.sh` refuses, and no lane used it.
+
 ### Fixed (2026-12-23, the PGO training finds its DLLs)
 
 - The first nightly training stopped with `0xC0000135`: `perfTestSuite.exe` lies beside `bin\`, which holds the engine,
