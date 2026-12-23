@@ -18,6 +18,11 @@ belongs in the **Changed** list below with that consequence spelled out.
 
 ## [Unreleased]
 
+### Fixed (2026-12-23, the PGO training finds its DLLs)
+
+- The first nightly training stopped with `0xC0000135`: `perfTestSuite.exe` lies beside `bin\`, which holds the engine,
+  ONNX Runtime and GStreamer. The hub's driver now puts that folder first on the path of each training run.
+
 ### Changed (2026-12-23, two tests use the hub's stand-ins)
 
 - `test-static-analysis-gates.sh` runs `run-static-analysis-format.sh` over the hub's stand-in tools instead of its own.
