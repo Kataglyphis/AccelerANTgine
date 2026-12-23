@@ -18,6 +18,13 @@ belongs in the **Changed** list below with that consequence spelled out.
 
 ## [Unreleased]
 
+### Changed (2026-12-23, two tests use the hub's stand-ins)
+
+- `test-static-analysis-gates.sh` runs `run-static-analysis-format.sh` over the hub's stand-in tools instead of its own.
+  It now also checks which folders clang-format, clang-tidy and IWYU read.
+- `WindowsGpuImagePreflight.Tests.ps1` takes its GPU image from the hub's fixture and tests only what
+  `Test-WindowsGpuImage.ps1` decides itself. The hub tests the comparison with the wheel.
+
 ### Changed (2026-12-23, the Doxygen settings come from the hub)
 
 - `Doxyfile.in` names only this project's own settings, 9 lines instead of 2,883. The rest comes from the hub's
