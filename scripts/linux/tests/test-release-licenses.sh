@@ -5,6 +5,8 @@ set -euo pipefail
 # shellcheck source=suite-fixture.sh
 source "$(dirname "${BASH_SOURCE[0]}")/suite-fixture.sh"
 root=$SUITE_ROOT work=$SUITE_WORK
+# A refused package ends the release script before it removes its comparison folder.
+export TMPDIR="${work}"
 hub="${ANTFRASTRUCTURE_DIR:-${root}/third_party/ANTfrastructure}"
 eval "$(sed -n '/^verify_release_licenses() {/,/^}/p' "${root}/scripts/linux/ci-release.sh")"
 info() { :; }

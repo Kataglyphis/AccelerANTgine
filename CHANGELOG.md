@@ -18,6 +18,11 @@ belongs in the **Changed** list below with that consequence spelled out.
 
 ## [Unreleased]
 
+### Changed (2026-12-23, the script suites run through the hub)
+
+- The lint workflow and the push hook run the script suites through the hub's shared runner, side by side, each with its
+  own temp folder and a time limit. A job and a loop of our own are gone.
+
 ### Changed (2026-12-23, environment variables and test files come from the hub)
 
 - The log level and the suites' settings are read through the hub's `shared/native/environment.hpp` (asset

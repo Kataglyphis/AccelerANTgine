@@ -24,19 +24,6 @@ jobs:
     with:
       ratchets: true
       agents-drift: true
+      script-suites: true
       # Measured clean of tag-pinned actions, so the sha-pin convention is enforced here.
       workflow-conventions: sha-pin
-
-  # The push hook runs the same file, so a red suite stops the push before it reaches this job.
-  script-suites:
-    name: script suites
-    runs-on: ubuntu-26.04
-    timeout-minutes: 15
-    steps:
-      - name: Check out direct submodules
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          submodules: true
-          persist-credentials: false
-      - name: Run every script suite
-        run: bash scripts/linux/pre-push-checks.sh

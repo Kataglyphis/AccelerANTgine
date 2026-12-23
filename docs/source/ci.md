@@ -92,8 +92,9 @@ Eight entry scripts share `ci_parse_value_options` in `ci-common.sh`, backed by 
 `parse_cli_value_options`. Each lane keeps its accepted flags, defaults and last-value-wins order. An
 unknown flag or a missing value fails before a product build starts. `test-ci-value-options.sh` covers all eight
 modes and broken-map mutants. `lint-gates.yml` runs it on every pull request through the push hook's
-`pre-push-checks.sh`, with every other suite in `scripts/linux/tests/` that needs no built demo. Among them are the
-suites of the GPU candidate scripts, whose own lanes start by hand only.
+`pre-push-checks.sh`, with every other suite in `scripts/linux/tests/`
+([how the hub finds and runs them](https://github.com/Kataglyphis/ANTfrastructure/blob/develop/docs/test-tiers.md#a-consumers-script-suites)).
+Among them are the suites of the GPU candidate scripts, whose own lanes start by hand only.
 
 ## Gates in the chain
 
