@@ -37,15 +37,10 @@ else
     --library "${ort}/libonnxruntime_providers_cuda.so"
 fi
 bash scripts/linux/ci-release.sh --ort-variant "${variant}" --no-flatpak --build-release-dir build-gpu
-shopt -s nullglob
-for extension in deb tar.gz AppImage; do
-  packages=(build-gpu/*."${extension}")
-  [[ "${#packages[@]}" -eq 1 ]] || { printf 'Expected one %s package, found %s\n' "${extension}" "${#packages[@]}" >&2; exit 1; }
-done
 if [[ "${GPU_PRODUCER_PROOF:-0}" == 1 ]]; then
   python3 -I scripts/linux/gpu-producer-proof.py capture --directory build-gpu --proof build-gpu/.producer-before.json
 fi
-bash scripts/linux/verify-gpu-packages.sh build-gpu "${variant}"
+bash scripts/linux/verify-gpu-packages.sh build-gpu "${variant}" "${arch}"
 if [[ "${GPU_PRODUCER_PROOF:-0}" == 1 ]]; then
   python3 -I scripts/linux/gpu-producer-proof.py seal --directory build-gpu \
     --before build-gpu/.producer-before.json --proof build-gpu/producer-proof.json

@@ -18,6 +18,12 @@ belongs in the **Changed** list below with that consequence spelled out.
 
 ## [Unreleased]
 
+### Changed (2026-12-23, the hub checks the finished Linux GPU packages)
+
+- `verify-gpu-packages.sh` names the places of our files, and the hub's command of that name opens and checks the
+  packages. CPack's AppImage hook calls the same command, so an AMD AppImage without the plugin's texts now stops there.
+- A DEB for another architecture is refused.
+
 ### Changed (2026-12-23, one check for the finished Windows GPU packages)
 
 - `Test-WindowsGpuPackages.ps1` lists each file of a package once. The hub's `Assert-PackagePayload` compares the ZIP,

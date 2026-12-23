@@ -159,11 +159,11 @@ endfunction()
 function(accelerantgine_require_gpu_packaging_hub hub_dir out_helper)
   set(_helper "${hub_dir}/linux/scripts/06-packaging/ort-runtime-bundle.sh")
   set(_cpack "${hub_dir}/cmake/CPackCommon.cmake")
-  set(_appimage_verifier "${hub_dir}/linux/scripts/06-packaging/verify-ort-appimage-payload.sh")
+  set(_package_verifier "${hub_dir}/linux/scripts/06-packaging/verify-gpu-packages.sh")
   set(_wheel_verifier "${hub_dir}/linux/scripts/06-packaging/stage-ort-wheel-licenses.py")
   if(NOT EXISTS "${_helper}"
      OR NOT EXISTS "${_cpack}"
-     OR NOT EXISTS "${_appimage_verifier}"
+     OR NOT EXISTS "${_package_verifier}"
      OR NOT EXISTS "${_wheel_verifier}")
     message(FATAL_ERROR "GPU packaging needs ANTfrastructure's ORT staging and external-runtime closure APIs")
   endif()
