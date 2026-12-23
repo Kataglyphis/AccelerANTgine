@@ -8,7 +8,6 @@
 namespace fs = std::filesystem;
 namespace demo = kataglyphis::demo;
 using antfrastructure::temp_files::TempFolder;
-using antfrastructure::temp_files::write_file;
 
 namespace {
 struct PackageTree : TempFolder
@@ -26,7 +25,7 @@ TEST(DemoModel, TheConfiguredFileIsLookedUpInThePackageDirectory)
     const PackageTree tree;
     const fs::path configured = "models/other_detector.onnx";
     const auto executable = tree.path() / "bin/demo";
-    write_file(tree.path() / "share/models/other_detector.onnx", "x");
+    antfrastructure::temp_files::write_file(tree.path() / "share/models/other_detector.onnx", "x");
     const auto found =
       demo::default_model_from_executable(executable, false, true, configured, "../lib", "../share/models");
     EXPECT_EQ(found, tree.path() / "bin/../share/models/other_detector.onnx");

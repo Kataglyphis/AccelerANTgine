@@ -32,7 +32,7 @@ import kataglyphis.webrtc_streamer;
 namespace webrtc = kataglyphis::webrtc;
 namespace cfg = kataglyphis::config;
 namespace klog = kataglyphis::log;
-using antfrastructure::environment::set_variable;
+namespace environment = antfrastructure::environment;
 using antfrastructure::temp_files::TempPath;
 using kataglyphis::test::TempFile;
 
@@ -585,10 +585,10 @@ TEST(GStreamerRuntime, TheScannerFailureIsSeenWhicheverClassInitialisesFirst)
       [] -> void {
           // A fresh registry makes GStreamer scan, and a scanner that is not there makes it scan in process.
           const TempPath registry(kataglyphis::test::fresh_path("kataglyphis-registry", ".bin"));
-          ASSERT_TRUE(set_variable("GST_REGISTRY", registry.path().string()));
-          ASSERT_TRUE(set_variable("GST_PLUGIN_SCANNER", "/nonexistent/gst-plugin-scanner"));
+          ASSERT_TRUE(environment::set_variable("GST_REGISTRY", registry.path().string()));
+          ASSERT_TRUE(environment::set_variable("GST_PLUGIN_SCANNER", "/nonexistent/gst-plugin-scanner"));
           // The riscv64 lane sets GST_REGISTRY_FORK=no (hub riscv64-cross.sh), which never starts a scanner to fail.
-          ASSERT_TRUE(set_variable("GST_REGISTRY_FORK", "yes"));
+          ASSERT_TRUE(environment::set_variable("GST_REGISTRY_FORK", "yes"));
           ASSERT_TRUE(kataglyphis::gstreamer::GStreamerPipeline::initialize_gstreamer().has_value());
           EXPECT_TRUE(webrtc::WebRTCStreamer::plugin_scanner_failed());
       },
