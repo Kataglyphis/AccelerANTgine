@@ -18,6 +18,11 @@ belongs in the **Changed** list below with that consequence spelled out.
 
 ## [Unreleased]
 
+### Fixed (2026-12-23, the riscv64 build finds the C++ standard module)
+
+- With the new CI image, CMake stopped at its first compiler check: `Cannot find source file: .../bits/std.cc`. The
+  map of the standard library's modules pointed nowhere. The ANTfrastructure pin moves to the commit that repairs it.
+
 ### Fixed (2026-12-23, the x64 packages carry OpenVINO)
 
 - The amd64 CI image of 23 December links FFmpeg's `libavfilter` against OpenVINO, so packing stopped at the missing
