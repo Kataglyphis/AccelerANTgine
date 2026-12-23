@@ -17,7 +17,7 @@ $fetcher = Get-Content -LiteralPath (Join-Path $hub 'linux/scripts/lib/fetch-dat
 if ($fetcher -cnotmatch '(?m)^def read_lock\(' -or $fetcher -cnotmatch '(?m)^def matches\(') {
     throw 'Windows GPU candidates need the locked-model fetcher verification APIs.'
 }
-foreach ($command in 'Assert-PackageBinary', 'Assert-PackageOrtProviderSet', 'Assert-PackageOrtFamily', 'Get-MsiInstalledFileId', 'Assert-PackageLicense', 'Assert-ChainOrtGpuRuntime') {
+foreach ($command in 'Assert-PackageBinary', 'Assert-PackageOrtProviderSet', 'Assert-PackageOrtFamily', 'Get-MsiInstalledFileId', 'Assert-PackageLicenses', 'Assert-ChainOrtGpuRuntime') {
     $null = Get-Command -Name $command -ErrorAction Stop
 }
 if (-not (Get-Command Get-MsiInstalledFileId).Parameters.ContainsKey('RootDirectoryId') -or

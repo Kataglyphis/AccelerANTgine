@@ -152,6 +152,6 @@
     StageTests = 'Add-AccelerantStagedRuntime'
     MsixStage = 'New-AccelerantMsixStage'
     MsixVerify = 'Assert-AccelerantMsix'
-    HubModules = @('WindowsMediaRuntime.Common', 'WindowsOnnx.Common', 'WindowsOrtProvenance.Common', 'WindowsOrtPayload.Common', 'WindowsMsiLicense.Common', 'WindowsOrtLicense.Common')
+    HubModules = @('WindowsMediaRuntime.Common', 'WindowsOnnx.Common', 'WindowsOrtProvenance.Common', 'WindowsOrtPayload.Common', 'WindowsCrossBundle.Common', 'WindowsMsiLicense.Common', 'WindowsOrtLicense.Common')
   }
 }

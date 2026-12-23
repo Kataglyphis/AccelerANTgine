@@ -7,8 +7,6 @@ Set-StrictMode -Version Latest
 $script:OrtVariant = 'cpu'
 $script:TargetArch = 'amd64'
 $script:packageArch = 'x64'
-# The MSIX payload's license sources, which Assert-AccelerantMsix reads back from the finished package.
-$script:MsixLicenses = $null
 
 # Failure is the whole refusal, so each caller keeps its own message.
 function Assert-BuildPath {
@@ -170,45 +168,6 @@ function Copy-ImageGStreamerPackagePlugins {
     }
 }
 
-# ORT has one source, so every package's ORT license texts come from the chain's wheel.
-function Copy-ChainOrtWheelLicenses {
-    param([Parameter(Mandatory)][string]$OrtDll, [Parameter(Mandatory)][string]$Destination)
-    Copy-OrtWheelLicenses -OrtDll $OrtDll -WheelDir (Get-OrtChainWheelStore) -Destination $Destination
-}
-
-# CPack names each installer relative to its package directory; a kind it did not produce is refused with Failure.
-function Get-InstallerPackagePath {
-    param(
-        [Parameter(Mandatory)][string]$PackageDir,
-        [string[]]$Installer = @(),
-        [Parameter(Mandatory)][string]$Like,
-        [Parameter(Mandatory)][string]$Failure
-    )
-    $names = @($Installer | Where-Object { $_ -like $Like })
-    if ($names.Count -eq 0) { throw $Failure }
-    foreach ($name in $names) { Join-Path $PackageDir $name }
-}
-
-# The install-time notices list every DLL the closure added; each ZIP and MSI must carry that exact list.
-function Assert-InstallerNotice {
-    param(
-        [Parameter(Mandatory)][string]$Bundle,
-        [Parameter(Mandatory)][string]$PackageDir,
-        [string[]]$Installer = @()
-    )
-    $notices = Join-Path $Bundle 'licenses\THIRD-PARTY-NOTICES.txt'
-    Assert-BuildPath -Path $notices -PathType Leaf -Failure "The install tree lacks $notices"
-    $refusal = 'CPack produced no ZIP or no MSI for third-party notice verification'
-    $zips = @(Get-InstallerPackagePath -PackageDir $PackageDir -Installer $Installer -Like '*.zip' -Failure $refusal)
-    $msis = @(Get-InstallerPackagePath -PackageDir $PackageDir -Installer $Installer -Like '*.msi' -Failure $refusal)
-    foreach ($zip in $zips) {
-        Assert-PackageLicense -Path $zip -Pattern '*/licenses/THIRD-PARTY-NOTICES.txt' -LicensePath $notices
-    }
-    foreach ($msi in $msis) {
-        Assert-MsiPackageLicense -Path $msi -FileName 'THIRD-PARTY-NOTICES.txt' -LicensePath $notices
-    }
-}
-
 # Validate: before the log opens, so a refused GPU request exits non-zero without building anything.
 function Initialize-AccelerantBuild {
     param([Parameter(Mandatory)][pscustomobject]$Product)
@@ -271,7 +230,7 @@ function Complete-AccelerantReleaseBuild {
         $search += $ffmpegBin
     }
     $closure = @(Copy-PeImportClosure -Path @($engine + $plugins + $imageScanner) -SearchDirectory $search -Destination $packageDlls -Arch $TargetArch)
-    $null = Copy-ChainOrtWheelLicenses -OrtDll (Join-Path $env:ONNX_ROOT 'bin\onnxruntime.dll') -Destination $packageDlls
+    $null = Copy-OrtWheelLicenses -OrtDll (Join-Path $env:ONNX_ROOT 'bin\onnxruntime.dll') -WheelDir (Get-OrtChainWheelStore) -Destination $packageDlls
     Write-BuildLog -Context $context -Message "Package DLL closure ($TargetArch): $(@($closure | ForEach-Object { Split-Path $_ -Leaf }) -join ', ')"
     # The NSIS/WiX/ZIP installers pack the install tree, not bin\: G6 proves that tree first.
     $installProof = Join-Path ([System.IO.Path]::GetTempPath()) "accelerantgine-install-$([guid]::NewGuid().ToString('N'))"
@@ -281,20 +240,21 @@ function Complete-AccelerantReleaseBuild {
     } finally { Remove-Item -LiteralPath $installProof -Recurse -Force -ErrorAction SilentlyContinue }
 }
 
-# PostBundle: the chain ORT, its wheel's license texts and the notices in the bundle and in every installer CPack made.
+# PostBundle: the chain ORT and the source texts in the bundle, and one package of each format; the hub's driver has compared the bundle's texts with each package.
 function Assert-AccelerantBundle {
     param([Parameter(Mandatory)][pscustomobject]$Product, [Parameter(Mandatory)][pscustomobject]$Bundle)
     $portable = $Bundle
     $null = Assert-ChainOrtTree -Root $portable.Bundle -OrtDirectory (Join-Path $portable.Bundle 'bin')
-    $ortLicenses = Join-Path $Product.Rows[$Product.ProductRow].BuildPath 'package-dlls\licenses\onnxruntime'
-    Assert-OrtWheelLicensesInPackage -Path $portable.Bundle -LicenseDirectory $ortLicenses -Format archive
-    $zipFiles = @(Get-InstallerPackagePath -PackageDir $portable.Packages -Installer $portable.Installers -Like '*.zip' `
-            -Failure 'CPack produced no ZIP for ONNX license verification')
-    foreach ($zip in $zipFiles) {
-        Assert-OrtWheelLicensesInPackage -Path $zip -LicenseDirectory $ortLicenses `
-            -Format archive -ArchivePrefix ([IO.Path]::GetFileNameWithoutExtension($zip))
+    $notices = Join-Path $portable.Bundle 'licenses\THIRD-PARTY-NOTICES.txt'
+    Assert-BuildPath -Path $notices -PathType Leaf -Failure "The install tree lacks $notices"
+    Assert-PackageLicenses -Path $portable.Bundle -Text @{
+        'licenses/onnxruntime' = Join-Path $Product.Rows[$Product.ProductRow].BuildPath 'package-dlls\licenses\onnxruntime'
+        'share/licenses/AccelerANTgine/LICENSE' = Join-Path $Product.Workspace 'LICENSE'
     }
-    Assert-InstallerNotice -Bundle $portable.Bundle -PackageDir $portable.Packages -Installer $portable.Installers
+    # A GPU build makes no NSIS setup.
+    foreach ($type in @('.zip', '.msi') + @(if ($OrtVariant -eq 'cpu') { '.exe' })) {
+        if (-not ($portable.Installers -like "*$type")) { throw "CPack produced no $type package" }
+    }
     Assert-GpuCandidatePackage -Bundle $portable.Bundle -PackageDir $portable.Packages
 }
 
@@ -358,30 +318,22 @@ function New-AccelerantMsixStage {
     $bundleModels = Join-Path $bundleBin 'models'
     if (-not (Test-Path -LiteralPath $bundleModels -PathType Container)) { throw 'Missing packaged demo model directory.' }
     $payloadExtra += $bundleModels
-    $licenseSource = Join-Path $Workspace 'LICENSE'
-    $payloadExtra += Copy-PackageLicense -Path $licenseSource -Destination $payloadDir
-    $ortLicenses = Copy-ChainOrtWheelLicenses -OrtDll (Join-Path $payloadDir 'onnxruntime.dll') -Destination $payloadDir
-    # The payload is the bundle's bin\, so the bundle's notices describe it.
-    $bundleLicenses = Join-Path $Product.DistDir "bundle\licenses"
-    $bundleNotices = Join-Path $bundleLicenses 'THIRD-PARTY-NOTICES.txt'
-    Copy-Item -LiteralPath @('THIRD-PARTY-NOTICES.txt', 'third-party-inventory.json', 'third-party' | ForEach-Object { Join-Path $bundleLicenses $_ }) `
-        -Destination (Join-Path $payloadDir 'licenses') -Recurse -Force -ErrorAction Stop
+    $payloadExtra += Copy-PackageLicense -Path (Join-Path $Workspace 'LICENSE') -Destination $payloadDir
+    # The payload is the bundle's bin\, so the bundle's license texts describe it.
+    Copy-Item -LiteralPath (Join-Path $Product.DistDir 'bundle\licenses') -Destination $payloadDir -Recurse -ErrorAction Stop
     $payloadExtra += Join-Path $payloadDir 'licenses'
-    $script:MsixLicenses = @{ License = $licenseSource; Ort = $ortLicenses; Notices = $bundleNotices }
     return @{ StagingDir = $stagingRoot; ExePath = (Join-Path $payloadDir 'AccelerANTgine.exe'); ExtraFiles = $payloadExtra }
 }
 
-# MsixVerify: the finished MSIX must carry the project license, the chain ORT's texts and the bundle's notices.
+# MsixVerify: the finished MSIX, whose root is the bundle's bin\, carries every license text of the bundle.
 function Assert-AccelerantMsix {
     param([Parameter(Mandatory)][pscustomobject]$Product, [Parameter(Mandatory)][string]$Msix)
-    $msixFile = $Msix
-    if (-not $script:MsixLicenses) { throw 'No MSIX payload was staged, so its license sources are unknown' }
-    $licenseSource = $script:MsixLicenses.License
-    $licenseVerifier = Join-Path $Product.Workspace 'third_party\ANTfrastructure\linux\scripts\verify_package_license.py'
-    Invoke-BuildExternal -Context $Product.Context -File 'python' -Parameters @($licenseVerifier, $msixFile, '--require', "LICENSE=$licenseSource") | Out-Null
-    Assert-OrtWheelLicensesInPackage -Path $msixFile -LicenseDirectory $script:MsixLicenses.Ort -Format archive
-    Assert-PackageLicense -Path $msixFile -Pattern 'licenses/THIRD-PARTY-NOTICES.txt' -LicensePath $script:MsixLicenses.Notices
-    Assert-GpuCandidatePackage -Bundle (Join-Path $Product.DistDir "bundle") -PackageDir (Join-Path $Product.DistDir "packages") -MsixPath $msixFile
+    $bundle = Join-Path $Product.DistDir 'bundle'
+    $texts = Get-LicenseTextTable -Root (Join-Path $bundle 'bin')
+    $texts['LICENSE'] = Join-Path $Product.Workspace 'LICENSE'
+    $texts['licenses'] = Join-Path $bundle 'licenses'
+    Assert-PackageLicenses -Path $Msix -Text $texts
+    Assert-GpuCandidatePackage -Bundle $bundle -PackageDir (Join-Path $Product.DistDir 'packages') -MsixPath $Msix
 }
 
 Export-ModuleMember -Function Initialize-AccelerantBuild, Get-AccelerantReleaseConfigureArgs, Copy-AccelerantTestRuntime, Complete-AccelerantReleaseBuild,

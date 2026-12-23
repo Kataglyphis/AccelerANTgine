@@ -454,5 +454,45 @@
   "replace": "verify-test-reports.py)\" --junit",
   "test": "bash scripts/linux/tests/test-junit-skip-gate.sh",
   "why": "The ctest step would let a gtest skip pass, though the image carries every Linux dependency."
+ },
+ {
+  "id": "release-licenses.every-text",
+  "target": "scripts/linux/ci-release.sh",
+  "find": "\"*share/licenses=${reference}/usr/share/licenses\"",
+  "replace": "\"*share/licenses/onnxruntime/LICENSE=${reference}/usr/share/licenses/onnxruntime/LICENSE\"",
+  "test": "bash scripts/linux/tests/test-release-licenses.sh",
+  "why": "Every text the install writes must be in each package, not a chosen few."
+ },
+ {
+  "id": "release-licenses.named-texts",
+  "target": "scripts/linux/ci-release.sh",
+  "find": " || die \"the install tree lacks ${member}\"",
+  "replace": " || true",
+  "test": "bash scripts/linux/tests/test-release-licenses.sh",
+  "why": "A text missing from the install tree itself would otherwise never be asked for."
+ },
+ {
+  "id": "release-licenses.png-logo",
+  "target": "scripts/linux/ci-release.sh",
+  "find": "      \"${icons}/256x256/apps/${APP_ID}.png=${WORKSPACE_DIR}/images/logo.png\" \\\n",
+  "replace": "",
+  "test": "bash scripts/linux/tests/test-release-licenses.sh",
+  "why": "The desktop icon of each package must be the project logo."
+ },
+ {
+  "id": "release-licenses.svg-logo",
+  "target": "scripts/linux/ci-release.sh",
+  "find": "      \"${icons}/scalable/apps/${APP_ID}.svg=${WORKSPACE_DIR}/images/logo.svg\" ||\n",
+  "replace": "      ||\n",
+  "test": "bash scripts/linux/tests/test-release-licenses.sh",
+  "why": "The scalable icon of each package must be the project logo."
+ },
+ {
+  "id": "release-licenses.none-built",
+  "target": "scripts/linux/ci-release.sh",
+  "find": "  [[ \"${#artifacts[@]}\" -gt 0 ]] || die \"no release package to check for licenses in ${build_dir}\"\n",
+  "replace": "",
+  "test": "bash scripts/linux/tests/test-release-licenses.sh",
+  "why": "A build that wrote no package must not pass its license check."
  }
 ]

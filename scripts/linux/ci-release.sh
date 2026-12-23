@@ -92,45 +92,25 @@ load_project_metadata() {
   PROJECT_NAME_META="${project_name}"
   VERSION_SUFFIX_META="${project_version:-${git_sha:-unknown}}"
 }
-# Each package must carry the project license, ONNX Runtime's texts, the notices a fresh install writes and the logo.
+# Each package must carry every license text a fresh install writes, among them the four named here, and the logo.
 verify_release_licenses() {
-  local build_dir="$1" reference artifact verifier appimage_verifier member
-  local -A icons=(
-    ["share/icons/hicolor/256x256/apps/${APP_ID}.png"]="${WORKSPACE_DIR}/images/logo.png"
-    ["share/icons/hicolor/scalable/apps/${APP_ID}.svg"]="${WORKSPACE_DIR}/images/logo.svg")
-  local -a rules=() names=(
-    "share/licenses/${PROJECT_NAME_META}/THIRD-PARTY-NOTICES.txt"
-    "share/licenses/${PROJECT_NAME_META}/LICENSE"
-    "share/licenses/onnxruntime/LICENSE"
-    "share/licenses/onnxruntime/ThirdPartyNotices.txt")
-  verifier="$(antfrastructure_path linux/scripts/verify_package_license.py)"
-  appimage_verifier="$(antfrastructure_path linux/scripts/06-packaging/verify-native-appimage-license.sh)"
+  local build_dir="$1" reference artifact verifier member icons='*share/icons/hicolor'
+  verifier="$(antfrastructure_path linux/scripts/06-packaging/verify-package-licenses.sh)"
   reference="$(mktemp -d)"
   cmake --install "${build_dir}" --prefix "${reference}/usr" > /dev/null
-  for member in "${names[@]}"; do
-    [[ -s "${reference}/usr/${member}" ]] || die "the install tree lacks ${member}"
-    rules+=(--require "*${member}=${reference}/usr/${member}")
-  done
-  for member in "${!icons[@]}"; do
-    rules+=(--require "*${member}=${icons[${member}]}")
+  for member in "${PROJECT_NAME_META}/THIRD-PARTY-NOTICES.txt" "${PROJECT_NAME_META}/LICENSE" \
+    onnxruntime/LICENSE onnxruntime/ThirdPartyNotices.txt; do
+    [[ -s "${reference}/usr/share/licenses/${member}" ]] || die "the install tree lacks ${member}"
   done
   shopt -s nullglob
   local -a artifacts=("${build_dir}"/*.deb "${build_dir}"/*.tar.gz "${build_dir}"/*.flatpak "${build_dir}"/*.AppImage)
   shopt -u nullglob
   [[ "${#artifacts[@]}" -gt 0 ]] || die "no release package to check for licenses in ${build_dir}"
   for artifact in "${artifacts[@]}"; do
-    if [[ "${artifact}" == *.AppImage ]]; then
-      for member in "${names[@]}"; do
-        bash "${appimage_verifier}" "${artifact}" "$(uname -m)" "usr/${member}" "${reference}/usr/${member}" ||
-          die "${artifact##*/} lacks ${member}"
-      done
-      for member in "${!icons[@]}"; do
-        bash "${appimage_verifier}" "${artifact}" "$(uname -m)" "usr/${member}" "${icons[${member}]}" ||
-          die "${artifact##*/} lacks the project logo ${member}"
-      done
-    else
-      python3 "${verifier}" "${artifact}" "${rules[@]}" || die "${artifact##*/} lacks a license text"
-    fi
+    bash "${verifier}" "${artifact}" "*share/licenses=${reference}/usr/share/licenses" \
+      "${icons}/256x256/apps/${APP_ID}.png=${WORKSPACE_DIR}/images/logo.png" \
+      "${icons}/scalable/apps/${APP_ID}.svg=${WORKSPACE_DIR}/images/logo.svg" ||
+      die "${artifact##*/} lacks a license text or the project logo"
     info "licenses verified: ${artifact##*/}"
   done
   rm -rf -- "${reference}"
