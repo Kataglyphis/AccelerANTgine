@@ -18,6 +18,13 @@ belongs in the **Changed** list below with that consequence spelled out.
 
 ## [Unreleased]
 
+### Changed (2026-12-23, the Doxygen settings come from the hub)
+
+- `Doxyfile.in` names only this project's own settings, 9 lines instead of 2,883. The rest comes from the hub's
+  `Doxyfile.base`, which BeschleunigerBallett uses too. The API pages and all 1,777 graphs stay the same.
+- The documentation's version is the project's own. It said 1.3.
+- A debug build no longer runs Doxygen. `ci-docs.sh` does, or `cmake --build build --target doc_doxygen`.
+
 ### Changed (2026-12-23, the hub checks the finished Linux GPU packages)
 
 - `verify-gpu-packages.sh` names the places of our files, and the hub's command of that name opens and checks the

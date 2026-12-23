@@ -62,7 +62,7 @@ if [[ "${COMPILER}" == "clang" && "${RUNNER}" == "ubuntu-26.04" ]]; then
 
   # The library's bare `cp *.svg` fails with an unexplained "cannot stat", so name the producer first.
   compgen -G "${DOCS_BUILD_SVG_SOURCE_DIR}/*.svg" >/dev/null \
-    || die "Doxygen wrote no SVGs to ${DOCS_BUILD_SVG_SOURCE_DIR}; HAVE_DOT=YES in Doxyfile.in needs graphviz (dot) in the image."
+    || die "Doxygen wrote no SVGs to ${DOCS_BUILD_SVG_SOURCE_DIR}; HAVE_DOT=YES in the hub's Doxyfile.base needs graphviz (dot) in the image."
   # Steps one by one, not docs_build_main: the test-result pages must land before Sphinx reads them.
   docs_build_prepare_python_env
 
