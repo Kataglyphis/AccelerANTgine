@@ -280,6 +280,24 @@
       "texts": [{"root": "repo", "path": "third_party/tomlplusplus/LICENSE"}]
     },
     {
+      "id": "spdlog",
+      "name": "spdlog",
+      "version": "the third_party/SPDLOG submodule pin",
+      "spdx": "MIT",
+      "url": "https://github.com/gabime/spdlog",
+      "linked": ["native", "wheel"],
+      "texts": [{"root": "repo", "path": "third_party/SPDLOG/LICENSE"}]
+    },
+    {
+      "id": "fmt",
+      "name": "{fmt} (bundled by spdlog)",
+      "version": "the copy in the third_party/SPDLOG submodule pin",
+      "spdx": "MIT",
+      "url": "https://github.com/fmtlib/fmt",
+      "linked": ["native", "wheel"],
+      "texts": [{"root": "repo", "path": "third_party/SPDLOG/include/spdlog/fmt/bundled/fmt.license.rst"}]
+    },
+    {
       "id": "abseil",
       "name": "Abseil C++ (flags)",
       "version": "the abseil-cpp pin in third_party/ANTfrastructure/cmake/FamilyDependencies.cmake",

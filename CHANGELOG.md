@@ -18,6 +18,13 @@ belongs in the **Changed** list below with that consequence spelled out.
 
 ## [Unreleased]
 
+### Fixed (2026-12-25, the packages name spdlog and fmt)
+
+- Every package and the wheel link spdlog and the fmt it bundles, but the notices named neither. Both licence texts now
+  travel along.
+- The configure stops when linked code has no row in `packaging/third-party/components.json`, and names its licence
+  file. Until now only shipped files were checked, so such a gap went unnoticed.
+
 ### Removed (2026-12-25, the configure no longer installs cxxbridge)
 
 - Without a `cxxbridge` on the host, the configure ran `cargo install cxxbridge-cmd` into the user's cargo folder, and

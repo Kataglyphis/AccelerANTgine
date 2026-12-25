@@ -288,6 +288,11 @@ endif()
 if(EXISTS "/opt/openvino/licenses/LICENSE")
   accelerantgine_add_notice_text_root(openvino "/opt/openvino")
 endif()
+accelerantgine_check_linked_notices(
+  native
+  ${PROJECT_NAME}
+  ${PROJECT_NAME}_cli
+  ${PROJECT_NAME}_demo)
 # After the closure: the notices list exactly what each generator is about to pack, in the closure's search order.
 accelerantgine_install_linux_notices(SEARCH ${_closure_search})
 accelerantgine_install_windows_notices()

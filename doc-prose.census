@@ -27,8 +27,8 @@ docs/source/text_generation.rst | avg-sentence | 20.1
 docs/source/text_generation.rst | long-share | 15.2
 docs/source/text_generation.rst | ids-per-k | 0.8
 docs/source/text_generation.rst | bold-per-k | 0.0
-docs/source/third_party_licenses.rst | avg-sentence | 20.4
-docs/source/third_party_licenses.rst | long-share | 21.1
+docs/source/third_party_licenses.rst | avg-sentence | 19.6
+docs/source/third_party_licenses.rst | long-share | 18.2
 docs/source/third_party_licenses.rst | ids-per-k | 0.0
 docs/source/third_party_licenses.rst | bold-per-k | 10.0
 docs/source/windows_workflow.rst | avg-sentence | 17.7

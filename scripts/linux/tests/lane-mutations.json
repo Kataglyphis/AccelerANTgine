@@ -208,6 +208,22 @@
   "why": "The notice gate classifies every shipped ELF and PE, the scanner included."
  },
  {
+  "id": "notices.linked-code",
+  "target": "cmake/ThirdPartyNotices.cmake",
+  "find": "  if(_unlisted)",
+  "replace": "  if(FALSE)",
+  "test": "bash scripts/linux/tests/test-third-party-notices.sh",
+  "why": "No shipped file shows that linked code has no inventory row, so the configure must stop."
+ },
+ {
+  "id": "notices.bundled-code",
+  "target": "cmake/ThirdPartyNotices.cmake",
+  "find": "      ${_closest}\n      ${_bundled})",
+  "replace": "      ${_closest})",
+  "test": "bash scripts/linux/tests/test-third-party-notices.sh",
+  "why": "A library among another's headers, as fmt in spdlog, needs its own row."
+ },
+ {
   "id": "amd-plugin.candidate-preflight",
   "target": "scripts/linux/ci-gpu-candidate.sh",
   "find": "[[ -f \"${module}\" ]] || {",
