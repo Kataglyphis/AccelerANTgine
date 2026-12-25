@@ -158,11 +158,18 @@ function(_accelerantgine_linked_licenses out_var)
   foreach(_target IN LISTS _targets)
     get_target_property(_private "${_target}" INCLUDE_DIRECTORIES)
     get_target_property(_public "${_target}" INTERFACE_INCLUDE_DIRECTORIES)
+    # Without this, the last letter of $<BUILD_INTERFACE:/usr> reads as a drive.
+    string(
+      REGEX
+      REPLACE "[$]<[A-Za-z_]+:"
+              ";"
+              _folders
+              "${_private};${_public}")
     string(
       REGEX MATCHALL
             "([A-Za-z]:)?/[^;<>]*[^;<>/]"
             _paths
-            "${_private};${_public}")
+            "${_folders}")
     list(APPEND _dirs ${_paths})
   endforeach()
   list(REMOVE_DUPLICATES _dirs)
