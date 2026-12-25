@@ -304,6 +304,22 @@
   "why": "A profile run inside the rocm image would load the image's module, not the package's."
  },
  {
+  "id": "windows-gpu.parity-verdict",
+  "target": ".github/workflows/windows-gpu-candidates.yml",
+  "find": "          if ($LASTEXITCODE -ne 0) { throw 'The packaged demo does not detect the same on the GPU as on the CPU.' }\n",
+  "replace": "",
+  "test": "python3 scripts/windows/tests/test_gpu_detector_parity.py",
+  "why": "PowerShell goes on after a failed program, so the job would pass with other detections on the GPU."
+ },
+ {
+  "id": "windows-gpu.parity-model",
+  "target": "scripts/windows/check_gpu_detector_parity.py",
+  "find": "    run([sys.executable, \"-I\", str(HUB / shared.MODEL_CHECK), *models])\n",
+  "replace": "",
+  "test": "python3 scripts/windows/tests/test_gpu_detector_parity.py",
+  "why": "The comparison must read the locked model that the package ships."
+ },
+ {
   "id": "amd-plugin.notices-inventory",
   "target": "packaging/third-party/components.json",
   "find": "\"binaries\": [\"libmigraphx-ep.so\"],",

@@ -184,6 +184,15 @@ package identity are shared with the CPU build, so switching variants replaces o
 uninstalling the existing installation; they cannot be installed side by side. Windows ARM
 GPU packages are excluded. Neither these checks nor a package build prove GPU inference.
 
+To prove a Windows package on a machine with the card, unpack its ZIP and give the check the folder of
+``AccelerANTgine_demo.exe``::
+
+   python -I scripts/windows/check_gpu_detector_parity.py <folder> --device directml
+
+Use ``--device cuda`` for NVIDIA, and ``--directml-index`` when the AMD card is not the first DXGI adapter. The demo
+detects the objects of one photo on the CPU and twice on the GPU. The check fails when the results differ, or when a run
+used another provider. The workflow's ``gpu-profile`` job does the same.
+
 Both candidate workflows accept an optional ``invocation-scope``. Its default, ``default``,
 keeps the usual artifact names. A caller invoking a workflow more than once in the same run
 for overlapping GPU targets must use a distinct scope for each invocation: candidate

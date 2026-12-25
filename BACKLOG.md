@@ -52,7 +52,8 @@ says what each means). Effort S/M/L, impact ★ … ★★★.
 - [ ] **The NVIDIA packages have not run on a GPU they support** (S, ★★★). The Linux and Windows packages are built and
   passed on the CPU, and hosted runners have no GPU. Done on an RTX 30xx or newer when
   `compare_detector_parity.py` passes against the CPU and the profile shows the provider; the hub's
-  `docs/gpu-artifact-receipts.md` has the commands. DirectML on an NVIDIA card is unproven too.
+  `docs/gpu-artifact-receipts.md` has the commands. For the Windows ZIP, `check_gpu_detector_parity.py` in
+  `scripts/windows` does both. DirectML on an NVIDIA card is unproven too.
   The owner runs this on a machine with an NVIDIA GPU. No release until this and the Linux AMD check are done.
 
 - [ ] **AMD's plugin MIGraphX provider has not run from a package on a card** (M, ★★★; hub CON231 step 2).

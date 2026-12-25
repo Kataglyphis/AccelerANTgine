@@ -18,6 +18,13 @@ belongs in the **Changed** list below with that consequence spelled out.
 
 ## [Unreleased]
 
+### Added (2026-12-25, the Windows GPU packages compare detections)
+
+- `scripts/windows/check_gpu_detector_parity.py` runs the demo of an unpacked Windows ZIP on one photo, on the CPU and
+  twice on the GPU, with ANTfrastructure's `check_detector_parity.py`. The Windows GPU job read only which provider ran,
+  so wrong detections would have passed. It now ends with this check, which also works by hand.
+- The AMD package of 3 November (0.0.3) passes it on an RX 9070 XT with DirectML.
+
 ### Fixed (2026-12-25, a TOML config path that is a device or a folder)
 
 - `load_inference_config`, which reads the demo's `--config`, opened whatever existed. A folder was a `ParseError`, and
