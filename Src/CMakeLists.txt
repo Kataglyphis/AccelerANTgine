@@ -134,6 +134,7 @@ target_link_libraries(
          myproject_options
          nlohmann_json_modules
          tomlplusplus_modules
+         kataglyphis_native_headers
   PRIVATE spdlog::spdlog)
 
 # Link GStreamer and ONNX Runtime if available
@@ -170,10 +171,6 @@ if(UNIX AND NOT APPLE)
   target_link_options(${PROJECT_NAME} PUBLIC -pthread)
 endif()
 
-if(TARGET ${PROJECT_NAME} AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
-  message(STATUS "GCC detected — adding -MMD -MP to target ${PROJECT_NAME}")
-  target_compile_options(${PROJECT_NAME} PRIVATE $<$<COMPILE_LANGUAGE:CXX>:-MMD -MP>)
-endif()
 if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
   set_property(
     SOURCE ${KataglyphisCppProject_MODULES}

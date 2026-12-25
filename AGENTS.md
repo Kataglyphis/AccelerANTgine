@@ -14,11 +14,8 @@ the result. Its surfaces are a C API, Python bindings and a CLI. Most sources ar
 | `Test/` | The C++ suites `commit`, `compile`, `fuzz`, `golden` and `perf`; `common/` generates their ONNX models; `contract/` holds the text contract sources |
 | `cmake/` | This project's CMake policy only; every other module resolves from the hub |
 | `scripts/linux/`, `scripts/windows/` | Thin wrappers over hub drivers, and this project's payload |
-| `third_party/ANTfrastructure/` | The hub submodule: every reusable script, module and doc |
+| `third_party/ANTfrastructure/` | The hub submodule: every reusable script, module and doc, and the shared C++ headers (`shared/native/`) |
 | `third_party/ModelANT/` | The pinned, data-only inference contract the C++ tests read |
-
-OmniAccelerANT's plugin `packages/kataglyphis_native_inference` adds this checkout with
-`add_subdirectory()`; its apps see a change only after its pin bump.
 
 ## 2. What ANTfrastructure owns — links only
 
@@ -67,9 +64,9 @@ Each rule's why: [`engineering_notes.md`](docs/source/engineering_notes.md), unl
 - Append new error enum values, and export them in the Python bindings.
 - Keep asynchronous errors observable: `last_error()`, `set_error_callback`, `has_ended()`, `stream_error()`.
 - The C API (`Src/kataglyphis_c_api.h`, `kataglyphis_export.h`) is the ABI. Append to `kataglyphis_text_options`, guard by `struct_size`, update the `Test/compile` asserts ([text generation](docs/source/text_generation.rst)).
-- Note every C ABI change in `CHANGELOG.md`; it breaks OmniAccelerANT, which no build here sees.
+- Note every C ABI change in `CHANGELOG.md`.
 - A missing execution provider is `ProviderUnavailable`, never a silent CPU session.
-- Never edit `Src/ort_plugin_eps.hpp`: it is the hub's MIGraphX policy. Register MIGraphX once, never unregister it.
+- `third_party/ANTfrastructure/shared/native/ort_plugin_eps.hpp` is the MIGraphX policy. Register MIGraphX once, never unregister it.
 - Edit the COCO names in the hub. Quote every pipeline path with `quote_pipeline_value`.
 - Log from `Src/` through `kataglyphis::log`; never `g_print`, `printf` or `std::cout`.
 - ONNX Runtime is required and must be the family's chain build; never add a fallback or a download hint.
@@ -133,7 +130,7 @@ Programs: `AccelerANTgine_cli` and `AccelerANTgine_demo`. Workflows, each descri
 
 ## 6. Docs owned by this repo
 
-`run-lint-gates.sh --agents-drift` holds this file to the tree: fix a finding by naming the thing.
+`run-lint-gates.sh` holds this file to the tree: fix a finding by naming the thing.
 Update the docs in the same PR as the behaviour.
 
 | Page | Topic |

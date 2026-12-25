@@ -22,8 +22,8 @@ the demo's `--detector-image` wrote. `ci-build-and-test.sh` fetches `models/mode
 native Linux Debug lanes, and a missing model fails. A channel-swapped `preprocess_frame` drops a cat and
 fails it.
 
-The C API's `kataglyphis_add` reaches the Windows plugin through the header and the Linux plugin through
-`import kataglyphis.c_api;`, beside the text generator. `quote_pipeline_value` (`gstreamer_pipeline.ixx`) wraps
+The C API's `kataglyphis_add` reaches an embedder through the header or through `import kataglyphis.c_api;`,
+beside the text generator. `quote_pipeline_value` (`gstreamer_pipeline.ixx`) wraps
 each source, device and model value. The description functions beside each `create_*` builder let a test see
 the text a `" ! "` path produces, on a host without the elements.
 
@@ -33,7 +33,7 @@ register, such as DNNL without `libdnnl.so.3`, is `ProviderUnavailable` too, wit
 
 ## MIGraphX
 
-The hub's `Src/ort_plugin_eps.hpp` holds the path and registration policy. `Src/ort_plugin.hpp` only maps a
+The hub's `ort_plugin_eps.hpp` holds the path and registration policy. `Src/ort_plugin.hpp` only maps a
 provider to its hub row. `MigraphX` is the only row, and CUDA keeps its in-tree loading until the hub
 publishes its new NVIDIA image.
 
@@ -269,8 +269,8 @@ softokn and freebl sit beside `libnss3`. The `.deb` depends on glibc and EGL alo
 libcamera plugin links. `Src/bundled_gstreamer.cpp` sets the environment at load. It looks beside the
 library (embedded) and in `accelerantgine/` under it (this package, whose `libAccelerANTgine.so` sits in
 `lib/`). `AccelerANTgine --gst_check` prints each element's plugin file and fails on a missing one, or in a
-package on one loaded from outside it. The clean-host jobs run it on a bare Ubuntu. Embedded in
-OmniAccelerANT's plugin, none of this installs: that bundle carries its own.
+package on one loaded from outside it. The clean-host jobs run it on a bare Ubuntu. As a subproject, none of
+this installs.
 
 An in-process scan of a fresh registry can register webrtcsink before its encoders, and the stream then dies
 with `No codec available` on a filesystem that lists that plugin first. Linux installs the image's scanner

@@ -67,7 +67,8 @@ Files are kebab-case, one per platform and arch, with display names `<Platform> 
 or a GPU candidate. Both Windows container callers request `submodules: 'true'`: their build inputs are
 direct submodules, while a recursive checkout follows ANTfrastructure's documentation cycle.
 
-Only the `on:` filters and the inputs of `lint-gates.yml` stay local, `ratchets: true` among them. Every Pester
+Only the `on:` filters stay local, `script-suites` in `lint-gates.yml`, and the `[lint-gates]` table in
+`quality-report.toml`. Every Pester
 run takes the hub's `PESTER_VERSION`. `lint-gates.yml` runs the
 same aggregator as `bash scripts/linux/run-lint-gates.sh`, against the same root. Every workflow follows the
 hub's [workflow conventions](https://github.com/Kataglyphis/ANTfrastructure/blob/develop/docs/gate-history.md#six-fleet-workflow-conventions-workflow-lint).
@@ -304,4 +305,4 @@ These scripts are wrappers, not implementations: change behaviour upstream, not 
 | `scripts/linux/ci-release.sh` | `third_party/ANTfrastructure/linux/scripts/lib/cmake-build.sh` + `third_party/ANTfrastructure/linux/scripts/lib/app-packaging.sh`; `load_project_metadata` and `ensure_flatpak_tools` stay local |
 | `scripts/linux/ci-finalize.sh` | `third_party/ANTfrastructure/linux/scripts/01-core/bind-mount-ownership.sh`'s `fix_bind_mount_ownership` |
 | `scripts/linux/run-in-container.sh` | `third_party/ANTfrastructure/linux/scripts/run-in-ci-image.sh`, with named Cargo and sccache volumes |
-| `scripts/linux/run-lint-gates.sh` | `third_party/ANTfrastructure/linux/scripts/run-lint-gates.sh` over this repo's root, always with `--ratchets` as CI passes it |
+| `scripts/linux/run-lint-gates.sh` | `third_party/ANTfrastructure/linux/scripts/run-lint-gates.sh` over this repo's root |

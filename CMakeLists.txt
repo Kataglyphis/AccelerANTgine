@@ -39,6 +39,7 @@ list(
 include(PreventInSourceBuilds)
 include(ProjectOptions)
 include(MsvcRuntime)
+include(NativeHeaders)
 
 myproject_setup_options()
 
@@ -193,7 +194,7 @@ if(UNIX AND NOT APPLE)
     RENAME ${PROJECT_APP_ID}.svg)
 endif()
 
-# This tree only: embedded in a Flutter runner, CMAKE_SOURCE_DIR is the runner's, whose targets are not ours.
+# This tree only: as a subproject, CMAKE_SOURCE_DIR is the embedder's, whose targets are not ours.
 kataglyphis_check_msvc_runtime("${CMAKE_CURRENT_SOURCE_DIR}")
 
 include(CPackOptions)

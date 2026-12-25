@@ -269,13 +269,8 @@ inline auto device_path() -> std::filesystem::path
 // What outside_ascii_name appends, as the UTF-8 that a library call or a log line must receive.
 inline constexpr std::string_view kOutsideAsciiUtf8 = "-j\xC3\xB6rg-\xE6\xA8\xA1\xE5\x9E\x8B";
 
-// A name the Windows ANSI code page cannot spell, so path::string() throws there.
-inline auto outside_ascii_name(std::string_view stem) -> std::filesystem::path
-{
-    std::u8string name(stem.begin(), stem.end());
-    name += u8"-j\u00F6rg-\u6A21\u578B";
-    return name;
-}
+// A name the Windows ANSI code page cannot spell, so path::string() throws there. Defined in kataglyphis_test_paths.cpp.
+auto outside_ascii_name(std::string_view stem) -> std::filesystem::path;
 
 #ifdef KATAGLYPHIS_TINY_GENAI_MODEL
 // llguidance holds the tiny model to one key and three characters, so greedy decoding of abc must close the object.

@@ -57,7 +57,7 @@ says what each means). Effort S/M/L, impact ★ … ★★★.
   The owner runs this on a machine with an NVIDIA GPU. No release until this and the Linux AMD check are done.
 
 - [ ] **AMD's plugin MIGraphX provider has not run from a package on a card** (M, ★★★; hub CON231 step 2).
-  `ExecutionProvider::MigraphX` registers `libmigraphx-ep.so` through the hub's `Src/ort_plugin_eps.hpp`; with that
+  `ExecutionProvider::MigraphX` registers `libmigraphx-ep.so` through the hub's `ort_plugin_eps.hpp`; with that
   change (783eff5) the demo detector passed detector parity against the CPU on the RX 9070 XT. Since b133250 (hub
   2106f44c compares the AMD AppImage's ORT core after the image's strip) and e6cf3bd, `[ci gpu-lin]` builds the
   amd-x64 packages in `:latest-rocm` and their clean-host job passes (run 45987755762). Under WSL on the RX 9070 XT

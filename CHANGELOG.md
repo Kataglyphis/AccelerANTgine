@@ -11,12 +11,21 @@ every push to `main` releases `v<that version>` once every lane is green
 `## [<version>]` section as the notes. So before a merge, raise the version and
 turn `## [Unreleased]` into that section.
 
-A change here surfaces in OmniAccelerANT only once its
-`third_party/AccelerANTgine` pin is bumped (and thus in the in-tree
-`packages/kataglyphis_native_inference`), so anything that moves the C ABI
-belongs in the **Changed** list below with that consequence spelled out.
+Anything that moves the C ABI belongs in the **Changed** list below, with what
+an embedder has to change.
 
 ## [Unreleased]
+
+### Changed (2026-12-25, more comes from ANTfrastructure)
+
+- The eight shared C++ headers are read from the submodule through the hub's target `kataglyphis_native_headers`. Their
+  copies in `Src/` and `Test/common/` are gone.
+- `bundled_gstreamer.cpp` finds the library's folder with the hub's `module_directory`, in one loop for Linux and
+  Windows. `--gst_check` compares the plugin folders through the hub's `path_from_utf8`.
+- GCC builds no longer pass `-MMD`. It kept the submodule's headers out of the dependency files, so a changed header
+  would not have rebuilt the library. CMake writes these files itself.
+- The flags of the lint gates stand once, in the `[lint-gates]` table of `quality-report.toml`.
+- The Pester suites run on Linux in the hub's `cmake-product-pester.yml`, without the image.
 
 ### Changed (2026-12-25, the GPU packaging follows the hub)
 

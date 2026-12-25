@@ -35,8 +35,8 @@ Submodules (``.gitmodules``):
 
 - `ANTfrastructure <https://github.com/Kataglyphis/ANTfrastructure>`_ — the
   build hub: every reusable script, CMake module, PowerShell module and CI action
-  this repo runs comes from ``third_party/ANTfrastructure``, and its gitlink
-  decides what the lanes actually execute
+  this repo runs comes from ``third_party/ANTfrastructure``, and so do the shared C++
+  headers in the library. Its gitlink decides what the lanes actually execute
 - `ModelANT <https://github.com/Kataglyphis/ModelANT>`_ — the data-only inference
   contract the regression tests read
 - `nlohmann_json <https://github.com/nlohmann/json>`_
