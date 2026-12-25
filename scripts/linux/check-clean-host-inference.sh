@@ -34,8 +34,13 @@ if ! env LD_LIBRARY_PATH="$private" ldd "$libav" >"$work/libav.log" 2>&1 || grep
   echo 'GStreamer libav dependencies did not resolve' >&2
   exit 1
 fi
-plugin="$private/libmigraphx-ep.so"
-if [[ -f "$plugin" ]]; then plugin="$(realpath -e "$plugin")"; else plugin=; fi
+# A GPU package's plugin module, with the device and the provider name that need it.
+plugin=
+for row in migraphx:MIGraphX:libmigraphx-ep.so cuda:CUDAExecutionProvider:libonnxruntime_providers_cuda.so; do
+  [[ -f "$private/${row##*:}" ]] || continue
+  IFS=: read -r device provider plugin <<<"$row"
+  plugin="$(realpath -e "$private/$plugin")"
+done
 for mode in host bundled; do
   # A set plugin root is looked in first, and this check is of the package's own module.
   args=(env -u LD_LIBRARY_PATH -u KATAGLYPHIS_BUNDLED_GLIBC -u ORT_AMDGPU_EP_ROOT)
@@ -60,12 +65,12 @@ for mode in host bundled; do
   fi
   echo "$mode runtime: locked-model CPU inference passed"
   [[ -n "$plugin" ]] || continue
-  # A clean host has no AMD runtime: the named device must fail on the packaged module and never run on the CPU.
-  if (cd "$work" && "${args[@]}" "$demo" --onnx-only "${model_args[@]}" --device migraphx) >"$work/$mode-migraphx.log" 2>&1 ||
-    ! grep -Fq "MIGraphX from $plugin cannot run: " "$work/$mode-migraphx.log"; then
-    cat "$work/$mode-migraphx.log" >&2
-    echo "The $mode runtime did not refuse migraphx on its packaged plugin module" >&2
+  # A clean host has no GPU runtime: the named device must fail on the packaged module and never run on the CPU.
+  if (cd "$work" && "${args[@]}" "$demo" --onnx-only "${model_args[@]}" --device "$device") >"$work/$mode-gpu.log" 2>&1 ||
+    ! grep -Fq "$provider from $plugin cannot run: " "$work/$mode-gpu.log"; then
+    cat "$work/$mode-gpu.log" >&2
+    echo "The $mode runtime did not refuse $device on its packaged plugin module" >&2
     exit 1
   fi
-  echo "$mode runtime: migraphx was refused on the packaged plugin module"
+  echo "$mode runtime: $device was refused on the packaged plugin module"
 done

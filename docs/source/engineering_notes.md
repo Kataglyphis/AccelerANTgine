@@ -61,8 +61,8 @@ The hub's `ort_plugin_eps.hpp` holds each plugin's names and the path and regist
   ONNX Runtime on every Linux lane and nothing about a card. CUDA's tests start the program anew with a copy of
   the runtime that has the stand-in beside it, the only place the module is looked for.
 - Package checks unset `ORT_AMDGPU_EP_ROOT`, since inside the rocm image they would otherwise load the
-  image's module. On a clean host `check-clean-host-inference.sh` requires `--device migraphx` to fail on
-  the packaged module.
+  image's module. On a clean host `check-clean-host-inference.sh` requires a GPU package's own device to fail
+  on the packaged module.
 
 ## ONNX Runtime's one source
 

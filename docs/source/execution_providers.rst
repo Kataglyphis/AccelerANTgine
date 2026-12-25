@@ -64,8 +64,8 @@ on a card the package's ONNX Runtime has no kernel for (an A100 today) the reque
 ``ProviderUnavailable``, and the log names the card and its compute capability. Profiling is disabled unless ``--profile`` is
 provided; an embedder can set ``SessionConfig::profiling_prefix`` and call ``end_profiling()``.
 The Linux GPU workflow also runs the locked model on CPU from each finished package using both
-the host and bundled glibc loaders. From an AMD package it then requires ``--device migraphx`` to fail
-on the packaged plugin module: that host has no AMD runtime, and a CPU session in its place would be a
+the host and bundled glibc loaders. From a GPU package it then requires the package's own device to fail
+on the packaged plugin module: that host has no GPU runtime, and a CPU session in its place would be a
 silent fallback. Its optional self-hosted GPU job profiles the packaged demo
 from the tarball, extracted AppImage and extracted DEB; the runner needs ``dpkg-deb``. AppImage's
 normal entrypoint launches the main application, not the demo. A package's CPU inference alone does

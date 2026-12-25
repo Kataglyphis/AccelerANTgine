@@ -250,7 +250,7 @@
  {
   "id": "amd-plugin.clean-host-refusal",
   "target": "scripts/linux/check-clean-host-inference.sh",
-  "find": "    ! grep -Fq \"MIGraphX from $plugin cannot run: \" \"$work/$mode-migraphx.log\"; then",
+  "find": "    ! grep -Fq \"$provider from $plugin cannot run: \" \"$work/$mode-gpu.log\"; then",
   "replace": "    false; then",
   "test": "bash scripts/linux/tests/test-check-clean-host-inference.sh",
   "why": "A failure that names another module, or none, does not show that the package's own module was tried."
@@ -258,10 +258,10 @@
  {
   "id": "amd-plugin.clean-host-cpu-fallback",
   "target": "scripts/linux/check-clean-host-inference.sh",
-  "find": "--device migraphx) >\"$work/$mode-migraphx.log\" 2>&1 ||",
-  "replace": "--device migraphx) >\"$work/$mode-migraphx.log\" 2>&1 && false ||",
+  "find": "--device \"$device\") >\"$work/$mode-gpu.log\" 2>&1 ||",
+  "replace": "--device \"$device\") >\"$work/$mode-gpu.log\" 2>&1 && false ||",
   "test": "bash scripts/linux/tests/test-check-clean-host-inference.sh",
-  "why": "A migraphx request that succeeds on a host without the AMD runtime ran on the CPU."
+  "why": "A GPU request that succeeds on a host without the vendor's runtime ran on the CPU."
  },
  {
   "id": "amd-plugin.clean-host-package-module",
@@ -270,6 +270,14 @@
   "replace": "args=(env -u LD_LIBRARY_PATH -u KATAGLYPHIS_BUNDLED_GLIBC)",
   "test": "bash scripts/linux/tests/test-check-clean-host-inference.sh",
   "why": "With the plugin root set the engine loads the image's module, and the package's is never tried."
+ },
+ {
+  "id": "cuda-plugin.clean-host-refusal",
+  "target": "scripts/linux/check-clean-host-inference.sh",
+  "find": " cuda:CUDAExecutionProvider:libonnxruntime_providers_cuda.so",
+  "replace": "",
+  "test": "bash scripts/linux/tests/test-check-clean-host-inference.sh",
+  "why": "An NVIDIA package whose own module is never tried would first fail on the card."
  },
  {
   "id": "amd-plugin.parity-package-module",
