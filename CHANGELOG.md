@@ -28,6 +28,8 @@ an embedder has to change.
 - A card without a CUDA kernel is named again. The plugin's error no longer holds the name
   `cudaErrorNoKernelImageForDevice` that the probe looked for, so the texts now come from the hub's `lacks_cuda_kernel`.
 - `device_id` still is the card's number in CUDA, although the plugin lists the cards in the system's order.
+- The text generator registers the plugin before GenAI loads a model with `Cuda`. Unregistered, GenAI asks the module for
+  the entry it no longer has. Without the module `initialize` is `ProviderUnavailable` and `last_error()` names the file.
 - No NVIDIA card has run this yet (`BACKLOG.md`).
 
 ### Removed (2026-12-25, the placeholder licence text and the sponsor file's copy)

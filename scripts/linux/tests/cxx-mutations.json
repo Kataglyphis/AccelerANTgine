@@ -142,5 +142,13 @@
   "replace": "run_error.find(\"no kernel image is available\") == std::string_view::npos",
   "test": "bash scripts/linux/cxx-mutation-test.sh '^(CudaProbe|OrtPlugin)\\.'",
   "why": "The error's name alone also says that the card has no kernel."
+ },
+ {
+  "id": "cxx.text-cuda-plugin-unregistered",
+  "target": "Src/text_generation.cpp",
+  "find": "auto registered = inference::register_plugin(provider); !registered",
+  "replace": "std::expected<void, std::string> registered; !registered",
+  "test": "bash scripts/linux/cxx-mutation-test.sh '^TextGenerationSetup\\.'",
+  "why": "GenAI's cuda fails on the plugin module unless ONNX Runtime knows it already."
  }
 ]

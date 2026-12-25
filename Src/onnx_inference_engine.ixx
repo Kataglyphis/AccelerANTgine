@@ -192,6 +192,9 @@ class KATAGLYPHIS_CPP_API OnnxInferenceEngine
 // Whether the loaded ONNX Runtime was built with provider; for a plugin provider, whether its module is on disk.
 [[nodiscard]] KATAGLYPHIS_CPP_API auto provider_available(ExecutionProvider provider) -> bool;
 
+// Makes a plugin provider known to every library that shares this ONNX Runtime; any other provider needs nothing.
+[[nodiscard]] KATAGLYPHIS_CPP_API auto register_plugin(ExecutionProvider provider) -> std::expected<void, std::string>;
+
 [[nodiscard]] KATAGLYPHIS_CPP_API auto create_default_session_config(const std::filesystem::path &model_path)
   -> SessionConfig;
 

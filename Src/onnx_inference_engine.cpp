@@ -816,6 +816,19 @@ KATAGLYPHIS_CPP_API auto provider_available(ExecutionProvider provider) -> bool
     return available_by_name(provider_name(provider));
 }
 
+KATAGLYPHIS_CPP_API auto register_plugin(ExecutionProvider provider) -> std::expected<void, std::string>
+{
+    const auto *plugin = ort_plugin::plugin_for(provider);
+    if (plugin == nullptr) { return {}; }
+    const Ort::Env env(OrtLoggingLevel::ORT_LOGGING_LEVEL_WARNING, "KataglyphisOnnxRuntime");
+    // The options are thrown away: the append registers the module for good and shows that it offers a device.
+    Ort::SessionOptions options;
+    if (auto reason = append_plugin(env, options, provider, *plugin, 0); !reason.empty()) {
+        return std::unexpected(std::move(reason));
+    }
+    return {};
+}
+
 KATAGLYPHIS_CPP_API auto shipped_ort_threads() -> int
 {
     constexpr int kMaxThreads = 8;

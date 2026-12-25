@@ -54,8 +54,8 @@ says what each means). Effort S/M/L, impact ★ … ★★★.
   NVIDIA images of 2026-11-28 need it, and only a stand-in module has tested that. Done on an RTX 20xx or newer when
   `compare_detector_parity.py` passes against the CPU and the profile shows the provider; the hub's
   `docs/gpu-artifact-receipts.md` has the commands. For the Windows ZIP, `check_gpu_detector_parity.py` in
-  `scripts/windows` does both. Unproven too: `--device-id 1` on a host with two cards, a card without a kernel, and
-  DirectML on an NVIDIA card.
+  `scripts/windows` does both. Unproven too: `--device-id 1` on a host with two cards, a card without a kernel, the
+  text generator with `Cuda`, and DirectML on an NVIDIA card.
   The owner runs this on a machine with an NVIDIA GPU. No release until this and the Linux AMD check are done.
 
 - [ ] **AMD's plugin MIGraphX provider has not run from a package on a card** (M, ★★★; hub CON231 step 2).

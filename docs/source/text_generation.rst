@@ -25,9 +25,10 @@ the shipped trees.
 ``initialize(model_dir, provider)`` reads a GenAI model directory: ``genai_config.json``, the ONNX
 files and the tokenizer. ``ExecutionProvider::Cpu`` clears the providers the config names;
 ``Cuda`` and ``DirectML`` append ``cuda`` or ``dml`` and fail with ``ProviderUnavailable`` where the
-library lacks them. The enum is the detector's (``kataglyphis.execution_provider``); ``MigraphX``,
-``Xnnpack`` and ``Dnnl``, which GenAI has no route to, return ``ProviderUnavailable`` before any
-library is loaded.
+library lacks them. GenAI's ``cuda`` takes ONNX Runtime's CUDA plugin. ``Cuda`` therefore registers
+that module first. Without the module or a card it is ``ProviderUnavailable``, and ``last_error()``
+says why. The enum is the detector's (``kataglyphis.execution_provider``); ``MigraphX``, ``Xnnpack``
+and ``Dnnl``, which GenAI has no route to, return ``ProviderUnavailable`` before any library is loaded.
 
 Generating
 ----------
