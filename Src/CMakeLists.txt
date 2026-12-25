@@ -132,7 +132,7 @@ target_link_libraries(
          myproject_options
          nlohmann_json_modules
          tomlplusplus_modules
-  PRIVATE GSL spdlog::spdlog)
+  PRIVATE spdlog::spdlog)
 
 # Link GStreamer and ONNX Runtime if available
 if(TARGET PkgConfig::GSTREAMER)

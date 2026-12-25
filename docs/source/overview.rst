@@ -50,7 +50,6 @@ Fetched at configure (``third_party/ANTfrastructure/cmake/FamilyDependencies.cma
 
 - `abseil <https://github.com/abseil/abseil-cpp>`_ — pinned at or above the
   version FUZZTEST pins (``AGENTS.md`` § 3)
-- `GSL <https://github.com/microsoft/GSL>`_
 - `gtest <https://github.com/google/googletest>`_
 - `corrosion-rs <https://github.com/corrosion-rs/corrosion>`_
 

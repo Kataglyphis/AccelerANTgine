@@ -1,7 +1,7 @@
 set(CMAKE_CXX_CLANG_TIDY "")
 set(CMAKE_C_CLANG_TIDY "")
 
-# The pins of Abseil, googletest, GSL and Corrosion are the hub's.
+# The pins of Abseil, googletest and Corrosion are the hub's.
 include(FamilyDependencies)
 
 # Directory options, not CMAKE_CXX_FLAGS: try_compile checks run unoptimised, where _FORTIFY_SOURCE warns.
@@ -73,9 +73,6 @@ kataglyphis_fuzztest_enabled(_kataglyphis_fuzz)
 if(_kataglyphis_fuzz)
   kataglyphis_add_fuzztest("${CMAKE_CURRENT_SOURCE_DIR}/FUZZTEST")
 endif()
-
-kataglyphis_declare_dependencies(GSL)
-FetchContent_MakeAvailable(GSL)
 
 if(myproject_DISABLE_EXCEPTIONS)
   set(SPDLOG_NO_EXCEPTIONS

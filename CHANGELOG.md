@@ -18,6 +18,11 @@ belongs in the **Changed** list below with that consequence spelled out.
 
 ## [Unreleased]
 
+### Removed (2026-12-25, GSL, which nothing used)
+
+- Every configure fetched Microsoft's GSL, and the library and three test suites linked it. No source includes a header
+  of it, so the fetch and the links are gone.
+
 ### Fixed (2026-12-23, the riscv64 build finds the C++ standard module)
 
 - With the new CI image, CMake stopped at its first compiler check: `Cannot find source file: .../bits/std.cc`. The
