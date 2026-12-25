@@ -7,6 +7,8 @@ if [[ $# -lt 2 || $# -gt 3 ]]; then
   exit 2
 fi
 kind=$1 target=$2 model=${3:-}
+# shellcheck source=/dev/null
+source "$(dirname "${BASH_SOURCE[0]}")/../../third_party/ANTfrastructure/linux/scripts/lib/gpu-profile-env.sh"
 work="$(mktemp -d "${RUNNER_TEMP:-${TMPDIR:-/tmp}}/accelerantgine-cpu-check.XXXXXXXX")"
 trap 'rm -rf -- "$work"' EXIT
 case "$kind" in
@@ -42,8 +44,8 @@ for row in migraphx:MIGraphX:libmigraphx-ep.so cuda:CUDAExecutionProvider:libonn
   plugin="$(realpath -e "$private/$plugin")"
 done
 for mode in host bundled; do
-  # A set plugin root is looked in first, and this check is of the package's own module.
-  args=(env -u LD_LIBRARY_PATH -u KATAGLYPHIS_BUNDLED_GLIBC -u ORT_AMDGPU_EP_ROOT)
+  # No setting of the host: a set plugin root, for one, is looked in first, and this check is of the package's own module.
+  args=(gpu_package_env -u LD_LIBRARY_PATH)
   if [[ "$mode" == bundled ]]; then args+=(KATAGLYPHIS_BUNDLED_GLIBC=1); fi
   if ! (cd "$work" && "${args[@]}" "$demo" --onnx-only "${model_args[@]}" --device cpu) >"$work/$mode.log" 2>&1; then
     cat "$work/$mode.log" >&2

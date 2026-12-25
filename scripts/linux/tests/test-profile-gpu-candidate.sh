@@ -22,7 +22,7 @@ case "$1" in
   *) exit 1 ;;
 esac
 [[ "$2" == *"/$kind"* || "$kind" == appimage ]]
-[[ "$4" == "$RUNNER_TEMP"/accelerantgine-profile.*/"$kind"-detector-parity ]]
+[[ "$4" == ${TEST_EVIDENCE:?}/"$kind"-detector-parity ]]
 printf '%s parity\n' "$kind" >>"${TEST_DEMO_LOG:?}"
 [[ "${FAIL_PARITY_KIND:-}" != "$kind" ]]
 STUB
@@ -50,7 +50,7 @@ case "$0" in
   *) echo 'Demo not run from the candidate payload' >&2; exit 1 ;;
 esac
 [[ "$GST_REGISTRY_1_0" == "$RUNNER_TEMP"/accelerantgine-profile.*/"$kind"-gst-registry.bin ]]
-[[ "$profile" == "$RUNNER_TEMP"/accelerantgine-profile.*/"$kind"-* ]]
+[[ "$profile" == ${TEST_EVIDENCE:?}/"$kind"-* ]]
 printf '%s %s %s\n' "$kind" "$1" "$mode" >> "${TEST_DEMO_LOG:?}"
 printf '[]\n' > "$profile.json"
 STUB
@@ -83,7 +83,7 @@ printf 'Package: accelerantgine-fixture\nVersion: 1\nArchitecture: all\nMaintain
 dpkg-deb --build --root-owner-group "$work/deb-package" "$work/artifacts/candidate.deb" >/dev/null
 cp -a "$work/bundle" "$work/appimage-tree"
 export PATH="$work/bin:$PATH" TEST_DEMO_LOG="$work/demo.log" RUNNER_TEMP="$work"
-export TEST_APPIMAGE_TREE="$work/appimage-tree"
+export TEST_APPIMAGE_TREE="$work/appimage-tree" TEST_EVIDENCE="$work/accelerantgine-profile.*"
 export TEST_MODEL="$work/model.onnx"
 touch "$TEST_MODEL"
 export LD_LIBRARY_PATH="$work/gpu-sdk" TEST_SDK_PATH="$work/gpu-sdk"
@@ -110,6 +110,10 @@ bash "$profile" "$work/artifacts" "$work/model.onnx" cuda
 [[ "$(cat "$TEST_DEMO_LOG")" == $'tar --onnx-only default\ntar --video-check cuda\ntar parity\nappimage --onnx-only default\nappimage --video-check cuda\nappimage parity\ndeb --onnx-only default\ndeb --video-check cuda\ndeb parity' ]] || {
   echo 'Expected direct and video profiling from every package' >&2; exit 1;
 }
+mkdir "$work/evidence"
+GPU_EVIDENCE_DIR="$work/evidence" TEST_EVIDENCE="$work/evidence" bash "$profile" "$work/artifacts" "$work/model.onnx" cuda
+kept=("$work/evidence"/*-{ort,video}-profile.json)
+[[ ${#kept[@]} -eq 6 && -s ${kept[0]} ]] || { echo 'A check for a receipt did not keep its profiles' >&2; exit 1; }
 for kind in tar appimage deb; do
   if FAIL_PARITY_KIND="$kind" bash "$profile" "$work/artifacts" "$work/model.onnx" cuda >/dev/null 2>&1; then
     echo "Rejected $kind detector parity was accepted" >&2; exit 1

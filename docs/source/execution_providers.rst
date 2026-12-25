@@ -66,15 +66,15 @@ provided; an embedder can set ``SessionConfig::profiling_prefix`` and call ``end
 The Linux GPU workflow also runs the locked model on CPU from each finished package using both
 the host and bundled glibc loaders. From a GPU package it then requires the package's own device to fail
 on the packaged plugin module: that host has no GPU runtime, and a CPU session in its place would be a
-silent fallback. Its optional self-hosted GPU job profiles the packaged demo
-from the tarball, extracted AppImage and extracted DEB; the runner needs ``dpkg-deb``. AppImage's
+silent fallback. The check on a machine with the GPU (:ref:`gpu-package-candidates`) profiles the packaged demo
+from the tarball, extracted AppImage and extracted DEB; the machine needs ``dpkg-deb``. AppImage's
 normal entrypoint launches the main application, not the demo. A package's CPU inference alone does
 not establish GPU use.
 To check the real video path as well, replace ``--onnx-only`` with ``--video-check``. This
 creates one synthetic GStreamer video frame, preprocesses it through the same
 ``VideoDetectorPipeline`` used by applications, and runs the selected ONNX Runtime provider.
-When ``--profile`` is supplied, verify that profile with the same provider checker. The GPU
-workflow checks both the direct ONNX and video profiles; the video check does not need the
+When ``--profile`` is supplied, verify that profile with the same provider checker. The check of a
+GPU package verifies both the direct ONNX and video profiles; the video check does not need the
 optional GStreamer tensor inference plugins.
 The camera and video detection factories also accept a ``YoloConfig`` overload, so callers can
 select its execution provider and device instead of the path-only factories' CPU default.
@@ -177,9 +177,31 @@ GPU package candidates run on request:
 `Linux <https://github.com/Kataglyphis/AccelerANTgine/actions/workflows/linux-gpu-candidate.yml>`__
 (NVIDIA x64 and arm64, AMD x64) and
 `Windows <https://github.com/Kataglyphis/AccelerANTgine/actions/workflows/windows-gpu-candidates.yml>`__
-(NVIDIA and AMD x64). Download a successful run's artifacts after signing in. They are unverified,
-separate from releases, and need the host's GPU driver and runtime. Open blockers are in
-``BACKLOG.md``; the CPU lanes are unaffected.
+(NVIDIA and AMD x64). Download a successful run's artifacts after signing in. They are unverified
+and need the host's GPU driver and runtime. Open blockers are in ``BACKLOG.md``.
+
+A release ships a GPU package only after it ran on a GPU. No hosted runner has one, so the owner's machine
+proves it. ANTfrastructure describes the
+`receipts <https://github.com/Kataglyphis/ANTfrastructure/blob/develop/docs/gpu-hand-receipts.md>`__ in full, and
+``.github/gpu-packages.json`` names our packages and their checks:
+
+1. A candidate workflow builds the packages. Its ``clean-host`` job runs the same bytes on a runner without a GPU,
+   on the CPU.
+2. On a machine with the card, check out the run's commit and check the same run's packages::
+
+      python3 third_party/ANTfrastructure/shared/python/gpu_hand_run.py <run id> linux-amd-x64
+
+   The other variants are ``linux-nvidia-x64``, ``windows-nvidia-x64`` and ``windows-amd-x64``. Windows starts it with
+   ``python``. ``--device-index`` names another card than the first. Under WSL the check cannot write into the
+   checkout, so fetch the model before it::
+
+      python3 -I third_party/ANTfrastructure/linux/scripts/lib/fetch-data-lock.py --lock models/models.lock
+
+3. A release waits for the owner's approval. Its ``gpu-promote`` job then compares both receipts with the packages,
+   and without them the release fails.
+
+Nobody has a Linux arm64 machine with an NVIDIA card. Those packages are built and checked on the CPU, but no
+release ships them.
 
 For a top-level Windows x64 GPU candidate, run
 ``Build-Windows.ps1 -BuildTargets clangcl-release -OrtVariant nvidia`` inside the registry's
@@ -194,21 +216,20 @@ provider DLLs matching the same wheel. The AMD check also requires x64 DirectML 
 that wheel, as does the NVIDIA check when the image includes DirectML. An image's DNNL provider must match too.
 The DirectML DLL is checked against the image copy and covered by the vendor-license notice.
 The candidate build verifies the finished ZIP, MSI and MSIX provider bytes.
-The manually dispatched Windows GPU workflow labels its outputs unverified and is separate
-from releases. Linux and Windows candidate uploads use attempt-specific names and are not
+Linux and Windows candidate uploads use attempt-specific names and are not
 overwritten; rerun the producer as well when repeating a downstream-only check. The MSI upgrade identity and MSIX
 package identity are shared with the CPU build, so switching variants replaces or requires
 uninstalling the existing installation; they cannot be installed side by side. Windows ARM
 GPU packages are excluded. Neither these checks nor a package build prove GPU inference.
 
-To prove a Windows package on a machine with the card, unpack its ZIP and give the check the folder of
+To compare the detections of a Windows package alone, unpack its ZIP and give the check the folder of
 ``AccelerANTgine_demo.exe``::
 
    python -I scripts/windows/check_gpu_detector_parity.py <folder> --device directml
 
 Use ``--device cuda`` for NVIDIA, and ``--directml-index`` when the AMD card is not the first DXGI adapter. The demo
 detects the objects of one photo on the CPU and twice on the GPU. The check fails when the results differ, or when a run
-used another provider. The workflow's ``gpu-profile`` job does the same.
+used another provider. ``Test-GpuPackage.ps1``, the check for the receipt, ends with it.
 
 Both candidate workflows accept an optional ``invocation-scope``. Its default, ``default``,
 keeps the usual artifact names. A caller invoking a workflow more than once in the same run
@@ -216,23 +237,16 @@ for overlapping GPU targets must use a distinct scope for each invocation: candi
 artifacts and concurrency groups include that scope. Scopes start with a lowercase letter,
 contain only lowercase letters, digits or hyphens, and are at most 32 characters. Reusing a
 scope for overlapping calls can cancel or fail one call; it does not replace prior artifacts.
-Concurrency is applied per build, clean-host, profile or staging job and GPU target after
+Concurrency is applied per build or clean-host job and GPU target after
 scope validation. A later ordinary dispatch therefore queues or cancels matching jobs,
 not an entire earlier workflow; jobs in other phases may still finish.
 
 Linux GPU packaging requires the shared ANTfrastructure staging and external-runtime closure APIs.
 The recorded hub pin has them, and configure checks for them (``cmake/OrtPackageVariant.cmake``);
-what still stops a candidate is in ``BACKLOG.md``. The manually dispatched
-``Linux GPU package candidates`` workflow is separate from releases and labels its artifacts
-unverified by default; its clean-host job checks CPU inference, not GPU inference. Its optional
+what still stops a candidate is in ``BACKLOG.md``. The clean-host job of ``Linux GPU package candidates``
+checks CPU inference, not GPU inference. The workflow's optional
 ``gpu-tuple`` input defaults to ``all`` and also accepts ``nvidia-x64``, ``nvidia-arm64`` or
 ``amd-x64``; selecting one runs that combination independently of the others.
 If one build fails, clean-host checks still run for the other selected candidates; a missing
-candidate fails its own check. Hardware profiling and promotion wait for all selected builds
-and clean-host checks, so select a single tuple to verify it independently of a failing one.
-The ``promote-verified`` input requires ``verify-gpu`` and passing CPU/GPU detector parity on
-supported hardware before any package is staged. It requires matching clean-host and hardware
-profile receipts from the current run attempt for each tuple's DEB, tarball and AppImage.
-The checked artifact is separate from releases. The receipts rely on trusted workflow
-and GPU runners; they are not independently signed. A successful package build does
-not prove GPU execution: verify a model on the target GPU.
+candidate fails its own check. The receipts rely on trusted workflows and on the owner's machine;
+they are not independently signed.

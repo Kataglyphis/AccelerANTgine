@@ -34,6 +34,24 @@ an embedder has to change.
   vendor's runtime the request must fail on the packaged module.
 - No NVIDIA card has run this yet (`BACKLOG.md`).
 
+### Changed (2026-12-25, a GPU package ships only after a run on a GPU)
+
+- A release took every GPU package that started on a runner without a GPU. It now ships one only with two receipts for
+  its exact bytes: the clean runner's, and one from the owner's machine, where ANTfrastructure's `gpu_hand_run.py` runs
+  the check. `release.yml` waits for the owner's approval and fails without them. The Linux arm64 packages for NVIDIA
+  no longer ship, because nobody has a machine to check them on, and a release no longer builds them.
+- `.github/gpu-packages.json` names the packages and their checks once, and `gpu-receipt.yml` files a receipt. The jobs
+  for self-hosted runners are gone, with the inputs `verify-gpu`, `promote-verified` and `amd-device-index` and our
+  scripts for the matrix, the producer's proof and the promotion. ANTfrastructure's workflows and scripts replace them.
+- `Test-GpuPackage.ps1` checks the finished Windows ZIP for both receipts. Those steps stood in the workflow, and
+  ANTfrastructure's `WindowsGpuPackageCheck.Common` has the ones that every repository needs. The clean runner now
+  starts the program from the ZIP, not from the build's folder.
+- `ci-gpu-candidate.sh` reads `GPU_VENDOR` instead of `GPU_VARIANT`, and checks the image with ANTfrastructure's
+  `check-gpu-image-runtime.sh`. That one also wants the ONNX Runtime headers, and for AMD the plugin's texts.
+- The build job now runs the clean host's commands with stand-ins before it pulls the image, and fails when one checks
+  nothing. ANTfrastructure's `gpu_packages.py` asks in the first job whether the pinned hub has what we call. CMake
+  asks it too, and the list is in `.github/gpu-packages.json`. `cmake/VerifyGpuPackagingHub.cmake` is gone.
+
 ### Removed (2026-12-25, the placeholder licence text and the sponsor file's copy)
 
 - `LICENSE.rtf` held one sentence and no licence, and nothing read it. The MSI makes its RTF from `LICENSE`.

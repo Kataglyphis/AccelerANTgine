@@ -208,12 +208,12 @@
   "why": "A library among another's headers, as fmt in spdlog, needs its own row."
  },
  {
-  "id": "amd-plugin.candidate-preflight",
+  "id": "gpu-candidate.image-check",
   "target": "scripts/linux/ci-gpu-candidate.sh",
-  "find": "[[ -f \"${module}\" ]] || {",
-  "replace": "true || {",
+  "find": "bash \"${hub}/linux/scripts/06-packaging/check-gpu-image-runtime.sh\" \"${provider}\"\n",
+  "replace": "",
   "test": "bash scripts/linux/tests/test-ci-gpu-candidate.sh",
-  "why": "An AMD candidate built in an image without the plugin module would fail hours later, or ship without it."
+  "why": "A candidate built in an image without the GPU runtime would fail hours later, or ship without it."
  },
  {
   "id": "gpu-package.model",
@@ -266,7 +266,7 @@
  {
   "id": "amd-plugin.clean-host-package-module",
   "target": "scripts/linux/check-clean-host-inference.sh",
-  "find": "args=(env -u LD_LIBRARY_PATH -u KATAGLYPHIS_BUNDLED_GLIBC -u ORT_AMDGPU_EP_ROOT)",
+  "find": "args=(gpu_package_env -u LD_LIBRARY_PATH)",
   "replace": "args=(env -u LD_LIBRARY_PATH -u KATAGLYPHIS_BUNDLED_GLIBC)",
   "test": "bash scripts/linux/tests/test-check-clean-host-inference.sh",
   "why": "With the plugin root set the engine loads the image's module, and the package's is never tried."
@@ -296,14 +296,6 @@
   "why": "A profile run inside the rocm image would load the image's module, not the package's."
  },
  {
-  "id": "windows-gpu.parity-verdict",
-  "target": ".github/workflows/windows-gpu-candidates.yml",
-  "find": "          if ($LASTEXITCODE -ne 0) { throw 'The packaged demo does not detect the same on the GPU as on the CPU.' }\n",
-  "replace": "",
-  "test": "python3 scripts/windows/tests/test_gpu_detector_parity.py",
-  "why": "PowerShell goes on after a failed program, so the job would pass with other detections on the GPU."
- },
- {
   "id": "windows-gpu.parity-model",
   "target": "scripts/windows/check_gpu_detector_parity.py",
   "find": "    run([sys.executable, \"-I\", str(HUB / shared.MODEL_CHECK), *models])\n",
@@ -321,11 +313,19 @@
  },
  {
   "id": "amd-plugin.hub-api",
-  "target": "cmake/OrtPackageVariant.cmake",
-  "find": "message(FATAL_ERROR \"GPU packaging needs ANTfrastructure's plugin MIGraphX module staging and proof\")",
-  "replace": "message(STATUS \"GPU packaging needs ANTfrastructure's plugin MIGraphX module staging and proof\")",
+  "target": ".github/gpu-packages.json",
+  "find": " \"ort_assert_plugin_module()\",",
+  "replace": "",
   "test": "bash scripts/linux/tests/test-ort-package-variant.sh",
   "why": "A hub pin without the plugin module API would stage the old layout or fail deep inside an install."
+ },
+ {
+  "id": "gpu-package.pinned-hub",
+  "target": "cmake/OrtPackageVariant.cmake",
+  "find": "    message(FATAL_ERROR \"GPU packaging needs another pin of ANTfrastructure:",
+  "replace": "    message(STATUS \"GPU packaging needs another pin of ANTfrastructure:",
+  "test": "bash scripts/linux/tests/test-ort-package-variant.sh",
+  "why": "A GPU build with a hub that lacks an API would fail deep inside an install, or not at all."
  },
  {
   "id": "amd-plugin.appimage-patch",
@@ -430,14 +430,6 @@
   "replace": "\t\t--docs-out \"${DOCS_OUT}\"\n",
   "test": "bash scripts/linux/tests/test-ci-run-all-parts.sh",
   "why": "A failed docs build would otherwise pass on the finalize step's status."
- },
- {
-  "id": "gpu-candidate.upload-listing-wait",
-  "target": ".github/workflows/linux-gpu-candidate.yml",
-  "find": "      - name: Wait for the artifact listing to show the upload\n        run: sleep 90\n",
-  "replace": "",
-  "test": "python3 scripts/linux/tests/test-gpu-producer-proof.py",
-  "why": "The download by ID right after a large upload found the run's other artifacts but not this one in two of three runs."
  },
  {
   "id": "container-guard.entry-call",

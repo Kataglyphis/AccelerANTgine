@@ -15,7 +15,7 @@ set -euo pipefail
 [[ ( $# -eq 3 || $# -eq 5 ) && ( $1 == --onnx-only || $1 == --video-check ) ]]
 device=${!#}
 if [[ $# -eq 5 ]]; then [[ $2 == --model && $4 == --device ]]; else [[ $2 == --device ]]; fi
-[[ -z ${LD_LIBRARY_PATH+x} && -z ${ORT_AMDGPU_EP_ROOT+x} ]]
+for name in LD_LIBRARY_PATH LD_PRELOAD LD_AUDIT ORT_DYLIB_PATH ORT_AMDGPU_EP_ROOT KATAGLYPHIS_ONNX_MODEL KATAGLYPHIS_ONNX_BACKEND; do [[ ! -v $name ]]; done
 if [[ $device != cpu ]]; then
   case "$device" in
     migraphx) provider=MIGraphX name=libmigraphx-ep.so ;;
@@ -57,6 +57,7 @@ STUB
 chmod +x "$work/usr/bin/AccelerANTgine_demo" "$work/bin/ldd" "$work/fake.AppImage"
 export PATH="$work/bin:$PATH"
 export LD_LIBRARY_PATH=/untrusted KATAGLYPHIS_BUNDLED_GLIBC=unexpected
+export LD_PRELOAD='' LD_AUDIT='' ORT_DYLIB_PATH=/untrusted KATAGLYPHIS_ONNX_MODEL=/untrusted KATAGLYPHIS_ONNX_BACKEND=unexpected
 bash "$check" --demo "$work/usr/bin/AccelerANTgine_demo" "$work/model.onnx"
 bash "$check" --appimage "$work/fake.AppImage" "$work/model.onnx"
 [[ "$(cat "$work/modes")" == $'host --onnx-only\nhost --video-check\n1 --onnx-only\n1 --video-check\nhost --onnx-only\nhost --video-check\n1 --onnx-only\n1 --video-check' ]]

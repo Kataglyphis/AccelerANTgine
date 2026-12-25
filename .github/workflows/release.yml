@@ -90,7 +90,11 @@ jobs:
     permissions:
       contents: read
       packages: read
+      actions: read
     uses: ./.github/workflows/linux-gpu-candidate.yml
+    # A candidate that never ships must not stop a release.
+    with:
+      gpu-tuple: shipped
     secrets: inherit
 
   gpu-win:
@@ -98,12 +102,28 @@ jobs:
     permissions:
       contents: read
       packages: read
+      actions: read
     uses: ./.github/workflows/windows-gpu-candidates.yml
     secrets: inherit
 
-  # needs: every lane, so one red or cancelled lane means no tag and no release.
+  # Gives the GPU packages the names a release collects, once their receipts from a clean host and from the owner's GPU are there; it waits for the owner's approval.
+  gpu-promote:
+    needs: [gpu-lin, gpu-win]
+    if: ${{ !inputs.dry-run }}
+    permissions:
+      contents: read
+      actions: read
+    uses: Kataglyphis/ANTfrastructure/.github/workflows/gpu-promote.yml@develop
+
+  # needs: every lane, so one red or cancelled lane means no tag and no release; only a dry run goes on without the promotion.
   release:
-    needs: [linux-x64, fuzz, linux-arm64, linux-riscv64, windows-x64, windows-arm64-cross, gpu-lin, gpu-win]
+    needs: [linux-x64, fuzz, linux-arm64, linux-riscv64, windows-x64, windows-arm64-cross, gpu-lin, gpu-win, gpu-promote]
+    if: >-
+      !cancelled() && needs.linux-x64.result == 'success' && needs.fuzz.result == 'success'
+      && needs.linux-arm64.result == 'success' && needs.linux-riscv64.result == 'success'
+      && needs.windows-x64.result == 'success' && needs.windows-arm64-cross.result == 'success'
+      && needs.gpu-lin.result == 'success' && needs.gpu-win.result == 'success'
+      && (needs.gpu-promote.result == 'success' || (inputs.dry-run && needs.gpu-promote.result == 'skipped'))
     permissions:
       contents: write
     uses: Kataglyphis/ANTfrastructure/.github/workflows/release-publish.yml@develop

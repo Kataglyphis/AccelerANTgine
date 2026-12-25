@@ -51,12 +51,12 @@ says what each means). Effort S/M/L, impact ★ … ★★★.
 
 - [ ] **The NVIDIA packages have not run on a GPU they support** (S, ★★★). The Linux and Windows packages are built and
   passed on the CPU, and hosted runners have no GPU. Since 2026-12-25 the engine registers CUDA as a plugin, as the
-  NVIDIA images of 2026-11-28 need it, and only a stand-in module has tested that. Done on an RTX 20xx or newer when
-  `compare_detector_parity.py` passes against the CPU and the profile shows the provider; the hub's
-  `docs/gpu-artifact-receipts.md` has the commands. For the Windows ZIP, `check_gpu_detector_parity.py` in
-  `scripts/windows` does both. Unproven too: `--device-id 1` on a host with two cards, a card without a kernel, the
-  text generator with `Cuda`, and DirectML on an NVIDIA card.
-  The owner runs this on a machine with an NVIDIA GPU. No release until this and the Linux AMD check are done.
+  NVIDIA images of 2026-11-28 need it, and only a stand-in module has tested that. Done when the hub's
+  `gpu_hand_run.py` files the receipts of `linux-nvidia-x64` and `windows-nvidia-x64`: the detections match the CPU's,
+  and the profile shows the provider ([how](docs/source/execution_providers.rst)). Unproven too: `--device-id 1` on a
+  host with two cards, a card without a kernel, the text generator with `Cuda`, and DirectML on an NVIDIA card. The
+  owner runs this on a card that the images have kernels for; an RTX 2080 is one. A release waits for these receipts
+  and the two AMD ones.
 
 - [ ] **AMD's plugin MIGraphX provider has not run from a package on a card** (M, ★★★; hub CON231 step 2).
   `ExecutionProvider::MigraphX` registers `libmigraphx-ep.so` through the hub's `ort_plugin_eps.hpp`; with that
@@ -66,7 +66,7 @@ says what each means). Effort S/M/L, impact ★ … ★★★.
   even a plain HIP copy does not return (hub CON202), so the card run takes native Linux: the owner runs it under
   Ubuntu on that machine.
 
-  Done when on the card `profile-gpu-candidate.sh <dir> models/deim_dfine_n_coco.onnx migraphx` passes on those
+  Done when on the card `gpu_hand_run.py <run id> linux-amd-x64` passes on those
   packages: `compare_detector_parity.py` against the CPU, and the plugin's operators in the profile under the provider
   name `MIGraphX` (the hub's `verify_ort_profile.py` expects that name, and `test-diagnose-migraphx-detector.sh` reads
   it from the pinned hub's table, so only a card shows a mismatch). Then run the commit suite once with

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The demo's part of the hub's Windows parity check, and the GPU lane that runs it.
+"""The demo's part of the hub's Windows parity check.
 
 A stand-in writes the demo's files; the hub's own verifiers read them. No GPU, ONNX Runtime or real inference runs.
 """
@@ -136,27 +136,6 @@ class ParityTest(unittest.TestCase):
             parity.main([str(self.base / "missing"), "--device", "cuda"])
         self.assertEqual(ended.exception.code, 1)
         self.assertIn("Windows detector parity failed", told.getvalue())
-
-
-def lane_compares_detections(workflow: str) -> bool:
-    """The GPU job runs the check on the unpacked ZIP and stops when it fails."""
-    job = workflow.split("\n  gpu-profile:\n", 1)[-1]
-    command = "python -I scripts/windows/check_gpu_detector_parity.py $demos[0].DirectoryName --device $env:DEVICE --directml-index $index"
-    guard = "if ($LASTEXITCODE -ne 0) { throw 'The packaged demo does not detect the same on the GPU as on the CPU.' }"
-    return f"\n          {command}\n          {guard}\n" in job
-
-
-class LaneTest(unittest.TestCase):
-    def test_the_gpu_job_fails_with_the_comparison(self) -> None:
-        workflow = (ROOT / ".github/workflows/windows-gpu-candidates.yml").read_text(encoding="utf-8")
-        self.assertTrue(lane_compares_detections(workflow))
-        for before, after in (
-            ("python -I scripts/windows/check_gpu_detector_parity.py", "echo scripts/windows/check_gpu_detector_parity.py"),
-            ("if ($LASTEXITCODE -ne 0) { throw 'The packaged demo", "if ($false) { throw 'The packaged demo"),
-        ):
-            with self.subTest(before=before):
-                self.assertIn(before, workflow)
-                self.assertFalse(lane_compares_detections(workflow.replace(before, after)))
 
 
 if __name__ == "__main__":

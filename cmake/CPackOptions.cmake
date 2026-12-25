@@ -156,7 +156,7 @@ if(PROJECT_IS_TOP_LEVEL
        KATAGLYPHIS_ORT_VARIANT
        STREQUAL
        "cpu")
-  accelerantgine_require_gpu_packaging_hub("${CMAKE_CURRENT_SOURCE_DIR}/third_party/ANTfrastructure" _gpu_helper)
+  accelerantgine_require_gpu_packaging_hub("${CMAKE_CURRENT_SOURCE_DIR}" _gpu_helper)
   if(KATAGLYPHIS_ORT_VARIANT STREQUAL "nvidia")
     set(_gpu_kind cuda)
     set(_gpu_module "${_ort_lib_dir}/libonnxruntime_providers_cuda.so")
