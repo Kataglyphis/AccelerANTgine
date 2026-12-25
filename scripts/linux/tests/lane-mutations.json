@@ -72,22 +72,6 @@
   "why": "A report without branch data must not read as full coverage."
  },
  {
-  "id": "ort-chain.marker",
-  "target": "cmake/OrtPackageVariant.cmake",
-  "find": "  if(NOT _ort_chain_hit)\n",
-  "replace": "  if(FALSE)\n",
-  "test": "bash scripts/linux/tests/test-ort-chain-proof.sh",
-  "why": "An ORT without the chain build's source path must be refused."
- },
- {
-  "id": "ort-chain.missing",
-  "target": "cmake/OrtPackageVariant.cmake",
-  "find": "    message(FATAL_ERROR \"${_what}: ${runtime} is missing, so ${root} cannot be proved to be the chain build.\")",
-  "replace": "    return()",
-  "test": "bash scripts/linux/tests/test-ort-chain-proof.sh",
-  "why": "A missing ORT runtime cannot be proved to be the chain build."
- },
- {
   "id": "static.no-fix",
   "target": "scripts/linux/run-static-analysis-format.sh",
   "find": "CODE_QUALITY_CLANG_TIDY_FIX=false",
@@ -336,14 +320,6 @@
   "why": "A hub pin without the plugin module API would stage the old layout or fail deep inside an install."
  },
  {
-  "id": "amd-plugin.image-module",
-  "target": "cmake/OrtPackageVariant.cmake",
-  "find": "     OR NOT EXISTS \"${_module}\"\n",
-  "replace": "",
-  "test": "bash scripts/linux/tests/test-ort-package-variant.sh",
-  "why": "An amd configure in an image without the module must stop at once and name the path."
- },
- {
   "id": "amd-plugin.appimage-patch",
   "target": "cmake/CPackOptions.cmake",
   "find": "      PRESERVE_ORT_IN_APPIMAGE\n",
@@ -370,7 +346,7 @@
  {
   "id": "genai-chain.proof-dropped",
   "target": "cmake/OrtPackageVariant.cmake",
-  "find": "  accelerantgine_assert_ort_chain_build(\n    \"${_genai_runtime}\"\n    \"${_genai_marker}\"\n    \"${root}\"\n    \"ONNX Runtime GenAI\")\n",
+  "find": "  kataglyphis_assert_chain_genai(\"${_genai_runtime}\")\n",
   "replace": "",
   "test": "bash scripts/linux/tests/test-ort-chain-proof.sh",
   "why": "A GenAI without the chain build's source path is refused at configure time, as ORT is."

@@ -32,13 +32,12 @@ setup() {
 }
 
 text_cpp() {
-  local prompt tokens
-  prompt="$(python3 -I scripts/linux/perf_host_text.py --print-prompt)"
-  tokens="$(python3 -I scripts/linux/perf_host_text.py --print-tokens)"
   # shellcheck source=/dev/null
   source "${REPO_ROOT}/scripts/linux/lib/antfrastructure.sh"
   antfrastructure_source linux/scripts/lib/perf-text.sh
-  perf_text_median 5 "${BUILD_DIR}/bin/AccelerANTgine" --chat_model "${LLM_MODEL}" --prompt "${prompt}" --max_new_tokens "${tokens}"
+  perf_text_contract
+  perf_text_median "${PERF_TEXT_REPLIES}" "${BUILD_DIR}/bin/AccelerANTgine" --chat_model "${LLM_MODEL}" \
+    --prompt "${PERF_TEXT_PROMPT}" --max_new_tokens "${PERF_TEXT_TOKENS}"
 }
 
 case "${1:-}" in

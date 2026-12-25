@@ -1,37 +1,10 @@
 include_guard(GLOBAL)
 
-# Refuses any ORT without the chain build's embedded source path; it cannot tell two chain builds apart.
-function(
-  accelerantgine_assert_ort_chain_build
-  runtime
-  marker
-  root)
-  # An optional fourth argument names the library in the messages; GenAI's proof passes its own name.
-  set(_what "ONNX Runtime")
-  if(ARGC GREATER 3)
-    set(_what "${ARGV3}")
-  endif()
-  if(NOT EXISTS "${runtime}")
-    message(FATAL_ERROR "${_what}: ${runtime} is missing, so ${root} cannot be proved to be the chain build.")
-  endif()
-  file(
-    STRINGS "${runtime}" _ort_chain_hit
-    LIMIT_COUNT 1
-    REGEX "${marker}")
-  if(NOT _ort_chain_hit)
-    message(
-      FATAL_ERROR
-        "${_what}: ${runtime} is not the family's chain build (no '${marker}' source path in it). A downloaded, distro or vendor build is not allowed."
-    )
-  endif()
-endfunction()
+# By path: the GPU preflight and the suites run this file without the project's module path.
+include("${CMAKE_CURRENT_LIST_DIR}/../third_party/ANTfrastructure/cmake/ChainOnnxRuntime.cmake")
 
 # GenAI's header dir under root, and the chain proof ORT has for the library text_generation.cpp loads at run time.
-function(
-  accelerantgine_find_chain_genai
-  root
-  system_name
-  out_include_dir)
+function(accelerantgine_find_chain_genai root out_include_dir)
   unset(_genai_include CACHE)
   find_path(
     _genai_include
@@ -44,22 +17,14 @@ function(
         "ONNX Runtime GenAI: no ort_genai_c.h under ${root}. Only the family image's chain build is allowed; nothing else is searched."
     )
   endif()
-  if(system_name STREQUAL "Windows")
-    find_file(
-      _genai_runtime
-      NAMES onnxruntime-genai.dll
-      PATHS "${root}/bin" "${root}/lib"
-      NO_DEFAULT_PATH NO_CACHE)
-    set(_genai_marker "temp.onnx-genai-src.")
-  else()
-    set(_genai_runtime "${root}/lib/libonnxruntime-genai.so")
-    set(_genai_marker "/opt/onnxruntime-genai/")
+  set(_genai_runtime "${root}/lib/libonnxruntime-genai.so")
+  if(CMAKE_SYSTEM_NAME STREQUAL "Windows")
+    set(_genai_runtime "${root}/bin/onnxruntime-genai.dll")
+    if(NOT EXISTS "${_genai_runtime}")
+      set(_genai_runtime "${root}/lib/onnxruntime-genai.dll")
+    endif()
   endif()
-  accelerantgine_assert_ort_chain_build(
-    "${_genai_runtime}"
-    "${_genai_marker}"
-    "${root}"
-    "ONNX Runtime GenAI")
+  kataglyphis_assert_chain_genai("${_genai_runtime}")
   set(${out_include_dir}
       "${_genai_include}"
       PARENT_SCOPE)
@@ -246,26 +211,6 @@ function(
   endforeach()
   set(${out_sonames}
       "${_sonames}"
-      PARENT_SCOPE)
-endfunction()
-
-# The image's plugin MIGraphX module, where the hub's staging helper takes it from.
-function(accelerantgine_amdgpu_ep_module helper out_module)
-  execute_process(
-    COMMAND bash -c [=[set -e; source "$1"; printf '%s/%s' "$(ort_amdgpu_ep_dir)" "${ORT_AMDGPU_EP_MODULE:?}"]=] _
-            "${helper}"
-    RESULT_VARIABLE _status
-    OUTPUT_VARIABLE _module)
-  if(NOT
-     _status
-     STREQUAL
-     "0"
-     OR NOT EXISTS "${_module}"
-     OR IS_DIRECTORY "${_module}")
-    message(FATAL_ERROR "amd package requires the image's plugin MIGraphX module, looked for at '${_module}'")
-  endif()
-  set(${out_module}
-      "${_module}"
       PARENT_SCOPE)
 endfunction()
 

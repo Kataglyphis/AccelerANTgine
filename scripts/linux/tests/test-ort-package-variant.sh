@@ -169,28 +169,18 @@ if [ -z "${ORT_TEST_HELPER:-}" ]; then
   done
 fi
 
-# The plugin module: found through the hub's own names and proved at install.
+# The plugin module is proved at install; ANTfrastructure's suite covers how a configure finds it.
 mkdir -p "${work}/plugin" "${work}/ep/lib" "${work}/package/lib/accelerantgine"
 cat > "${work}/plugin/CMakeLists.txt" <<'CMAKE'
 cmake_minimum_required(VERSION 3.24)
 project(plugin_module NONE)
 include("${MODULE}")
-accelerantgine_amdgpu_ep_module("${HELPER}" module)
-if(NOT module STREQUAL EXPECTED)
-  message(FATAL_ERROR "Wrong plugin module: ${module}")
-endif()
 accelerantgine_install_plugin_module_proof("${HELPER}" "lib/accelerantgine/libmigraphx-ep.so")
 CMAKE
-# Usage: configure_plugin BUILD_DIR HELPER; the image's plugin root is ${work}/ep.
-configure_plugin() {
-  ORT_AMDGPU_EP_ROOT="${work}/ep" cmake -S "${work}/plugin" -B "$1" "-DMODULE=${root}/cmake/OrtPackageVariant.cmake" \
-    "-DHELPER=$2" "-DEXPECTED=${work}/ep/lib/libmigraphx-ep.so" >"${work}/output" 2>&1
-}
-real_helper="${root}/third_party/ANTfrastructure/linux/scripts/06-packaging/ort-runtime-bundle.sh"
-suite_refuses_logged 'an image without the plugin module unexpectedly accepted' "requires the image's plugin MIGraphX module" \
-  "${work}/output" configure_plugin "${work}/plugin-missing" "${real_helper}"
+cmake -S "${work}/plugin" -B "${work}/plugin-build" "-DMODULE=${root}/cmake/OrtPackageVariant.cmake" \
+  "-DHELPER=${root}/third_party/ANTfrastructure/linux/scripts/06-packaging/ort-runtime-bundle.sh" \
+  >"${work}/output" 2>&1 || { cat "${work}/output" >&2; exit 1; }
 printf 'image module\n' > "${work}/ep/lib/libmigraphx-ep.so"
-configure_plugin "${work}/plugin-build" "${real_helper}" || { cat "${work}/output" >&2; exit 1; }
 cp "${work}/ep/lib/libmigraphx-ep.so" "${work}/package/lib/accelerantgine/"
 install_plugin() { ORT_AMDGPU_EP_ROOT="${work}/ep" cmake --install "${work}/plugin-build" --prefix "${work}/package"; }
 install_plugin >"${work}/output" 2>&1 || { cat "${work}/output" >&2; exit 1; }

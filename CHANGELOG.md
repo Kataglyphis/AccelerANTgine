@@ -16,6 +16,23 @@ an embedder has to change.
 
 ## [Unreleased]
 
+### Removed (2026-12-25, the placeholder licence text and the sponsor file's copy)
+
+- `LICENSE.rtf` held one sentence and no licence, and nothing read it. The MSI makes its RTF from `LICENSE`.
+- `.github/FUNDING.yml` is gone. GitHub shows the one in the account's public `.github` repository.
+
+### Changed (2026-12-25, the benchmark's load comes from the hub)
+
+- `quality-report.sh --perf-host` takes the prompt, the reply's length, the follow-up questions and the run counts from
+  ANTfrastructure's `perf-host.json`, as the other repositories do. The values are the same, so the baselines stay.
+
+### Changed (2026-12-25, one proof for the chain's ONNX Runtime)
+
+- The configure asks ANTfrastructure's `ChainOnnxRuntime.cmake` whether ONNX Runtime and GenAI are the family's own
+  build, and where AMD's plugin module is. `accelerantgine_assert_ort_chain_build` and
+  `accelerantgine_amdgpu_ep_module` are gone, and so are the suites and recipes that moved with them.
+- The proof is now a whole source path in the library, not only the folder. The image's libraries hold one.
+
 ### Changed (2026-12-25, more comes from ANTfrastructure)
 
 - The eight shared C++ headers are read from the submodule through the hub's target `kataglyphis_native_headers`. Their
