@@ -51,6 +51,8 @@ an embedder has to change.
 - The build job now runs the clean host's commands with stand-ins before it pulls the image, and fails when one checks
   nothing. ANTfrastructure's `gpu_packages.py` asks in the first job whether the pinned hub has what we call. CMake
   asks it too, and the list is in `.github/gpu-packages.json`. `cmake/VerifyGpuPackagingHub.cmake` is gone.
+- A Windows GPU build uploads the folder `source-offer` beside its candidate, and the release collects it. A candidate
+  holds packages only, so FFmpeg's sources would otherwise stay behind. The build fails when the folder is missing.
 
 ### Changed (2026-12-25, the hub puts GStreamer into the packages)
 

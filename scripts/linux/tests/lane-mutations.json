@@ -408,6 +408,22 @@
   "why": "A GPU build with a hub that lacks an API would fail deep inside an install, or not at all."
  },
  {
+  "id": "gpu-candidate.source-folder",
+  "target": ".github/workflows/windows-gpu-candidates.yml",
+  "find": "/packages/source-offer*\n",
+  "replace": "/packages/source-offer\n",
+  "test": "bash scripts/linux/tests/test-gpu-source-offer.sh",
+  "why": "An upload without the folder's name keeps FFmpeg's sources out of the release."
+ },
+ {
+  "id": "gpu-candidate.source-collected",
+  "target": ".github/workflows/release.yml",
+  "find": "        --include */source-offer/*\n",
+  "replace": "",
+  "test": "bash scripts/linux/tests/test-gpu-source-offer.sh",
+  "why": "A GPU package carries FFmpeg under the GPL, so the release must carry its exact sources."
+ },
+ {
   "id": "amd-plugin.appimage-patch",
   "target": "cmake/CPackOptions.cmake",
   "find": "      PRESERVE_ORT_IN_APPIMAGE\n",

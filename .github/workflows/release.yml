@@ -132,7 +132,7 @@ jobs:
       name: AccelerANTgine
       version-file: CMakeLists.txt
       dry-run: ${{ inputs.dry-run == true }}
-      # CPack's packages and the wheels; a bundle/ ships only as the zip CPack makes of it.
+      # CPack's packages, the wheels and FFmpeg's sources; a bundle/ ships only as the zip CPack makes of it.
       collect: |
         --skip *-tests
         --skip *-test-results
@@ -147,3 +147,4 @@ jobs:
         --include *.exe
         --flatpak-arch-from-suffix
         --include *.whl
+        --include */source-offer/*

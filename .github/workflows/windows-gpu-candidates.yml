@@ -109,6 +109,13 @@ jobs:
           gpu-vendor: ${{ matrix.vendor }}
           gpu-arch: ${{ matrix.arch }}
           package-layout: ${{ matrix.layout }}
+      # A GPU candidate may hold packages only; the * keeps the folder's name, which release.yml collects by.
+      - name: Upload FFmpeg's sources for the release
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: accelerantgine-windows-x64-${{ matrix.vendor }}-source-offer-attempt-${{ github.run_attempt }}${{ needs.preflight.outputs.suffix }}
+          path: ${{ steps.prep.outputs.workspace }}/dist/windows-x64-gpu-${{ matrix.vendor }}/packages/source-offer*
+          if-no-files-found: error
 
   # Its receipt and the one from the owner's machine let a release take the packages.
   clean-host:
