@@ -18,6 +18,12 @@ belongs in the **Changed** list below with that consequence spelled out.
 
 ## [Unreleased]
 
+### Removed (2026-12-25, the configure no longer installs cxxbridge)
+
+- Without a `cxxbridge` on the host, the configure ran `cargo install cxxbridge-cmd` into the user's cargo folder, and
+  Corrosion used it. Now Corrosion builds the version `Src/rusty_code/Cargo.lock` names in each fresh build folder, as it
+  already did next to another version. The CMake variable `CXXBRIDGE_CMD_VERSION` is gone.
+
 ### Removed (2026-12-25, GSL, which nothing used)
 
 - Every configure fetched Microsoft's GSL, and the library and three test suites linked it. No source includes a header

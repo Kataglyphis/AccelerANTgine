@@ -190,26 +190,8 @@ if(KATAGLYPHIS_BUILD_PYTHON_BINDINGS)
   add_subdirectory(nanobind)
 endif()
 
-# A lower bound, not a pin: `cargo install --version` reads 1.0.205 as ^1.0.205; Src/rusty_code's and OxidANT's Cargo.lock hold the cxx it must match.
-set(CXXBRIDGE_CMD_VERSION
-    # renovate: datasource=crate depName=cxxbridge-cmd versioning=semver
-    "1.0.206"
-    CACHE STRING "Lower bound for cxxbridge-cmd; cargo install resolves it as a caret range")
-
 kataglyphis_declare_dependencies(Corrosion)
 FetchContent_MakeAvailable(Corrosion)
-
-find_program(CXXBRIDGE cxxbridge PATHS "$ENV{HOME}/.cargo/bin/")
-if(CXXBRIDGE STREQUAL "CXXBRIDGE-NOTFOUND")
-  message(
-    "Could not find cxxbridge, trying to install with `cargo install cxxbridge-cmd --version ${CXXBRIDGE_CMD_VERSION}`")
-  find_program(CARGO cargo PATHS "$ENV{HOME}/.cargo/bin/")
-  if(CARGO STREQUAL "CARGO-NOTFOUND")
-    message(FATAL_ERROR "Requires cargo available in path, install via rustup https://rustup.rs/")
-  endif()
-  execute_process(COMMAND ${CARGO} install cxxbridge-cmd --version ${CXXBRIDGE_CMD_VERSION} --locked)
-  find_program(CXXBRIDGE cxxbridge PATHS "$ENV{HOME}/.cargo/bin/")
-endif()
 
 # One MSVC runtime for every dependency above (abseil pins its own otherwise);
 # the root CMakeLists checks the whole build after this (the hub's cmake/MsvcRuntime.cmake).

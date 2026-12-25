@@ -106,9 +106,11 @@ says what each means). Effort S/M/L, impact ★ … ★★★.
   release, HTML only on pushes and the external link check weekly in `docs-linkcheck.yml` (D6), the wheel step named
   without a Python version. Left: a red run that still uploads its packages. (12) The GPU candidate lanes once after
   11 (owner hardware). (13) With the first real bridge: an unwinding `[profile.bridge]` with a configure-time check
-  (D4), scoped cargo gates, the crate budget and forbid list, a parity suite as the deletion gate. (14) After CON145:
-  no configure-time `cargo install cxxbridge-cmd`. Beyond the detector-math target the owner placed after the add
-  demo (below), no new C++ fuzz targets or mutation recipes for `yolo_math.cpp`, which moves to OxidANT later.
+  (D4), scoped cargo gates, the crate budget and forbid list, a parity suite as the deletion gate. (14), no
+  configure-time `cargo install cxxbridge-cmd`, is done (2026-12-25); without the tool in the image (hub CON145), each
+  fresh build folder compiles it. Beyond the detector-math target the owner placed
+  after the add demo (below), no new C++ fuzz targets or mutation recipes for `yolo_math.cpp`, which moves to OxidANT
+  later.
 
 - [ ] **The detector's math has no target of its own** (S, ★). Since 2026-11-16 `Src/yolo_math.cpp` holds it as a unit
   of `kataglyphis.yolo_detector`. A separate static target is wanted for coverage-guided fuzzing; its flags must match
