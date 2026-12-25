@@ -825,12 +825,12 @@ TEST(OrtPlugin, ACardWithoutACudaKernelIsRefusedBeforeTheModelLoads)
 TEST(OrtPlugin, RegisteringCudaMakesItKnownToEveryLibraryOfTheProcess)
 {
     in_a_child_with_cuda([] {
-        // GenAI asks for the environment itself and takes the devices that ONNX Runtime lists there.
         const OrtApi *api = OrtGetApiBase()->GetApi(ORT_API_VERSION);
         ASSERT_NE(api, nullptr);
-        OrtEnv *other = nullptr;
-        ASSERT_EQ(api->CreateEnv(ORT_LOGGING_LEVEL_WARNING, "another-library", &other), nullptr);
-        const auto lists_cuda = [api, other]() -> bool {
+        // GenAI asks for the environment itself, after the call and while nobody else holds one.
+        const auto lists_cuda = [api]() -> bool {
+            OrtEnv *other = nullptr;
+            EXPECT_EQ(api->CreateEnv(ORT_LOGGING_LEVEL_WARNING, "another-library", &other), nullptr);
             const OrtEpDevice *const *devices = nullptr;
             std::size_t count = 0;
             EXPECT_EQ(api->GetEpDevices(other, &devices, &count), nullptr);
@@ -838,6 +838,7 @@ TEST(OrtPlugin, RegisteringCudaMakesItKnownToEveryLibraryOfTheProcess)
             for (std::size_t i = 0; i < count; ++i) {
                 found = found || std::string_view(api->EpDevice_EpName(devices[i])) == "CUDAExecutionProvider";
             }
+            api->ReleaseEnv(other);
             return found;
         };
         EXPECT_FALSE(lists_cuda());
@@ -848,7 +849,6 @@ TEST(OrtPlugin, RegisteringCudaMakesItKnownToEveryLibraryOfTheProcess)
             ASSERT_TRUE(registered.has_value()) << registered.error();
             EXPECT_TRUE(lists_cuda());
         }
-        api->ReleaseEnv(other);
     });
 }
 
