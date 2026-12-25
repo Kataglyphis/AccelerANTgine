@@ -31,29 +31,35 @@ Every non-CPU provider request checks `provider_available()` first. A listed CPU
 register, such as DNNL without `libdnnl.so.3`, is `ProviderUnavailable` too, with ORT's reason in
 `provider_error()`.
 
-## MIGraphX
+## The plugin providers: CUDA and MIGraphX
 
-The hub's `ort_plugin_eps.hpp` holds the path and registration policy. `Src/ort_plugin.hpp` only maps a
-provider to its hub row. `MigraphX` is the only row, and CUDA keeps its in-tree loading until the hub
-publishes its new NVIDIA image.
+The hub's `ort_plugin_eps.hpp` holds each plugin's names and the path and registration policy.
+`Src/ort_plugin.hpp` only maps a provider to its hub row.
 
-- The module is `$ORT_AMDGPU_EP_ROOT/lib/libmigraphx-ep.so` when that variable is not empty. A root without
+- CUDA's module is ONNX Runtime's own `libonnxruntime_providers_cuda.so` or `onnxruntime_providers_cuda.dll`. No
+  variable names a place for it: it lies beside the loaded ONNX Runtime file. The NVIDIA images build it without
+  `GetProvider`, so `SessionOptionsAppendExecutionProvider_CUDA` fails with it. Never go back to that call.
+- AMD's module is `$ORT_AMDGPU_EP_ROOT/lib/libmigraphx-ep.so` when that variable is not empty. A root without
   it is an error, never a fallback. With the variable empty it is beside the loaded ONNX Runtime file,
   resolved through links such as `/opt/opencv5/lib`, where a package carries it. Every image but
   `:latest-rocm` sets the variable to nothing, so test the value, never whether it is set.
 - AMD's module takes the name `MIGraphX` as its own, so devices, sessions and ONNX Runtime profiles say
-  `MIGraphX`, no longer `MIGraphXExecutionProvider`. A registration ends with the process's last `Ort::Env`.
-  The engine keeps one reference for good after the first one, and that reference owns the one
-  `PluginRegistry`. A name another library of the process registered first is used as it is
-  (`reuse_existing`). One loaded ONNX Runtime has one environment for all of them, and it refuses a name a
-  second time.
-- The plugin fails on an option it does not list (`migraphx_mem_limit` is gone). It also fails on an `ep.*`
+  `MIGraphX`, no longer `MIGraphXExecutionProvider`. CUDA's stays `CUDAExecutionProvider`.
+- A registration ends with the process's last `Ort::Env`. The engine keeps one reference for good after the
+  first one, and that reference owns the one `PluginRegistry`. A name another library of the process registered
+  first is used as it is (`reuse_existing`). One loaded ONNX Runtime has one environment for all of them, and it
+  refuses a name a second time.
+- AMD's plugin fails on an option it does not list (`migraphx_mem_limit` is gone). It also fails on an `ep.*`
   entry that a failed by-name append leaves behind.
-- `GetAvailableProviders` never lists a plugin. `provider_available()` answers with the module on disk,
-  which says nothing about a card. A missing module, a failed registration and a device that is not offered
-  are each `ProviderUnavailable`, with what was looked for in `provider_error()`.
-- `Test/common/plugin_ep_stub.cpp` is a stand-in module, not AMD's. It proves the engine's calls against the
-  real ONNX Runtime on every Linux lane and nothing about a card.
+- CUDA's plugin lists the cards in the system's order, which need not be CUDA's. The hub's registry therefore
+  takes the device whose `cuda_device_id` is the requested index.
+- `GetAvailableProviders` never lists AMD's plugin, and it lists CUDA's even without the module.
+  `provider_available()` answers with the module on disk, which says nothing about a card. A missing module, a
+  failed registration and a device that is not offered are each `ProviderUnavailable`, with what was looked for
+  in `provider_error()`.
+- `Test/common/plugin_ep_stub.cpp` stands in for both modules. It proves the engine's calls against the real
+  ONNX Runtime on every Linux lane and nothing about a card. CUDA's tests start the program anew with a copy of
+  the runtime that has the stand-in beside it, the only place the module is looked for.
 - Package checks unset `ORT_AMDGPU_EP_ROOT`, since inside the rocm image they would otherwise load the
   image's module. On a clean host `check-clean-host-inference.sh` requires `--device migraphx` to fail on
   the packaged module.

@@ -16,6 +16,20 @@ an embedder has to change.
 
 ## [Unreleased]
 
+### Fixed (2026-12-25, CUDA is a plugin in the NVIDIA images)
+
+- ANTfrastructure's NVIDIA images build ONNX Runtime's CUDA provider as a plugin since 2026-11-28, and the call the
+  engine used fails with it. The engine now registers `libonnxruntime_providers_cuda.so`, or
+  `onnxruntime_providers_cuda.dll` on Windows, as it does AMD's module, by the names and rules of the hub's
+  `ort_plugin_eps.hpp`.
+- `provider_available(Cuda)` says whether that file lies beside the loaded ONNX Runtime. A missing module, a failed
+  registration and a card that is not there are `ProviderUnavailable` with the reason in `provider_error()`. A failed
+  registration was `SessionCreationFailed` without a reason.
+- A card without a CUDA kernel is named again. The plugin's error no longer holds the name
+  `cudaErrorNoKernelImageForDevice` that the probe looked for, so the texts now come from the hub's `lacks_cuda_kernel`.
+- `device_id` still is the card's number in CUDA, although the plugin lists the cards in the system's order.
+- No NVIDIA card has run this yet (`BACKLOG.md`).
+
 ### Removed (2026-12-25, the placeholder licence text and the sponsor file's copy)
 
 - `LICENSE.rtf` held one sentence and no licence, and nothing read it. The MSI makes its RTF from `LICENSE`.

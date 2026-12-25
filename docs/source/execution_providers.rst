@@ -19,9 +19,9 @@ The existing ``enable_cuda`` field remains supported. A conflicting provider and
 negative device ID fails initialization with ``SessionCreationFailed``. A provider the loaded ONNX
 Runtime was not built with, or one it lists but cannot load, fails with ``ProviderUnavailable``
 and ``OnnxInferenceEngine::provider_error()`` holds ONNX Runtime's reason; ``provider_available()``
-asks the runtime first. MIGraphX is a plugin module that the runtime never lists: for it
-``provider_available()`` says whether ``libmigraphx-ep.so`` is on disk, and a missing module, a failed
-registration or a device the plugin does not offer is ``ProviderUnavailable`` as well (see below).
+asks the runtime first. CUDA and MIGraphX are plugin modules: for them ``provider_available()`` says
+whether the module is on disk, and a missing module, a failed registration or a device the plugin does
+not offer is ``ProviderUnavailable`` as well (see below).
 The chain ONNX Runtime in ``:latest`` builds XNNPACK on every architecture,
 so ``xnnpack`` runs on amd64 and arm64. It lists DNNL on amd64 only, and the image ships no
 ``libdnnl.so.3``, so ``dnnl`` is ``ProviderUnavailable`` on both (``BACKLOG.md``).
@@ -51,7 +51,7 @@ the shipped ``resources/configs/inference_config.toml``, compiled in, or the fil
 ``cxcywh_objectness_scores``, ``cxcywh_scores_by_anchor``); an unknown name fails. A packaged demo
 looks for the shipped config's model file in its package directory; ``--model`` overrides.
 ``labels`` is optional: left out, class names come from ``resources/coco-classes.txt``, compiled in. The device index is a
-DXGI adapter index for DirectML and a provider device index for CUDA or MIGraphX. The demo prints
+DXGI adapter index for DirectML, the card's number in CUDA, or the N-th device MIGraphX offers. The demo prints
 the generated JSON profile path. With ANTfrastructure checked out, confirm model operators ran
 on the requested provider using ``python3 -I third_party/ANTfrastructure/shared/python/verify_ort_profile.py
 <profile.json> --device cuda`` (use ``python`` on Windows). A MIGraphX profile names its provider
@@ -60,7 +60,7 @@ checked with it (``BACKLOG.md``). The demo in a CPU package defaults
 to CPU; NVIDIA packages default to CUDA, Linux AMD packages to MIGraphX, and Windows AMD packages
 to DirectML. Pass ``--device cpu`` to override a GPU package's default. A requested provider that
 cannot initialize fails instead of silently switching to CPU. CUDA first runs one kernel on the card:
-on a card the package's ONNX Runtime has no kernel for (an RTX 20xx today) the request fails with
+on a card the package's ONNX Runtime has no kernel for (an A100 today) the request fails with
 ``ProviderUnavailable``, and the log names the card and its compute capability. Profiling is disabled unless ``--profile`` is
 provided; an embedder can set ``SessionConfig::profiling_prefix`` and call ``end_profiling()``.
 The Linux GPU workflow also runs the locked model on CPU from each finished package using both
@@ -94,9 +94,26 @@ GPU Packages
 
 These options require an ONNX Runtime with the requested provider and its runtime
 dependencies. For a top-level Linux package build, ``-DKATAGLYPHIS_ORT_VARIANT=nvidia`` selects the
-image's GPU ONNX Runtime and stages its CUDA provider; ``amd`` keeps the CPU ONNX Runtime and stages
-AMD's plugin module ``libmigraphx-ep.so`` beside it, with the plugin's license texts. CPU is the
+image's GPU ONNX Runtime and stages its CUDA plugin module beside it; ``amd`` keeps the CPU ONNX Runtime and
+stages AMD's plugin module ``libmigraphx-ep.so`` beside it, with the plugin's license texts. CPU is the
 default. NVIDIA targets Linux x64 and arm64; AMD targets Linux x64.
+
+CUDA
+----
+
+CUDA is ONNX Runtime's own plugin execution provider. The NVIDIA images carry no other form of it.
+
+- **Where the module is looked for:** beside the loaded ONNX Runtime file, where the image and the packages
+  have it: ``libonnxruntime_providers_cuda.so``, or ``onnxruntime_providers_cuda.dll`` on Windows. No variable
+  names another place.
+- **Registration:** as for MIGraphX below, under the name ``CUDAExecutionProvider``.
+- **The session:** ``--device-id N`` is the card that CUDA counts as N, in whatever order the plugin lists them.
+- **What fails:** a missing module, a registration that fails (the module needs the host's CUDA and cuDNN), a
+  card that is not there and a card without a kernel are each ``ProviderUnavailable``, with the reason in
+  ``provider_error()`` and the log.
+
+The plugin has not run from this library on an NVIDIA card yet; the calls and the error paths are tested
+against the real ONNX Runtime with a stand-in module (``BACKLOG.md``).
 
 MIGraphX On Linux
 -----------------

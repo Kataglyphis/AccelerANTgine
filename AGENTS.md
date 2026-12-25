@@ -66,7 +66,7 @@ Each rule's why: [`engineering_notes.md`](docs/source/engineering_notes.md), unl
 - The C API (`Src/kataglyphis_c_api.h`, `kataglyphis_export.h`) is the ABI. Append to `kataglyphis_text_options`, guard by `struct_size`, update the `Test/compile` asserts ([text generation](docs/source/text_generation.rst)).
 - Note every C ABI change in `CHANGELOG.md`.
 - A missing execution provider is `ProviderUnavailable`, never a silent CPU session.
-- `third_party/ANTfrastructure/shared/native/ort_plugin_eps.hpp` is the MIGraphX policy. Register MIGraphX once, never unregister it.
+- `third_party/ANTfrastructure/shared/native/ort_plugin_eps.hpp` is the plugin policy, CUDA and MIGraphX. Register each once, never unregister it.
 - Edit the COCO names in the hub. Quote every pipeline path with `quote_pipeline_value`.
 - Log from `Src/` through `kataglyphis::log`; never `g_print`, `printf` or `std::cout`.
 - ONNX Runtime is required and must be the family's chain build; never add a fallback or a download hint.

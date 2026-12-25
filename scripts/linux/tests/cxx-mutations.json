@@ -102,5 +102,45 @@
   "replace": "        if (ch == '\\\\') { escaped.push_back('\\\\'); }",
   "test": "bash scripts/linux/cxx-mutation-test.sh '^PipelineQuoteFuzz\\.'",
   "why": "A quote in a file name cannot end the pipeline string's quotes early."
+ },
+ {
+  "id": "cxx.plugin-cuda-row-removed",
+  "target": "Src/ort_plugin.hpp",
+  "find": "    std::pair{ Provider::Cuda, antfrastructure::ort_plugins::cuda },\n",
+  "replace": "",
+  "test": "bash scripts/linux/cxx-mutation-test.sh '^(OnnxEngine|OrtPlugin)\\.'",
+  "why": "Without its row CUDA is asked for by name, and the NVIDIA images' module has no entry for that."
+ },
+ {
+  "id": "cxx.plugin-cuda-kernel-probe-skipped",
+  "target": "Src/onnx_inference_engine.cpp",
+  "find": "            if (provider != ExecutionProvider::Cuda) { return {}; }\n",
+  "replace": "            if (provider != ExecutionProvider::Cpu) { return {}; }\n",
+  "test": "bash scripts/linux/cxx-mutation-test.sh '^(OnnxEngine|OrtPlugin)\\.'",
+  "why": "A card without a CUDA kernel is named before the model loads, not at its first node."
+ },
+ {
+  "id": "cxx.plugin-empty-variable-named",
+  "target": "Src/onnx_inference_engine.cpp",
+  "find": "plugin.root_variable.empty() ? std::string{} : ",
+  "replace": "",
+  "test": "bash scripts/linux/cxx-mutation-test.sh '^(OnnxEngine|OrtPlugin)\\.'",
+  "why": "CUDA's plugin has no root variable, and a message about an empty name helps nobody."
+ },
+ {
+  "id": "cxx.cuda-probe-plugin-text",
+  "target": "Src/cuda_probe.hpp",
+  "find": "!antfrastructure::ort_plugins::lacks_cuda_kernel(run_error)",
+  "replace": "run_error.find(\"cudaErrorNoKernelImageForDevice\") == std::string_view::npos",
+  "test": "bash scripts/linux/cxx-mutation-test.sh '^(CudaProbe|OrtPlugin)\\.'",
+  "why": "The CUDA plugin's error does not hold the error's name, only CUDA's sentence."
+ },
+ {
+  "id": "cxx.cuda-probe-error-name",
+  "target": "Src/cuda_probe.hpp",
+  "find": "!antfrastructure::ort_plugins::lacks_cuda_kernel(run_error)",
+  "replace": "run_error.find(\"no kernel image is available\") == std::string_view::npos",
+  "test": "bash scripts/linux/cxx-mutation-test.sh '^(CudaProbe|OrtPlugin)\\.'",
+  "why": "The error's name alone also says that the card has no kernel."
  }
 ]

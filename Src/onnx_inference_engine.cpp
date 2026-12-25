@@ -12,6 +12,7 @@ module;
 #include "hip_probe.hpp"
 #include "ort_plugin.hpp"
 #include "usable_cpus.hpp"
+#include "utf8_path.hpp"
 
 #ifndef _WIN32
 #include <dlfcn.h>
@@ -51,6 +52,7 @@ namespace kataglyphis::inference {
 
 namespace {
 
+    using antfrastructure::utf8_paths::utf8_text;
     using InferenceClock = std::chrono::high_resolution_clock;
 
     // Under ORT_NO_EXCEPTIONS the C++ wrapper aborts on an error status, so every fallible call goes through the C API.
@@ -202,38 +204,6 @@ namespace {
         return owned;
     }
 
-    // ONNX Runtime's message when one kernel will not run on the card; empty when it ran.
-    auto run_one_cuda_kernel(OrtEnv *env, int device_id) -> std::string
-    {
-        const OrtApi &api = Ort::GetApi();
-        std::string error;
-        Ort::SessionOptions options;
-        OrtCUDAProviderOptions cuda_options{};
-        cuda_options.device_id = device_id;
-        OrtSession *raw_session = nullptr;
-        // The reason below says it better than ONNX Runtime's red line about a failed node.
-        if (!ort_succeeded(api.SetSessionLogSeverityLevel(options, ORT_LOGGING_LEVEL_FATAL), &error)
-            || !ort_succeeded(api.SessionOptionsAppendExecutionProvider_CUDA(options, &cuda_options), &error)
-            || !ort_succeeded(
-              api.CreateSessionFromArray(
-                env, cuda_probe::one_kernel().data(), cuda_probe::one_kernel().size(), options, &raw_session),
-              &error)) {
-            return error;
-        }
-        const Ort::Session session{ raw_session };
-        Ort::MemoryInfo memory_info = Ort::MemoryInfo::CreateCpu(OrtArenaAllocator, OrtMemTypeDefault);
-        std::vector<float> input{ -1.0F };
-        auto tensor = make_float_tensor(memory_info, input, { 1 });
-        if (!tensor) { return "the one-kernel input could not be allocated"; }
-        const char *input_name = "x";
-        const char *output_name = "y";
-        const OrtValue *input_value = *tensor;
-        OrtValue *output = nullptr;
-        ort_succeeded(api.Run(raw_session, nullptr, &input_name, &input_value, 1, &output_name, 1, &output), &error);
-        if (output != nullptr) { api.ReleaseValue(output); }
-        return error;
-    }
-
     // The name GetAvailableProviders reports for a runtime built with the provider; a plugin has a table row.
     auto provider_name(ExecutionProvider provider) -> std::string_view
     {
@@ -241,7 +211,6 @@ namespace {
         case ExecutionProvider::Cpu:
             return "CPUExecutionProvider";
         case ExecutionProvider::Cuda:
-            return "CUDAExecutionProvider";
         case ExecutionProvider::MigraphX:
             break;
         case ExecutionProvider::DirectML:
@@ -332,8 +301,13 @@ namespace {
     {
         const std::string name(plugin.name);
 #ifdef _WIN32
-        return std::unexpected(name + " is loaded as a plugin on Linux only");
+        if (plugin.name == antfrastructure::ort_plugins::migraphx.name) {
+            return std::unexpected(name + " is loaded as a plugin on Linux only");
+        }
+        const std::string filename(plugin.windows_filename);
 #else
+        const std::string filename(plugin.linux_filename);
+#endif
         const OrtApi &api = Ort::GetApi();
         std::string error;
         if (auto library = antfrastructure::ort_plugins::plugin_library_path(api, plugin, error)) {
@@ -345,11 +319,12 @@ namespace {
         std::string ignored;
         const auto beside = antfrastructure::ort_plugins::owning_library_directory(
           reinterpret_cast<const void *>(api.GetErrorMessage), ignored);
-        return std::unexpected(
-          name + " is not available: $" + std::string(plugin.root_variable) + " is empty and there is no "
-          + std::string(plugin.linux_filename) + " beside the loaded " + "ONNX Runtime library"
-          + (beside ? " in " + beside->string() : std::string{}) + ". The cpu device runs on the CPU");
-#endif
+        const std::string variable =
+          plugin.root_variable.empty() ? std::string{} : "$" + std::string(plugin.root_variable) + " is empty and ";
+        return std::unexpected(name + " is not available: " + variable + "there is no " + filename
+                               + " beside the loaded ONNX Runtime library"
+                               + (beside ? " in " + utf8_text(*beside) : std::string{})
+                               + ". The cpu device runs on the CPU");
     }
 
     // Empty when the plugin's device is on options; else what was looked for and why it could not be had.
@@ -371,15 +346,45 @@ namespace {
 #endif
         std::string reason;
         auto *registry = plugin_registry(env, reason);
-        if (registry == nullptr) { return name + " cannot register " + library->string() + ": " + reason; }
-        // The plugin fails on an option it does not list; AMD's module takes the card from it, not from the device.
+        if (registry == nullptr) { return name + " cannot register " + utf8_text(*library) + ": " + reason; }
+        // AMD's module takes the card from this option and fails on an unlisted one; CUDA's takes it from the device.
         const antfrastructure::ort_plugins::PluginRegistry<OrtApi>::ProviderOptions settings{ { "device_id",
           std::to_string(device_id) } };
         // Another library of this process may hold the name already, and ONNX Runtime refuses it a second time.
         if (!registry->append_provider(options, plugin, device_id, {}, settings, reason, true)) {
-            return name + " from " + library->string() + " cannot run: " + reason;
+            return name + " from " + utf8_text(*library) + " cannot run: " + reason;
         }
         return {};
+    }
+
+    // ONNX Runtime's message when one kernel will not run on the card; empty when it ran.
+    auto run_one_cuda_kernel(OrtEnv *env, const ort_plugin::Plugin &plugin, int device_id) -> std::string
+    {
+        const OrtApi &api = Ort::GetApi();
+        Ort::SessionOptions options;
+        std::string error = append_plugin(env, options, ExecutionProvider::Cuda, plugin, device_id);
+        if (!error.empty()) { return error; }
+        OrtSession *raw_session = nullptr;
+        // The reason below says it better than ONNX Runtime's red line about a failed node.
+        if (!ort_succeeded(api.SetSessionLogSeverityLevel(options, ORT_LOGGING_LEVEL_FATAL), &error)
+            || !ort_succeeded(
+              api.CreateSessionFromArray(
+                env, cuda_probe::one_kernel().data(), cuda_probe::one_kernel().size(), options, &raw_session),
+              &error)) {
+            return error;
+        }
+        const Ort::Session session{ raw_session };
+        Ort::MemoryInfo memory_info = Ort::MemoryInfo::CreateCpu(OrtArenaAllocator, OrtMemTypeDefault);
+        std::vector<float> input{ -1.0F };
+        auto tensor = make_float_tensor(memory_info, input, { 1 });
+        if (!tensor) { return "the one-kernel input could not be allocated"; }
+        const char *input_name = "x";
+        const char *output_name = "y";
+        const OrtValue *input_value = *tensor;
+        OrtValue *output = nullptr;
+        ort_succeeded(api.Run(raw_session, nullptr, &input_name, &input_value, 1, &output_name, 1, &output), &error);
+        if (output != nullptr) { api.ReleaseValue(output); }
+        return error;
     }
 
     // The C API, as for a fallible call everywhere here: the wrapper aborts under ORT_NO_EXCEPTIONS on a non-tensor.
@@ -471,22 +476,15 @@ namespace {
             }
             return {};
         }
-        if (provider == ExecutionProvider::Cuda) {
-            if (const auto reason = cuda_probe::no_kernel_reason(run_one_cuda_kernel(env, config.device_id),
-                  [device = config.device_id] { return cuda_probe::card_on(cuda_probe::driver, device); })) {
-                return refused_with(OnnxError::ProviderUnavailable, *reason, true);
-            }
-            OrtCUDAProviderOptions cuda_options{};
-            cuda_options.device_id = config.device_id;
-            if (!ort_succeeded(Ort::GetApi().SessionOptionsAppendExecutionProvider_CUDA(options, &cuda_options))) {
-                return refused_with(OnnxError::SessionCreationFailed, {}, false);
-            }
-            return {};
-        }
         if (plugin != nullptr) {
             // No by-name append comes first: a failed one leaves ep.* entries, and AMD's plugin fails on a foreign one.
             if (auto reason = append_plugin(env, options, provider, *plugin, config.device_id); !reason.empty()) {
                 return refused_with(OnnxError::ProviderUnavailable, std::move(reason), true);
+            }
+            if (provider != ExecutionProvider::Cuda) { return {}; }
+            if (const auto reason = cuda_probe::no_kernel_reason(run_one_cuda_kernel(env, *plugin, config.device_id),
+                  [device = config.device_id] { return cuda_probe::card_on(cuda_probe::driver, device); })) {
+                return refused_with(OnnxError::ProviderUnavailable, *reason, true);
             }
             return {};
         }
@@ -813,7 +811,7 @@ auto OnnxInferenceEngine::applied_intra_op_num_threads() const -> int
 
 KATAGLYPHIS_CPP_API auto provider_available(ExecutionProvider provider) -> bool
 {
-    // GetAvailableProviders never lists a plugin, so its module on disk is the answer.
+    // GetAvailableProviders never lists AMD's plugin and lists CUDA's without its module, so the file is the answer.
     if (const auto *plugin = ort_plugin::plugin_for(provider)) { return plugin_module(*plugin).has_value(); }
     return available_by_name(provider_name(provider));
 }
