@@ -18,6 +18,11 @@ belongs in the **Changed** list below with that consequence spelled out.
 
 ## [Unreleased]
 
+### Changed (2026-12-25, the GPU packaging follows the hub)
+
+- Three steps of `linux-gpu-candidate.yml` called ANTfrastructure's GPU actions at a commit of 31 October and missed
+  every later fix. They now call them at `develop`, as all other steps do.
+
 ### Added (2026-12-25, the Windows GPU packages compare detections)
 
 - `scripts/windows/check_gpu_detector_parity.py` runs the demo of an unpacked Windows ZIP on one photo, on the CPU and

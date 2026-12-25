@@ -287,7 +287,7 @@ jobs:
           appimage-command: '"$APPIMAGE" --gst_check && bash "$GITHUB_WORKSPACE/scripts/linux/check-clean-host-inference.sh" --appimage "$APPIMAGE"'
       - name: Check immutable packages on the clean host
         if: ${{ inputs.promote-verified }}
-        uses: Kataglyphis/ANTfrastructure/.github/actions/clean-host-package-check@da0bdf709f491b900a9ed02c821d7cbc3a13c8be
+        uses: Kataglyphis/ANTfrastructure/.github/actions/clean-host-package-check@develop
         with:
           artifact: unverified-accelerantgine-gpu-input-${{ matrix.vendor }}-${{ matrix.arch }}-${{ github.run_id }}-attempt-${{ github.run_attempt }}${{ needs.scope.outputs.suffix }}
           scan-elves: 'false'
@@ -381,7 +381,7 @@ jobs:
         run: python3 -I third_party/ANTfrastructure/linux/scripts/lib/fetch-data-lock.py --lock models/models.lock
       - name: Profile the immutable packages
         if: ${{ inputs.promote-verified }}
-        uses: Kataglyphis/ANTfrastructure/.github/actions/gpu-package-check@da0bdf709f491b900a9ed02c821d7cbc3a13c8be
+        uses: Kataglyphis/ANTfrastructure/.github/actions/gpu-package-check@develop
         with:
           artifact-id: ${{ steps.metadata.outputs.artifact_id }}
           artifact-digest: ${{ steps.metadata.outputs.artifact_digest }}
@@ -475,7 +475,7 @@ jobs:
           path: ${{ runner.temp }}/gpu-profile-receipt
           digest-mismatch: error
       - name: Stage the exact checked packages
-        uses: Kataglyphis/ANTfrastructure/.github/actions/stage-gpu-artifact@da0bdf709f491b900a9ed02c821d7cbc3a13c8be
+        uses: Kataglyphis/ANTfrastructure/.github/actions/stage-gpu-artifact@develop
         with:
           archive: ${{ steps.archive.outputs.path }}
           clean-receipt: ${{ runner.temp }}/gpu-clean-receipt/gpu-clean-receipt.json
