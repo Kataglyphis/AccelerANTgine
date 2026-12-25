@@ -101,6 +101,8 @@ Microsoft DirectML
 File: bin/concrt140.dll
 Abseil C++ (flags)
 License: LGPL-2.0-or-later
+License text: licenses/third-party/spdlog/LICENSE
+License text: licenses/third-party/fmt/fmt.license.rst
 PATTERNS
   expect_no_grep "${notices}" "nanobind"
   cmp -s "${repo}/packaging/third-party/texts/libffi-LICENSE.txt" "${win}/licenses/third-party/libffi/libffi-LICENSE.txt" ||
@@ -283,16 +285,66 @@ printf 'json mit\n' > "${tmp}/fakerepo/third_party/NLOHMANN_JSON/LICENSE.MIT"
 printf 'toml mit\n' > "${tmp}/fakerepo/third_party/tomlplusplus/LICENSE"
 printf 'nanobind bsd\n' > "${tmp}/fakerepo/third_party/nanobind/LICENSE"
 printf 'robin mit\n' > "${tmp}/fakerepo/third_party/nanobind/ext/robin_map/LICENSE"
+mkdir -p "${tmp}/fakerepo/third_party/SPDLOG/include/spdlog/fmt/bundled"
+printf 'spdlog mit\n' > "${tmp}/fakerepo/third_party/SPDLOG/LICENSE"
+printf 'fmt mit\n' > "${tmp}/fakerepo/third_party/SPDLOG/include/spdlog/fmt/bundled/fmt.license.rst"
 if "${python}" "${stager}" --project AccelerANTgine --manifest "${manifest}" --root "${wheel}" --dest "${wheel}/licenses" --platform linux \
   --scope wheel --repo "${tmp}/fakerepo" --project-license licenses/LICENSE > "${tmp}/wheel.log" 2>&1; then
   expect_grep "${wheel}/licenses/THIRD-PARTY-NOTICES.txt" "nanobind"
   expect_grep "${wheel}/licenses/THIRD-PARTY-NOTICES.txt" "robin-map"
   expect_grep "${wheel}/licenses/THIRD-PARTY-NOTICES.txt" "Rust standard library"
+  expect_grep "${wheel}/licenses/THIRD-PARTY-NOTICES.txt" "License text: licenses/third-party/spdlog/LICENSE"
+  expect_grep "${wheel}/licenses/THIRD-PARTY-NOTICES.txt" "License text: licenses/third-party/fmt/fmt.license.rst"
   expect_no_grep "${wheel}/licenses/THIRD-PARTY-NOTICES.txt" "Abseil"
 else
   cat "${tmp}/wheel.log" >&2
   fail "the wheel tree was refused"
 fi
+
+# Linked code leaves no file in a package, so the configure asks for its row: here of spdlog, which bundles fmt.
+mkdir -p "${tmp}/linked"
+cat > "${tmp}/linked/CMakeLists.txt" <<'CMAKE'
+cmake_minimum_required(VERSION 3.24)
+project(AccelerANTgine LANGUAGES CXX)
+list(APPEND CMAKE_MODULE_PATH "${REPO}/cmake" "${REPO}/third_party/ANTfrastructure/cmake")
+include(ThirdPartyNotices)
+set(_ACCELERANTGINE_NOTICES_MANIFEST "${INVENTORY}")
+add_subdirectory("${REPO}/third_party/SPDLOG" spdlog)
+file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/empty.cpp" "")
+add_library(AccelerANTgine SHARED "${CMAKE_CURRENT_BINARY_DIR}/empty.cpp")
+target_link_libraries(AccelerANTgine PRIVATE spdlog::spdlog)
+if(BARE_LIBRARY)
+  add_library(bare INTERFACE)
+  target_include_directories(bare INTERFACE "${FETCHCONTENT_BASE_DIR}/bare-src")
+  # Behind another library, so the check has to follow what a library links in turn.
+  add_library(wrapper INTERFACE)
+  target_link_libraries(wrapper INTERFACE bare)
+  target_link_libraries(AccelerANTgine PRIVATE wrapper)
+endif()
+accelerantgine_check_linked_notices(native AccelerANTgine)
+CMAKE
+"${python}" - "${manifest}" "${tmp}" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+rows = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))["components"]
+for name, kept in {
+    "no-spdlog": [row for row in rows if row["id"] != "spdlog"],
+    "wheel-only-fmt": [{**row, "linked": ["wheel"]} if row["id"] == "fmt" else row for row in rows],
+}.items():
+    Path(sys.argv[2], f"{name}.json").write_text(json.dumps({"components": kept}), encoding="utf-8")
+PY
+configure_linked() {
+  cmake -S "${tmp}/linked" -B "${tmp}/linked/build" "-DREPO=${repo}" "-DINVENTORY=$1" "-DBARE_LIBRARY=${2:-OFF}"
+}
+expect_accepted "${tmp}/linked.log" "spdlog and its fmt were refused with their rows" configure_linked "${manifest}" || true
+if configure_linked "${tmp}/no-spdlog.json" > "${tmp}/no-spdlog.log" 2>&1; then fail "linked spdlog passed without a row"; fi
+expect_grep "${tmp}/no-spdlog.log" "third_party/SPDLOG/LICENSE"
+if configure_linked "${tmp}/wheel-only-fmt.json" > "${tmp}/wheel-only-fmt.log" 2>&1; then fail "fmt passed with a row for the wheel only"; fi
+expect_grep "${tmp}/wheel-only-fmt.log" "bundled/fmt.license.rst"
+if configure_linked "${manifest}" ON > "${tmp}/bare.log" 2>&1; then fail "a linked library with no license passed"; fi
+expect_grep "${tmp}/bare.log" "_deps/bare-src"
 
 # Cargo crates come from the collector's manifest; a failing collector fails the package.
 cat > "${tmp}/cargo-stager.py" <<'PY'

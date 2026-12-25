@@ -5,6 +5,7 @@ set(EXTERNAL_LIB_SRC_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../third_party/")
 # Listed, not globbed: a new file joins on purpose, and one left out fails the link instead of vanishing quietly.
 set(KataglyphisCppProject_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/bundled_gstreamer.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/config_file.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/config_loader.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/gstreamer_pipeline.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/gstreamer_runtime.cpp
@@ -20,6 +21,7 @@ set(KataglyphisCppProject_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/yolo_math.cpp)
 set(KataglyphisCppProject_MODULES
     ${CMAKE_CURRENT_SOURCE_DIR}/config_error.ixx
+    ${CMAKE_CURRENT_SOURCE_DIR}/config_file.ixx
     ${CMAKE_CURRENT_SOURCE_DIR}/config_loader.ixx
     ${CMAKE_CURRENT_SOURCE_DIR}/execution_provider.ixx
     ${CMAKE_CURRENT_SOURCE_DIR}/gstreamer_pipeline.ixx
@@ -132,7 +134,8 @@ target_link_libraries(
          myproject_options
          nlohmann_json_modules
          tomlplusplus_modules
-  PRIVATE GSL spdlog::spdlog)
+         kataglyphis_native_headers
+  PRIVATE spdlog::spdlog)
 
 # Link GStreamer and ONNX Runtime if available
 if(TARGET PkgConfig::GSTREAMER)
@@ -168,10 +171,6 @@ if(UNIX AND NOT APPLE)
   target_link_options(${PROJECT_NAME} PUBLIC -pthread)
 endif()
 
-if(TARGET ${PROJECT_NAME} AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
-  message(STATUS "GCC detected — adding -MMD -MP to target ${PROJECT_NAME}")
-  target_compile_options(${PROJECT_NAME} PRIVATE $<$<COMPILE_LANGUAGE:CXX>:-MMD -MP>)
-endif()
 if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
   set_property(
     SOURCE ${KataglyphisCppProject_MODULES}

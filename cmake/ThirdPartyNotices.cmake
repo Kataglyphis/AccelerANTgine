@@ -1,5 +1,7 @@
 # Third-party notices for every installed tree; the inventory and its gate: docs/source/third_party_licenses.rst.
-include_guard(GLOBAL)
+
+# Not GLOBAL: a wheel build includes this in Bindings/python first, and the root scope needs the paths below too.
+include_guard(DIRECTORY)
 include(FetchContent)
 include(CargoLicenseStager)
 
@@ -87,6 +89,202 @@ set(ENV{PATH} \"${_cargo_dir}${_sep}\$ENV{PATH}\")
 execute_process(COMMAND \"${Python3_EXECUTABLE}\"${_fixed} --root \"\${_kg_root}\" --dest \"\${_kg_root}/${dest_rel}\" COMMAND_ERROR_IS_FATAL ANY)
 "
       PARENT_SCOPE)
+endfunction()
+
+# The given targets and every target linked into them.
+function(_accelerantgine_linked_targets out_var)
+  set(_queue ${ARGN})
+  set(_linked "")
+  while(_queue)
+    list(POP_FRONT _queue _target)
+    get_target_property(_aliased "${_target}" ALIASED_TARGET)
+    if(_aliased)
+      set(_target "${_aliased}")
+    endif()
+    if("${_target}" IN_LIST _linked)
+      continue()
+    endif()
+    list(APPEND _linked "${_target}")
+    get_target_property(_private "${_target}" LINK_LIBRARIES)
+    get_target_property(_public "${_target}" INTERFACE_LINK_LIBRARIES)
+    # A generator expression counts with every target it names.
+    string(
+      REGEX MATCHALL
+            "[A-Za-z0-9_.+-]+(::[A-Za-z0-9_.+-]+)*"
+            _names
+            "${_private};${_public}")
+    foreach(_name IN LISTS _names)
+      if(TARGET "${_name}")
+        list(APPEND _queue "${_name}")
+      endif()
+    endforeach()
+  endwhile()
+  set(${out_var}
+      "${_linked}"
+      PARENT_SCOPE)
+endfunction()
+
+# Whether <path> holds another project's code: vendored or fetched, and not the family's hub.
+function(_accelerantgine_is_third_party path out_var)
+  set(_vendored "${_ACCELERANTGINE_ROOT}/third_party")
+  cmake_path(
+    IS_PREFIX
+    _vendored
+    "${path}"
+    _in_vendored)
+  cmake_path(
+    IS_PREFIX
+    FETCHCONTENT_BASE_DIR
+    "${path}"
+    _in_fetched)
+  cmake_path(
+    IS_PREFIX
+    _ACCELERANTGINE_HUB
+    "${path}"
+    _in_hub)
+  set(_result FALSE)
+  if((_in_vendored OR _in_fetched) AND NOT _in_hub)
+    set(_result TRUE)
+  endif()
+  set(${out_var}
+      ${_result}
+      PARENT_SCOPE)
+endfunction()
+
+# The license files of vendored and fetched code linked into the given targets; a folder with none stands for itself.
+function(_accelerantgine_linked_licenses out_var)
+  _accelerantgine_linked_targets(_targets ${ARGN})
+  set(_dirs "")
+  foreach(_target IN LISTS _targets)
+    get_target_property(_private "${_target}" INCLUDE_DIRECTORIES)
+    get_target_property(_public "${_target}" INTERFACE_INCLUDE_DIRECTORIES)
+    # Without this, the last letter of $<BUILD_INTERFACE:/usr> reads as a drive.
+    string(
+      REGEX
+      REPLACE "[$]<[A-Za-z_]+:"
+              ";"
+              _folders
+              "${_private};${_public}")
+    string(
+      REGEX MATCHALL
+            "([A-Za-z]:)?/[^;<>]*[^;<>/]"
+            _paths
+            "${_folders}")
+    list(APPEND _dirs ${_paths})
+  endforeach()
+  list(REMOVE_DUPLICATES _dirs)
+  set(_licenses "")
+  foreach(_dir IN LISTS _dirs)
+    cmake_path(NORMAL_PATH _dir)
+    _accelerantgine_is_third_party("${_dir}" _inside)
+    if(NOT _inside)
+      continue()
+    endif()
+    # A library can bundle another among its headers, as spdlog does with fmt.
+    file(
+      GLOB_RECURSE _bundled
+      LIST_DIRECTORIES false
+      "${_dir}/*LICEN?E*" "${_dir}/*icen?e*" "${_dir}/COPYING*")
+    set(_closest "")
+    set(_folder "${_dir}")
+    while(_inside AND NOT _closest)
+      file(
+        GLOB _closest
+        LIST_DIRECTORIES false
+        "${_folder}/*LICEN?E*" "${_folder}/*icen?e*" "${_folder}/COPYING*")
+      cmake_path(
+        GET
+        _folder
+        PARENT_PATH
+        _folder)
+      _accelerantgine_is_third_party("${_folder}" _inside)
+    endwhile()
+    if(NOT _closest)
+      set(_closest "${_dir}")
+    endif()
+    list(
+      APPEND
+      _licenses
+      ${_closest}
+      ${_bundled})
+  endforeach()
+  list(REMOVE_DUPLICATES _licenses)
+  set(${out_var}
+      "${_licenses}"
+      PARENT_SCOPE)
+endfunction()
+
+# Stops when code linked into the given targets has no inventory row for <scope>; the stager only sees shipped files.
+function(accelerantgine_check_linked_notices scope)
+  if(NOT PROJECT_IS_TOP_LEVEL)
+    return()
+  endif()
+  _accelerantgine_linked_licenses(_unlisted ${ARGN})
+  FetchContent_GetProperties(abseil-cpp)
+  set(_root_repo "${_ACCELERANTGINE_ROOT}")
+  set(_root_abseil "${abseil-cpp_SOURCE_DIR}")
+  file(READ "${_ACCELERANTGINE_NOTICES_MANIFEST}" _inventory)
+  string(JSON _rows LENGTH "${_inventory}" components)
+  math(EXPR _last_row "${_rows} - 1")
+  foreach(_row RANGE ${_last_row})
+    string(
+      JSON
+      _scopes
+      ERROR_VARIABLE
+      _not_linked
+      GET
+      "${_inventory}"
+      components
+      ${_row}
+      linked)
+    if(NOT
+       _scopes
+       MATCHES
+       "\"${scope}\"")
+      continue()
+    endif()
+    string(
+      JSON _texts
+      LENGTH "${_inventory}"
+             components
+             ${_row}
+             texts)
+    math(EXPR _last_text "${_texts} - 1")
+    foreach(_text RANGE ${_last_text})
+      string(
+        JSON
+        _root
+        GET
+        "${_inventory}"
+        components
+        ${_row}
+        texts
+        ${_text}
+        root)
+      string(
+        JSON
+        _path
+        GET
+        "${_inventory}"
+        components
+        ${_row}
+        texts
+        ${_text}
+        path)
+      list(REMOVE_ITEM _unlisted "${_root_${_root}}/${_path}")
+    endforeach()
+  endforeach()
+  if(_unlisted)
+    list(
+      JOIN
+      _unlisted
+      "\n  "
+      _unlisted)
+    message(
+      FATAL_ERROR
+        "These licenses belong to code linked into the ${scope} packages, but no \"linked\" row of "
+        "${_ACCELERANTGINE_NOTICES_MANIFEST} names them (docs/source/third_party_licenses.rst):\n  ${_unlisted}")
+  endif()
 endfunction()
 
 # Windows packages ship the DLL closure Build-Windows.ps1 stages, so only that build can list it.

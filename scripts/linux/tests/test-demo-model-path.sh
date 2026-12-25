@@ -34,6 +34,7 @@ int main(int argc, char **argv)
     if (!default_model_from_executable({}, false, true, "models/deim_dfine_n_coco.onnx", {}, {}).empty()) { return 6; }
 }
 CPP
-"${CXX:-c++}" -std=c++23 -I"$repo/Src" "$work/test.cpp" -o "$work/test"
+"${CXX:-c++}" -std=c++23 -I"$repo/Src" -isystem "$repo/third_party/ANTfrastructure/shared/native" \
+  "$work/test.cpp" -o "$work/test"
 "$work/test" "$work/prefix"
 echo 'Demo model path checks passed.'

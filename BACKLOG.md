@@ -52,11 +52,12 @@ says what each means). Effort S/M/L, impact ★ … ★★★.
 - [ ] **The NVIDIA packages have not run on a GPU they support** (S, ★★★). The Linux and Windows packages are built and
   passed on the CPU, and hosted runners have no GPU. Done on an RTX 30xx or newer when
   `compare_detector_parity.py` passes against the CPU and the profile shows the provider; the hub's
-  `docs/gpu-artifact-receipts.md` has the commands. DirectML on an NVIDIA card is unproven too.
+  `docs/gpu-artifact-receipts.md` has the commands. For the Windows ZIP, `check_gpu_detector_parity.py` in
+  `scripts/windows` does both. DirectML on an NVIDIA card is unproven too.
   The owner runs this on a machine with an NVIDIA GPU. No release until this and the Linux AMD check are done.
 
 - [ ] **AMD's plugin MIGraphX provider has not run from a package on a card** (M, ★★★; hub CON231 step 2).
-  `ExecutionProvider::MigraphX` registers `libmigraphx-ep.so` through the hub's `Src/ort_plugin_eps.hpp`; with that
+  `ExecutionProvider::MigraphX` registers `libmigraphx-ep.so` through the hub's `ort_plugin_eps.hpp`; with that
   change (783eff5) the demo detector passed detector parity against the CPU on the RX 9070 XT. Since b133250 (hub
   2106f44c compares the AMD AppImage's ORT core after the image's strip) and e6cf3bd, `[ci gpu-lin]` builds the
   amd-x64 packages in `:latest-rocm` and their clean-host job passes (run 45987755762). Under WSL on the RX 9070 XT
@@ -106,9 +107,11 @@ says what each means). Effort S/M/L, impact ★ … ★★★.
   release, HTML only on pushes and the external link check weekly in `docs-linkcheck.yml` (D6), the wheel step named
   without a Python version. Left: a red run that still uploads its packages. (12) The GPU candidate lanes once after
   11 (owner hardware). (13) With the first real bridge: an unwinding `[profile.bridge]` with a configure-time check
-  (D4), scoped cargo gates, the crate budget and forbid list, a parity suite as the deletion gate. (14) After CON145:
-  no configure-time `cargo install cxxbridge-cmd`. Beyond the detector-math target the owner placed after the add
-  demo (below), no new C++ fuzz targets or mutation recipes for `yolo_math.cpp`, which moves to OxidANT later.
+  (D4), scoped cargo gates, the crate budget and forbid list, a parity suite as the deletion gate. (14), no
+  configure-time `cargo install cxxbridge-cmd`, is done (2026-12-25); without the tool in the image (hub CON145), each
+  fresh build folder compiles it. Beyond the detector-math target the owner placed
+  after the add demo (below), no new C++ fuzz targets or mutation recipes for `yolo_math.cpp`, which moves to OxidANT
+  later.
 
 - [ ] **The detector's math has no target of its own** (S, ★). Since 2026-11-16 `Src/yolo_math.cpp` holds it as a unit
   of `kataglyphis.yolo_detector`. A separate static target is wanted for coverage-guided fuzzing; its flags must match

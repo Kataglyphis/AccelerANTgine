@@ -74,8 +74,13 @@ the Flatpak and the Windows install proof get the list of exactly what they pack
   macro crates, so the list is conservative.
 
 **The step fails the install** when a shipped binary matches neither the project, the inventory nor
-a Debian package, when a text is missing or empty, or when a version variable is undefined. A new
-dependency therefore fails the package build until it is added to the inventory.
+a Debian package, when a text is missing or empty, or when a version variable is undefined.
+
+Linked code leaves no file of its own in a package, so the configure looks for it. It follows the link
+libraries of the engine, its programs and the Python binding. It then takes their include folders under
+``third_party/`` and in fetched sources. Each license file in or above such a folder needs a ``linked``
+row, as spdlog and the fmt among its headers have. A new dependency therefore stops the configure until
+it is in the inventory. A library linked without an include folder is not seen.
 
 How The Packages Are Checked
 ----------------------------
@@ -91,8 +96,8 @@ How The Packages Are Checked
   NSIS setup. This repository's hooks do the rest. They compare the bundle's ONNX Runtime texts with the image
   wheel's. They also look for the bundle's texts in the MSIX. ``PackageTexts.Tests.ps1`` tests them.
 - ``scripts/linux/tests/test-third-party-notices.sh`` (lint-gates lane) runs the stager on
-  synthetic Windows, Linux and wheel trees; ``ThirdPartyNoticesWiring.Tests.ps1`` checks the
-  Windows and CMake wiring.
+  synthetic Windows, Linux and wheel trees, and the check of linked code on a small project that links
+  spdlog. ``ThirdPartyNoticesWiring.Tests.ps1`` checks the Windows and CMake wiring.
 
 Known Gaps
 ----------

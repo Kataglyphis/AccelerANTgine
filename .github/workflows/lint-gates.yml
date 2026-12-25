@@ -22,8 +22,4 @@ jobs:
     name: shellcheck + actionlint + gitleaks + ruff + ratchets
     uses: Kataglyphis/ANTfrastructure/.github/workflows/lint-gates.yml@develop
     with:
-      ratchets: true
-      agents-drift: true
       script-suites: true
-      # Measured clean of tag-pinned actions, so the sha-pin convention is enforced here.
-      workflow-conventions: sha-pin

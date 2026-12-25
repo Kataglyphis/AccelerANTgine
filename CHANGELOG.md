@@ -11,12 +11,58 @@ every push to `main` releases `v<that version>` once every lane is green
 `## [<version>]` section as the notes. So before a merge, raise the version and
 turn `## [Unreleased]` into that section.
 
-A change here surfaces in OmniAccelerANT only once its
-`third_party/AccelerANTgine` pin is bumped (and thus in the in-tree
-`packages/kataglyphis_native_inference`), so anything that moves the C ABI
-belongs in the **Changed** list below with that consequence spelled out.
+Anything that moves the C ABI belongs in the **Changed** list below, with what
+an embedder has to change.
 
 ## [Unreleased]
+
+### Changed (2026-12-25, more comes from ANTfrastructure)
+
+- The eight shared C++ headers are read from the submodule through the hub's target `kataglyphis_native_headers`. Their
+  copies in `Src/` and `Test/common/` are gone.
+- `bundled_gstreamer.cpp` finds the library's folder with the hub's `module_directory`, in one loop for Linux and
+  Windows. `--gst_check` compares the plugin folders through the hub's `path_from_utf8`.
+- GCC builds no longer pass `-MMD`. It kept the submodule's headers out of the dependency files, so a changed header
+  would not have rebuilt the library. CMake writes these files itself.
+- The flags of the lint gates stand once, in the `[lint-gates]` table of `quality-report.toml`.
+- The Pester suites run on Linux in the hub's `cmake-product-pester.yml`, without the image.
+
+### Changed (2026-12-25, the GPU packaging follows the hub)
+
+- Three steps of `linux-gpu-candidate.yml` called ANTfrastructure's GPU actions at a commit of 31 October and missed
+  every later fix. They now call them at `develop`, as all other steps do.
+
+### Added (2026-12-25, the Windows GPU packages compare detections)
+
+- `scripts/windows/check_gpu_detector_parity.py` runs the demo of an unpacked Windows ZIP on one photo, on the CPU and
+  twice on the GPU, with ANTfrastructure's `check_detector_parity.py`. The Windows GPU job read only which provider ran,
+  so wrong detections would have passed. It now ends with this check, which also works by hand.
+- The AMD package of 3 November (0.0.3) passes it on an RX 9070 XT with DirectML.
+
+### Fixed (2026-12-25, a TOML config path that is a device or a folder)
+
+- `load_inference_config`, which reads the demo's `--config`, opened whatever existed. A folder was a `ParseError`, and
+  a terminal or another endless device could block it. Folders, devices, pipes and files that cannot be opened are now
+  `FileNotFound`, as `load_webrtc_config` has it.
+- Both loaders take the file check and `first_error` from the internal module `kataglyphis.config_file`.
+
+### Fixed (2026-12-25, the packages name spdlog and fmt)
+
+- Every package and the wheel link spdlog and the fmt it bundles, but the notices named neither. Both licence texts now
+  travel along.
+- The configure stops when linked code has no row in `packaging/third-party/components.json`, and names its licence
+  file. Until now only shipped files were checked, so such a gap went unnoticed.
+
+### Removed (2026-12-25, the configure no longer installs cxxbridge)
+
+- Without a `cxxbridge` on the host, the configure ran `cargo install cxxbridge-cmd` into the user's cargo folder, and
+  Corrosion used it. Now Corrosion builds the version `Src/rusty_code/Cargo.lock` names in each fresh build folder, as it
+  already did next to another version. The CMake variable `CXXBRIDGE_CMD_VERSION` is gone.
+
+### Removed (2026-12-25, GSL, which nothing used)
+
+- Every configure fetched Microsoft's GSL, and the library and three test suites linked it. No source includes a header
+  of it, so the fetch and the links are gone.
 
 ### Fixed (2026-12-23, the riscv64 build finds the C++ standard module)
 

@@ -10,6 +10,7 @@ try { Import-BuildModule @('WindowsSourceBuild.Common', 'WindowsOrtLicense.Commo
 catch { throw "Windows GPU candidates need ANTfrastructure's finished-package and wheel verification APIs. $($_.Exception.Message)" }
 $hub = Join-Path $PSScriptRoot '../../third_party/ANTfrastructure'
 $missing = @(Get-MissingBuildChildPaths -Root $hub -PathType Leaf -RelativePath @('shared/python/verify_ort_profile.py', 'shared/python/tests/test_verify_ort_profile.py',
+        'shared/python/check_detector_parity.py', 'shared/python/compare_detector_parity.py',
         'shared/python/verify_locked_files.py', 'linux/scripts/lib/fetch-data-lock.py',
         'windows/scripts/diagnostics/verify-dxgi-adapter.py'))
 if ($missing.Count) { throw "Windows GPU candidates need ANTfrastructure's $($missing -join ', ')." }

@@ -22,7 +22,7 @@
 [**Docs site**](https://hardwareacceleratedai.jonasheinle.de/)
 
 AccelerANTgine is a C++23 library running ONNX Runtime models on GStreamer media and streaming over WebRTC. It exposes a C API, Python bindings and a CLI.
-[OmniAccelerANT](https://github.com/Kataglyphis/OmniAccelerANT)'s native plugin links it; CI builds and tests five lanes in the family's container images.
+CI builds and tests five lanes in the family's container images.
 
 ## Highlights
 

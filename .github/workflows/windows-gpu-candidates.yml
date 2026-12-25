@@ -60,6 +60,8 @@ jobs:
           ./scripts/windows/Test-WindowsGpuHub.ps1
           python scripts/linux/tests/test-gpu-workflow-artifacts.py
           if ($LASTEXITCODE -ne 0) { throw 'GPU artifact rerun checks failed.' }
+          python -I scripts/windows/tests/test_gpu_detector_parity.py
+          if ($LASTEXITCODE -ne 0) { throw 'Detector parity checks failed.' }
           python third_party/ANTfrastructure/shared/python/tests/test_verify_ort_profile.py
           if ($LASTEXITCODE -ne 0) { throw 'ORT profile verifier tests failed.' }
       - name: Read the pinned registry image repository
@@ -225,3 +227,5 @@ jobs:
           if ($videoProfiles.Count -ne 1) { throw "Expected one video ORT profile, found $($videoProfiles.Count)" }
           python third_party/ANTfrastructure/shared/python/verify_ort_profile.py $videoProfiles[0].FullName --device $env:DEVICE
           if ($LASTEXITCODE -ne 0) { throw 'No video model operator ran on the requested GPU provider.' }
+          python -I scripts/windows/check_gpu_detector_parity.py $demos[0].DirectoryName --device $env:DEVICE --directml-index $index
+          if ($LASTEXITCODE -ne 0) { throw 'The packaged demo does not detect the same on the GPU as on the CPU.' }

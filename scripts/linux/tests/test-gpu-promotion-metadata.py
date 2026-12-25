@@ -14,7 +14,6 @@ ROOT = Path(__file__).resolve().parents[3]
 SCRIPT = ROOT / "scripts/linux/gpu-promotion-metadata.py"
 SELECT = ROOT / "scripts/linux/select-gpu-matrix.py"
 WORKFLOW = ROOT / ".github/workflows/linux-gpu-candidate.yml"
-HUB = "da0bdf709f491b900a9ed02c821d7cbc3a13c8be"
 
 
 EXPECTED_TUPLES = {
@@ -147,7 +146,7 @@ WORKFLOW_MUTATIONS = (
         "output: ${{ runner.temp }}/gpu-verified-packages",
         "output: unchecked-packages",
     ),
-    (f"actions/stage-gpu-artifact@{HUB}", "actions/stage-gpu-artifact@develop"),
+    ("actions/stage-gpu-artifact@develop", "actions/stage-gpu-artifact@main"),
     (
         "gpu-promotion-metadata.py resolve ",
         "gpu-promotion-metadata.py ignored ",
@@ -213,10 +212,10 @@ def _contract_profile_api_and_conditions(preflight, gpu, clean_profile, profile)
         in preflight.splitlines()
         and "        if: ${{ inputs.promote-verified }}"
         in profile.group(1).splitlines()
-        and f"actions/gpu-package-check@{HUB}" in profile.group(1)
+        and "actions/gpu-package-check@develop" in profile.group(1)
         and "        if: ${{ inputs.promote-verified }}"
         in clean_profile.group(1).splitlines()
-        and f"actions/clean-host-package-check@{HUB}" in clean_profile.group(1)
+        and "actions/clean-host-package-check@develop" in clean_profile.group(1)
         and "    if: ${{ inputs.verify-gpu }}" in gpu.splitlines()
     )
 
@@ -271,15 +270,15 @@ def _contract_stage_and_pins(workflow, stage, profile, checks):
     return (
         "unverified-accelerantgine-gpu-profile-${{ matrix.vendor }}-${{ matrix.arch }}-${{ github.run_id }}-attempt-${{ github.run_attempt }}"
         in stage
-        and f"actions/stage-gpu-artifact@{HUB}" in stage
+        and "actions/stage-gpu-artifact@develop" in stage
         and "name: Upload the checked packages" in stage
-        and stage.index(f"actions/stage-gpu-artifact@{HUB}")
+        and stage.index("actions/stage-gpu-artifact@develop")
         < stage.index("name: Upload the checked packages")
         and '          command: env -u ORT_DYLIB_PATH -u ORT_LIB_LOCATION -u ORT_AMDGPU_EP_ROOT -u KATAGLYPHIS_ONNX_MODEL -u KATAGLYPHIS_ONNX_BACKEND -u KATAGLYPHIS_ORT_DEVICE bash scripts/linux/profile-gpu-candidate.sh "$GPU_PACKAGE_DIR" "$GITHUB_WORKSPACE/models/deim_dfine_n_coco.onnx" \'${{ matrix.device }}\''
         in profile.group(1).splitlines()
         and all(check in workflow for check in checks)
         and all(
-            f"actions/{action}@{HUB}" in workflow
+            f"actions/{action}@develop" in workflow
             for action in (
                 "clean-host-package-check",
                 "gpu-package-check",
@@ -549,13 +548,12 @@ class MetadataTest(unittest.TestCase):
             "gpu-package-check",
             "stage-gpu-artifact",
         ):
-            self.assertIn(f"actions/{action}@{HUB}", workflow)
+            self.assertIn(f"actions/{action}@develop", workflow)
         self.assertEqual(workflow.count("digest-mismatch: error"), 8)
         self.assertIn("skip-decompress: true", workflow)
         self.assertIn(
             "artifact-ids: ${{ steps.metadata.outputs.artifact_id }}", workflow
         )
-        self.assertIn("actions/clean-host-package-check@develop", workflow)
         for before, after in WORKFLOW_MUTATIONS:
             with self.subTest(before=before):
                 self.assertIn(before, workflow)
