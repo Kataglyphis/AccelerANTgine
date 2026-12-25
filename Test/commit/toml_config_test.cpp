@@ -211,7 +211,16 @@ TEST(TomlConfig, APathTheSystemRefusesIsFileNotFound)
     EXPECT_EQ(config.error(), cfg::ConfigError::FileNotFound);
 }
 
-// toml++ reads a narrow path as UTF-8; the ANSI one refused this file on Windows or ended the process.
+// A directory is no config file, and a device never ends.
+TEST(TomlConfig, ADirectoryOrADeviceIsFileNotFound)
+{
+    const auto directory = cfg::load_inference_config(std::filesystem::temp_directory_path());
+    EXPECT_EQ(kataglyphis::test::error_of(directory), cfg::ConfigError::FileNotFound);
+    const auto device = cfg::load_inference_config(kataglyphis::test::device_path());
+    EXPECT_EQ(kataglyphis::test::error_of(device), cfg::ConfigError::FileNotFound);
+}
+
+// The ANSI form of such a path refused the file on Windows or ended the process.
 TEST(TomlConfig, AConfigInAFolderWithLettersOutsideAsciiLoads)
 {
     const TempFolder folder(kataglyphis::test::outside_ascii_name("kataglyphis-toml"));

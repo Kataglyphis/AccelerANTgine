@@ -5,6 +5,7 @@ set(EXTERNAL_LIB_SRC_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../third_party/")
 # Listed, not globbed: a new file joins on purpose, and one left out fails the link instead of vanishing quietly.
 set(KataglyphisCppProject_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/bundled_gstreamer.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/config_file.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/config_loader.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/gstreamer_pipeline.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/gstreamer_runtime.cpp
@@ -20,6 +21,7 @@ set(KataglyphisCppProject_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/yolo_math.cpp)
 set(KataglyphisCppProject_MODULES
     ${CMAKE_CURRENT_SOURCE_DIR}/config_error.ixx
+    ${CMAKE_CURRENT_SOURCE_DIR}/config_file.ixx
     ${CMAKE_CURRENT_SOURCE_DIR}/config_loader.ixx
     ${CMAKE_CURRENT_SOURCE_DIR}/execution_provider.ixx
     ${CMAKE_CURRENT_SOURCE_DIR}/gstreamer_pipeline.ixx

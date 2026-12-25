@@ -18,6 +18,13 @@ belongs in the **Changed** list below with that consequence spelled out.
 
 ## [Unreleased]
 
+### Fixed (2026-12-25, a TOML config path that is a device or a folder)
+
+- `load_inference_config`, which reads the demo's `--config`, opened whatever existed. A folder was a `ParseError`, and
+  a terminal or another endless device could block it. Folders, devices, pipes and files that cannot be opened are now
+  `FileNotFound`, as `load_webrtc_config` has it.
+- Both loaders take the file check and `first_error` from the internal module `kataglyphis.config_file`.
+
 ### Fixed (2026-12-25, the packages name spdlog and fmt)
 
 - Every package and the wheel link spdlog and the fmt it bundles, but the notices named neither. Both licence texts now

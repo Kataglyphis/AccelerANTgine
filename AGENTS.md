@@ -9,7 +9,7 @@ the result. Its surfaces are a C API, Python bindings and a CLI. Most sources ar
 
 | Path | What lives there |
 | --- | --- |
-| `Src/` | The library. Modules: `onnx_inference_engine`, `yolo_detector`, `gstreamer_pipeline`, `gstreamer_runtime`, `webrtc_streamer`, `toml_config`, `config_loader`, `inference_lib`, `text_generation`, `execution_provider`, `config_error`, `log`, `kataglyphis_c_api`. The Rust crate `Src/rusty_code/`. The CLI (`cli_main.cpp`) and the demo (`inference_demo.cpp`) build only at top level |
+| `Src/` | The library. Modules: `onnx_inference_engine`, `yolo_detector`, `gstreamer_pipeline`, `gstreamer_runtime`, `webrtc_streamer`, `toml_config`, `config_loader`, `inference_lib`, `text_generation`, `execution_provider`, `config_error`, `config_file`, `log`, `kataglyphis_c_api`. The Rust crate `Src/rusty_code/`. The CLI (`cli_main.cpp`) and the demo (`inference_demo.cpp`) build only at top level |
 | `Bindings/python/` | The nanobind module `kataglyphis_inference`; its tests are in `Test/python/` |
 | `Test/` | The C++ suites `commit`, `compile`, `fuzz`, `golden` and `perf`; `common/` generates their ONNX models; `contract/` holds the text contract sources |
 | `cmake/` | This project's CMake policy only; every other module resolves from the hub |

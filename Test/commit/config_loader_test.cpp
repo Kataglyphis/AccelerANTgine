@@ -216,15 +216,9 @@ TEST(WebRtcConfig, APathTheSystemRefusesIsFileNotFound)
 TEST(WebRtcConfig, ADirectoryOrADeviceIsFileNotFound)
 {
     const auto directory = cfg::load_webrtc_config(std::filesystem::temp_directory_path());
-    ASSERT_FALSE(directory.has_value());
-    EXPECT_EQ(directory.error(), cfg::ConfigError::FileNotFound);
-#ifdef _WIN32
-    const auto device = cfg::load_webrtc_config("con");
-#else
-    const auto device = cfg::load_webrtc_config("/dev/zero");
-#endif
-    ASSERT_FALSE(device.has_value());
-    EXPECT_EQ(device.error(), cfg::ConfigError::FileNotFound);
+    EXPECT_EQ(kataglyphis::test::error_of(directory), cfg::ConfigError::FileNotFound);
+    const auto device = cfg::load_webrtc_config(kataglyphis::test::device_path());
+    EXPECT_EQ(kataglyphis::test::error_of(device), cfg::ConfigError::FileNotFound);
 }
 
 TEST(WebRtcConfig, MalformedFileIsAParseError)
