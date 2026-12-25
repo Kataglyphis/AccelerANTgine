@@ -288,6 +288,14 @@
   "why": "A linked row without texts of its own would stop every configure."
  },
  {
+  "id": "notices.source-of-the-shipped-version",
+  "target": "packaging/third-party/components.json",
+  "find": "      \"id\": \"ffmpeg\",\n      \"version_var\": \"FFMPEG_VERSION\",\n",
+  "replace": "      \"id\": \"ffmpeg-gpl\",\n      \"name\": \"FFmpeg\",\n      \"spdx\": \"GPL-3.0-or-later\",\n      \"source\": \"https://ffmpeg.org/\",\n      \"notice\": \"GPL\",\n      \"version_var\": \"FFMPEG_VERSION\",\n",
+  "test": "bash scripts/linux/tests/test-third-party-notices.sh",
+  "why": "A package with FFmpeg must name the source of exactly that version, not the project's page."
+ },
+ {
   "id": "gpu-candidate.image-check",
   "target": "scripts/linux/ci-gpu-candidate.sh",
   "find": "bash \"${hub}/linux/scripts/06-packaging/check-gpu-image-runtime.sh\" \"${provider}\"\n",

@@ -28,9 +28,26 @@ What Each Package Carries
      - ``kataglyphis_inference/licenses/LICENSE`` and the wheel's ``dist-info/licenses/LICENSE``
      - ``THIRD-PARTY-NOTICES.txt`` under ``kataglyphis_inference/licenses``
 
-Each list gives, per component: name, version, SPDX license, homepage, the source the binaries were
-built from (copyleft components), the shipped files and the license text paths, relative to the
-installation root. ``third-party-inventory.json`` beside it holds the same data for tools.
+Each list gives, per component: name, version, SPDX license, homepage, the shipped files and the license
+text paths, relative to the installation root. For a library under a GNU or Mozilla license, FFmpeg and
+GStreamer among them, ``Source`` is the address of exactly the shipped version, with the folder of the
+patches that the image build applies. The install stops without it. ``third-party-inventory.json`` beside it holds the same data for tools.
+
+FFmpeg's Sources On Windows
+---------------------------
+
+Only the GPU packages carry FFmpeg, x264 and x265, in the image's GPL build. The image also holds their exact
+source archives, build scripts and patches (`the FFmpeg source offer
+<https://github.com/Kataglyphis/ANTfrastructure/blob/develop/docs/consumer-image-contract.md#the-ffmpeg-source-offer>`_).
+``Accelerant.BuildHooks.psm1`` uses it with the hub's functions:
+
+- ``Complete-AccelerantReleaseBuild`` copies the license texts and the offer to ``licenses/ffmpeg-source/``, from where
+  they reach the ZIP, the MSI and the MSIX.
+- ``Assert-AccelerantBundle`` stops the build when a bundle with FFmpeg lacks a file of the offer. It then writes the
+  sources to ``packages/source-offer/``, and ``release.yml`` attaches them to the release.
+
+An image from before the offer has nothing to copy. The build then warns, and the workflow stops at the upload of the sources.
+The Linux image has no such archive either, so the Linux packages name FFmpeg's sources in the list.
 
 How The List Is Made
 --------------------
@@ -93,10 +110,12 @@ How The Packages Are Checked
   plugin module and its texts with the image's own.
 - Windows: ANTfrastructure's build driver looks for every license text of the install tree in each ZIP, MSI and
   NSIS setup. This repository's hooks do the rest. They compare the bundle's ONNX Runtime texts with the image
-  wheel's. They also look for the bundle's texts in the MSIX. ``PackageTexts.Tests.ps1`` tests them.
+  wheel's, and FFmpeg's source offer with the image's. They also look for the bundle's texts in the MSIX.
+  ``PackageTexts.Tests.ps1`` tests them.
 - ``scripts/linux/tests/test-third-party-notices.sh`` (lint-gates lane) runs the stager on
   synthetic Windows, Linux and wheel trees, and the check of linked code on a small project that links
-  spdlog. It also fails when an entry repeats an answer of the license catalogue.
+  spdlog. It also fails when an entry repeats an answer of the license catalogue, or when a
+  library under a GNU or Mozilla license is listed without the source of its version.
   ``ThirdPartyNoticesWiring.Tests.ps1`` checks the Windows and CMake wiring.
 
 Known Gaps

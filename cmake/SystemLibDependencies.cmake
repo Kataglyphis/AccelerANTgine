@@ -139,6 +139,8 @@ if(WIN32)
     install(FILES "${KATAGLYPHIS_PACKAGE_DLL_DIR}/licenses/onnxruntime/LICENSE"
                   "${KATAGLYPHIS_PACKAGE_DLL_DIR}/licenses/onnxruntime/ThirdPartyNotices.txt"
             DESTINATION "licenses/onnxruntime")
+    # The build puts the source offer of the image's FFmpeg here when the package carries that FFmpeg.
+    install(DIRECTORY "${KATAGLYPHIS_PACKAGE_DLL_DIR}/licenses/" DESTINATION "licenses")
   endif()
 endif()
 

@@ -65,6 +65,14 @@ an embedder has to change.
   come from the same glibc as the rest.
 - Windows: the build finds the image's plugins and scanner through the hub, and names an optional plugin that is missing.
 
+### Added (2026-12-25, the packages say where the source of their libraries is)
+
+- `THIRD-PARTY-NOTICES.txt` names, for each library under a GNU or Mozilla licence, the source of exactly the shipped
+  version and the patches of the image build. It gave the project's repository or homepage before. Libraries of Ubuntu
+  are listed with their source package. The install stops when an address is missing.
+- The Windows GPU packages carry the image's source offer for FFmpeg, x264 and x265 in `licenses/ffmpeg-source/`, and
+  the release carries the source archives. This needs an image that holds the offer; with an older one the workflow stops.
+
 ### Changed (2026-12-25, the licences of the native libraries come from the hub)
 
 - `packaging/third-party/components.json` keeps only the file names of 23 libraries. Name, licence, addresses and texts

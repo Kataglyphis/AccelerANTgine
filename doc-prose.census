@@ -27,10 +27,10 @@ docs/source/text_generation.rst | avg-sentence | 19.2
 docs/source/text_generation.rst | long-share | 12.9
 docs/source/text_generation.rst | ids-per-k | 0.7
 docs/source/text_generation.rst | bold-per-k | 0.0
-docs/source/third_party_licenses.rst | avg-sentence | 18.2
-docs/source/third_party_licenses.rst | long-share | 14.9
+docs/source/third_party_licenses.rst | avg-sentence | 18.0
+docs/source/third_party_licenses.rst | long-share | 13.8
 docs/source/third_party_licenses.rst | ids-per-k | 0.0
-docs/source/third_party_licenses.rst | bold-per-k | 10.0
+docs/source/third_party_licenses.rst | bold-per-k | 9.6
 docs/source/windows_workflow.rst | avg-sentence | 17.7
 docs/source/windows_workflow.rst | long-share | 6.2
 docs/source/windows_workflow.rst | ids-per-k | 0.0

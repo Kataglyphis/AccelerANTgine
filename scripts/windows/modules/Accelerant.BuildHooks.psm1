@@ -75,6 +75,17 @@ function Write-MissingGStreamerBinWarning {
     }
 }
 
+function Get-ImageFfmpegRoot {
+    if ($env:FFMPEG_ROOT) { return $env:FFMPEG_ROOT }
+    return Join-Path (Split-Path -Parent (Get-ImageGStreamerBin)) 'ffmpeg'
+}
+
+# The hub's source-offer arguments for the image's GPL FFmpeg; they ask for nothing where -Bundle has no FFmpeg DLL.
+function Get-ImageFfmpegOffer {
+    param([Parameter(Mandatory)][string]$Bundle)
+    return @{ Root = Get-ImageFfmpegRoot; Owner = 'ffmpeg'; Bundle = $Bundle; Indicator = 'avcodec-*.dll' }
+}
+
 # GStreamer looks for plugins in <dir of gstreamer-1.0-0.dll, minus a trailing bin>\lib\gstreamer-1.0; build\bin holds that DLL.
 function Copy-ImageGStreamerTestPlugins {
     param(
@@ -193,8 +204,7 @@ function Complete-AccelerantReleaseBuild {
     $gstBin = Get-ImageGStreamerBin
     $search = @(Get-ProductDllSearchPath -Arch $TargetArch -RuntimeBin $gstBin)
     if (@($plugins | Where-Object { (Split-Path -Leaf $_) -ieq 'gstlibav.dll' }).Count) {
-        $ffmpegRoot = if ($env:FFMPEG_ROOT) { $env:FFMPEG_ROOT } else { Join-Path (Split-Path -Parent $gstBin) 'ffmpeg' }
-        $ffmpegBin = Join-Path $ffmpegRoot 'bin'
+        $ffmpegBin = Join-Path (Get-ImageFfmpegRoot) 'bin'
         foreach ($pattern in @('avcodec-*.dll', 'avfilter-*.dll', 'avformat-*.dll', 'avutil-*.dll')) {
             if (@(Get-ChildItem -LiteralPath $ffmpegBin -Filter $pattern -File -ErrorAction SilentlyContinue).Count -eq 0) {
                 throw "gstlibav.dll requires $pattern in $ffmpegBin"
@@ -204,6 +214,8 @@ function Complete-AccelerantReleaseBuild {
     }
     $closure = @(Copy-PeImportClosure -Path @($engine + $plugins + $imageScanner) -SearchDirectory $search -Destination $packageDlls -Arch $TargetArch)
     $null = Copy-OrtWheelLicenses -OrtDll (Join-Path $env:ONNX_ROOT 'bin\onnxruntime.dll') -WheelDir (Get-OrtChainWheelStore) -Destination $packageDlls
+    $ffmpegOffer = Get-ImageFfmpegOffer -Bundle $packageDlls
+    $null = Copy-NativeSourceOffer @ffmpegOffer
     Write-BuildLog -Context $context -Message "Package DLL closure ($TargetArch): $(@($closure | ForEach-Object { Split-Path $_ -Leaf }) -join ', ')"
     # The NSIS/WiX/ZIP installers pack the install tree, not bin\: G6 proves that tree first.
     $installProof = Join-Path ([System.IO.Path]::GetTempPath()) "accelerantgine-install-$([guid]::NewGuid().ToString('N'))"
@@ -224,6 +236,11 @@ function Assert-AccelerantBundle {
         'licenses/onnxruntime' = Join-Path $Product.Rows[$Product.ProductRow].BuildPath 'package-dlls\licenses\onnxruntime'
         'share/licenses/AccelerANTgine/LICENSE' = Join-Path $Product.Workspace 'LICENSE'
     }
+    # The driver finds the bundle's texts in each package, so the bundle's own offer is what is left to prove.
+    $ffmpegOffer = Get-ImageFfmpegOffer -Bundle $portable.Bundle
+    Assert-PackageSourceOffer -Path $portable.Bundle -Offer $ffmpegOffer
+    # release.yml collects this folder, so the release carries FFmpeg's exact sources.
+    $null = Export-NativeSourceArchive -Offer $ffmpegOffer -Destination (Join-Path $portable.Packages 'source-offer')
     # A GPU build makes no NSIS setup.
     foreach ($type in @('.zip', '.msi') + @(if ($OrtVariant -eq 'cpu') { '.exe' })) {
         if (-not ($portable.Installers -like "*$type")) { throw "CPack produced no $type package" }
