@@ -63,6 +63,18 @@ an embedder has to change.
   come from the same glibc as the rest.
 - Windows: the build finds the image's plugins and scanner through the hub, and names an optional plugin that is missing.
 
+### Changed (2026-12-25, the licences of the native libraries come from the hub)
+
+- `packaging/third-party/components.json` keeps only the file names of 23 libraries. Name, licence, addresses and texts
+  come from ANTfrastructure's licence catalogue, which took them from the upstream files of the shipped versions. The
+  16 texts under `packaging/third-party/texts/` are gone.
+- The notices change where those files say something else. GStreamer also has parts under LGPL-2.1, BSD and MIT, and the
+  list now says which. `intl-8.dll` is proxy-libintl under LGPL-2.0-or-later, not GNU gettext. AMD's plugin module names
+  the licences of the code linked into it.
+- DirectML's licence and third-party notices now travel along. The packages only linked to them before.
+- ONNX Runtime and OpenVINO also get the texts of pthreadpool, FXdiv, FP16, TernOCL and others, which their own notices
+  leave out.
+
 ### Removed (2026-12-25, the placeholder licence text and the sponsor file's copy)
 
 - `LICENSE.rtf` held one sentence and no licence, and nothing read it. The MSI makes its RTF from `LICENSE`.

@@ -264,6 +264,30 @@
   "why": "A library among another's headers, as fmt in spdlog, needs its own row."
  },
  {
+  "id": "notices.catalogue-row",
+  "target": "packaging/third-party/components.json",
+  "find": "      \"id\": \"libffi\",\n",
+  "replace": "      \"id\": \"libffi\",\n      \"name\": \"libffi\",\n      \"spdx\": \"MIT\",\n      \"notice\": \"MIT\",\n",
+  "test": "bash scripts/linux/tests/test-third-party-notices.sh",
+  "why": "A row with its own license drifts from the hub's catalogue, which was read from the shipped version."
+ },
+ {
+  "id": "notices.catalogue-further-texts",
+  "target": "packaging/third-party/components.json",
+  "find": "          {\"root\": \"install\", \"path\": \"licenses/onnxruntime/ThirdPartyNotices.txt\"},\n          {\"root\": \"catalogue\", \"path\": \"onnxruntime/pthreadpool/LICENSE\"},\n",
+  "replace": "          {\"root\": \"install\", \"path\": \"licenses/onnxruntime/ThirdPartyNotices.txt\"},\n",
+  "test": "bash scripts/linux/tests/test-third-party-notices.sh",
+  "why": "ONNX Runtime's own notices leave out pthreadpool and others that its build links."
+ },
+ {
+  "id": "notices.catalogue-linked",
+  "target": "cmake/ThirdPartyNotices.cmake",
+  "find": "    if(_from_catalogue)\n      continue()\n    endif()\n",
+  "replace": "",
+  "test": "bash scripts/linux/tests/test-third-party-notices.sh",
+  "why": "A linked row without texts of its own would stop every configure."
+ },
+ {
   "id": "gpu-candidate.image-check",
   "target": "scripts/linux/ci-gpu-candidate.sh",
   "find": "bash \"${hub}/linux/scripts/06-packaging/check-gpu-image-runtime.sh\" \"${provider}\"\n",

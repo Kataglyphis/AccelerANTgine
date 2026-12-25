@@ -40,17 +40,16 @@ the hub's ``third_party/ANTfrastructure/linux/scripts/06-packaging/third_party_n
 the Flatpak and the Windows install proof get the list of exactly what they pack:
 
 - **Inventory:** ``packaging/third-party/components.json`` names every component that is not a
-  distribution package, with file-name patterns, its SPDX expression and where its texts come from.
-  The first matching entry wins, so specific patterns precede broad ones. Versions come from
-  ANTfrastructure's ``versions.env`` where the image pins them.
+  distribution package, with file-name patterns. The first matching entry wins, so specific patterns
+  precede broad ones. Versions come from ANTfrastructure's ``versions.env`` where the image pins them.
+- **License catalogue:** most entries give only an ``id``. Their name, license, addresses and texts come from
+  ANTfrastructure's `native license catalogue
+  <https://github.com/Kataglyphis/ANTfrastructure/blob/develop/docs/native-license-catalogue.md>`_, which
+  has them from the upstream files of the shipped versions. An entry for any other library gives its
+  name, its SPDX expression and its texts itself.
 - **Demo model:** if the package contains the DEIM-D-FINE-N ONNX model, its Apache-2.0 license
   and notice travel beside the model and are copied into the third-party notice directory.
   A missing or empty text fails staging.
-- **Tracked texts:** ``packaging/third-party/texts/`` holds the texts that no build input carries:
-  LGPL-2.1, GPL-3.0 with the GCC Runtime Library Exception, MPL-2.0, ORC's, libffi's and libpisp's
-  licenses, and the Rust standard library's MIT and Apache-2.0 texts. libpisp is the subproject
-  libcamera builds for its Raspberry Pi pipeline on arm64; its text is the ``LICENSE`` of the tag its
-  wrap pins.
 - **Debian packages:** on Linux, a bundled library that the closure found in a Debian package's
   files is listed under that package, with its ``/usr/share/doc/<package>/copyright`` and every
   ``/usr/share/common-licenses`` text the copyright file cites. The lookup searches the closure's
@@ -97,13 +96,14 @@ How The Packages Are Checked
   wheel's. They also look for the bundle's texts in the MSIX. ``PackageTexts.Tests.ps1`` tests them.
 - ``scripts/linux/tests/test-third-party-notices.sh`` (lint-gates lane) runs the stager on
   synthetic Windows, Linux and wheel trees, and the check of linked code on a small project that links
-  spdlog. ``ThirdPartyNoticesWiring.Tests.ps1`` checks the Windows and CMake wiring.
+  spdlog. It also fails when an entry repeats an answer of the license catalogue.
+  ``ThirdPartyNoticesWiring.Tests.ps1`` checks the Windows and CMake wiring.
 
 Known Gaps
 ----------
 
-- **DirectML and the Visual C++ runtime** are listed with a notice and the URL of Microsoft's
-  terms; the Windows image carries neither text.
+- **The Visual C++ runtime** is listed with a notice and the URL of Microsoft's terms; its license text
+  does not travel along.
 - **gst-plugins-rs** (``rswebrtc``, ``rsrtp``) is listed under MPL-2.0; the Rust crates it links
   statically are not itemized, because the image does not keep its Cargo license inventory.
 - ``Build-PythonBindings.ps1`` stages a Windows Python package directory with every GStreamer DLL;
