@@ -16,9 +16,10 @@ an embedder has to change.
 
 ## [Unreleased]
 
-### Removed (2026-12-25, the placeholder licence text)
+### Removed (2026-12-25, the placeholder licence text and the sponsor file's copy)
 
 - `LICENSE.rtf` held one sentence and no licence, and nothing read it. The MSI makes its RTF from `LICENSE`.
+- `.github/FUNDING.yml` is gone. GitHub shows the one in the account's public `.github` repository.
 
 ### Changed (2026-12-25, the benchmark's load comes from the hub)
 
