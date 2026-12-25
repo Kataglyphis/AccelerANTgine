@@ -1,6 +1,7 @@
 # Only this project's identity; the CPack wiring is ANTfrastructure's CPackCommon.
 include(CPackCommon)
 include(ThirdPartyNotices)
+include(ChainOnnxRuntime)
 include(OrtPackageVariant)
 
 kataglyphis_cpack_common(
@@ -166,7 +167,7 @@ if(PROJECT_IS_TOP_LEVEL
     endforeach()
   else()
     set(_gpu_kind migraphx)
-    accelerantgine_amdgpu_ep_module("${_gpu_helper}" _gpu_module)
+    kataglyphis_amdgpu_ep_module(_gpu_module)
     get_filename_component(_gpu_module_name "${_gpu_module}" NAME)
     # The module is proved byte for byte against the image's, so no step may patch it.
     set(_gpu_protect "lib/accelerantgine/${_gpu_module_name}")

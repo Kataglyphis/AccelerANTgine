@@ -44,6 +44,7 @@ set_property(
            cpu
            nvidia
            amd)
+include(ChainOnnxRuntime)
 include(OrtPackageVariant)
 accelerantgine_validate_ort_package_variant(
   "${KATAGLYPHIS_ORT_VARIANT}"
@@ -92,15 +93,13 @@ if(NOT _ONNXRUNTIME_LIB OR NOT _ONNXRUNTIME_INCLUDE_DIR)
   )
 endif()
 
-# ORT embeds its source paths, so the chain build's checkout directory proves where a binary came from.
+# On Windows the found library is the import library, which proves nothing.
 if(WIN32)
   set(_ort_runtime "${_ort_root}/bin/onnxruntime.dll")
-  set(_ort_chain_marker "temp.onnx-src.onnxruntime.core.")
 else()
   get_filename_component(_ort_runtime "${_ONNXRUNTIME_LIB}" REALPATH)
-  set(_ort_chain_marker "/opt/onnxruntime/onnxruntime/core/")
 endif()
-accelerantgine_assert_ort_chain_build("${_ort_runtime}" "${_ort_chain_marker}" "${_ort_root}")
+kataglyphis_assert_chain_onnxruntime("${_ort_runtime}")
 
 set(ONNXRUNTIME_LIBRARY "${_ONNXRUNTIME_LIB}")
 set(ONNXRUNTIME_INCLUDE_DIR "${_ONNXRUNTIME_INCLUDE_DIR}")
@@ -175,7 +174,7 @@ else()
   set(_genai_root "/usr/local/lib/onnxruntime-genai")
 endif()
 file(TO_CMAKE_PATH "${_genai_root}" _genai_root)
-accelerantgine_find_chain_genai("${_genai_root}" "${CMAKE_SYSTEM_NAME}" _ONNXRUNTIME_GENAI_INCLUDE_DIR)
+accelerantgine_find_chain_genai("${_genai_root}" _ONNXRUNTIME_GENAI_INCLUDE_DIR)
 add_library(onnxruntime_genai::headers INTERFACE IMPORTED)
 set_target_properties(onnxruntime_genai::headers PROPERTIES INTERFACE_INCLUDE_DIRECTORIES
                                                             "${_ONNXRUNTIME_GENAI_INCLUDE_DIR}")

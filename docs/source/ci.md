@@ -178,7 +178,7 @@ alike. It also times SmolLM2-135M's first token and decode rate through the C++ 
 PR-scoped mode, so it stays off tier 1. It and `code-quality-report.yml` keep their push and PR triggers
 for the hub's consumer-lanes gate; on a PR and a push to `develop` the job is skipped and takes no runner. It calls the hub's `mutation-gates.yml` over
 `scripts/linux/tests/lane-mutations.json`. The recipes cover the skip gate, the coverage floors, the
-chain-only ORT proof (`accelerantgine_assert_ort_chain_build`), the static-analysis gates and
+chain-only GenAI proof (`accelerantgine_find_chain_genai`), the static-analysis gates and
 the one version (`test-version-single-source.sh`).
 Each runs through fixture inputs and stub tools on a hosted runner, and it builds no C++.
 
