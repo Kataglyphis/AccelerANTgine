@@ -52,6 +52,17 @@ an embedder has to change.
   nothing. ANTfrastructure's `gpu_packages.py` asks in the first job whether the pinned hub has what we call. CMake
   asks it too, and the list is in `.github/gpu-packages.json`. `cmake/VerifyGpuPackagingHub.cmake` is gone.
 
+### Changed (2026-12-25, the hub puts GStreamer into the packages)
+
+- Linux: `CPackOptions.cmake` still names the plugins, and the hub's `gstreamer-bundle.sh` copies them, the plugin scanner
+  and the NSS modules. The packages hold the same GStreamer files. New: packing stops when an NSS module is missing.
+  Before, such a package was made, and its WebRTC streams carried no media.
+- The hub's launcher now unsets the host's GStreamer variables itself, so `isolate-package-gstreamer.sh`, which rewrote the
+  finished launcher, is gone.
+- The GPU packages take glibc's library names from the hub's list. It adds `libmvec` and the `libnss_*` modules, which must
+  come from the same glibc as the rest.
+- Windows: the build finds the image's plugins and scanner through the hub, and names an optional plugin that is missing.
+
 ### Removed (2026-12-25, the placeholder licence text and the sponsor file's copy)
 
 - `LICENSE.rtf` held one sentence and no licence, and nothing read it. The MSI makes its RTF from `LICENSE`.

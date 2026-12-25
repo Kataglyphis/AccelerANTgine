@@ -76,36 +76,22 @@ function Write-MissingGStreamerBinWarning {
 }
 
 # GStreamer looks for plugins in <dir of gstreamer-1.0-0.dll, minus a trailing bin>\lib\gstreamer-1.0; build\bin holds that DLL.
-function Get-ImageGStreamerPluginDir {
-    return Join-Path (Split-Path -Parent (Get-ImageGStreamerBin)) 'lib\gstreamer-1.0'
-}
-
-function Get-ImageGStreamerPluginFile([string]$PluginDir, [string[]]$Name) {
-    foreach ($plugin in $Name) {
-        $file = Join-Path $PluginDir "$plugin.dll"
-        if (Test-Path -LiteralPath $file -PathType Leaf) { $file }
-    }
-}
-
 function Copy-ImageGStreamerTestPlugins {
     param(
         [Parameter(Mandatory)][pscustomobject]$Context,
         [Parameter(Mandatory)][string]$BuildRoot
     )
-    $pluginDir = Get-ImageGStreamerPluginDir
+    $pluginDir = Get-GStreamerPluginDirectory
     $destination = Join-Path $BuildRoot 'lib\gstreamer-1.0'
     New-Item -ItemType Directory -Force -Path $destination | Out-Null
     # The elements the GStreamer tests and benchmarks build pipelines from, decodebin and webrtcbin among them.
     $wanted = @('gstcoreelements', 'gstapp', 'gstvideotestsrc', 'gstvideoconvertscale', 'gstplayback', 'gstwebrtc')
-    $copied = @(Get-ImageGStreamerPluginFile -PluginDir $pluginDir -Name $wanted | ForEach-Object {
-            Copy-Item -LiteralPath $_ -Destination $destination -Force
-            [IO.Path]::GetFileNameWithoutExtension($_)
-        })
-    $missing = @($wanted | Where-Object { $_ -notin $copied })
+    $present, $missing = $wanted.Where({ Test-Path -LiteralPath (Join-Path $pluginDir "$_.dll") -PathType Leaf }, 'Split')
+    if ($present.Count) { $null = Copy-GStreamerPlugin -Name $present -Destination $destination }
     if ($missing.Count) {
         Write-BuildLogWarning -Context $Context -Message "GStreamer test plugins missing from ${pluginDir}: $($missing -join ', '); the tests that need them skip, which allowed_skips refuses."
     }
-    Write-BuildLog -Context $Context -Message "GStreamer test plugins: $($copied -join ', ') -> $destination"
+    Write-BuildLog -Context $Context -Message "GStreamer test plugins: $($present -join ', ') -> $destination"
 }
 
 function Copy-BuildMediaRuntime {
@@ -128,28 +114,15 @@ function Copy-BuildMediaRuntime {
 # Plugins are loaded dynamically and must seed the same PE closure as the engine.
 function Get-ImageGStreamerPackagePlugins {
     param([Parameter(Mandatory)][string]$Arch)
-    $source = Get-ImageGStreamerPluginDir
     $required = @('coreelements', 'app', 'videotestsrc', 'videoconvertscale', 'playback', 'webrtc', 'nice', 'dtls', 'srtp', 'sctp', 'rtpmanager', 'rtp')
     $optional = @('videorate', 'rawparse', 'videoparsersbad', 'debugutilsbad', 'libav', 'jpeg', 'png', 'multifile', 'isomp4', 'rswebrtc', 'rsrtp', 'vpx', 'openh264', 'mediafoundation', 'winks', 'typefindfunctions')
-    foreach ($name in $required) {
-        if (-not (Get-ImageGStreamerPluginFile -PluginDir $source -Name "gst$name")) {
-            throw "Required GStreamer plugin gst$name.dll is missing from $source"
-        }
-    }
-    foreach ($file in (Get-ImageGStreamerPluginFile -PluginDir $source -Name @(($required + $optional) | ForEach-Object { "gst$_" }))) {
-        $null = Assert-PeTargetMachine -Path $file -Arch $Arch -Context 'GStreamer package plugin'
-        $file
-    }
+    Get-GStreamerPluginFile -Name $required -OptionalName $optional -Arch $Arch
 }
 
 # Installed beside the DLLs, whose folder resolves its imports; webrtcsink needs a registry it wrote.
 function Get-ImageGStreamerPackageScanner {
     param([Parameter(Mandatory)][string]$Arch)
-    $root = Split-Path -Parent (Split-Path -Parent (Get-ImageGStreamerPluginDir))
-    $file = Join-Path $root 'libexec\gstreamer-1.0\gst-plugin-scanner.exe'
-    Assert-BuildPath -Path $file -PathType Leaf -Failure "gst-plugin-scanner.exe is missing from the image: $file"
-    $null = Assert-PeTargetMachine -Path $file -Arch $Arch -Context 'GStreamer plugin scanner'
-    $file
+    Get-GStreamerPluginScanner -Arch $Arch
 }
 
 function Copy-ImageGStreamerPackagePlugins {

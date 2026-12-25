@@ -269,9 +269,11 @@ names with `accelerantgine_add_notice_text_root`.
 
 The Linux packages carry the image's own GStreamer, by the mechanism of the hub's
 [`linux-build-basics.md`](https://github.com/Kataglyphis/ANTfrastructure/blob/develop/docs/linux-build-basics.md#gstreamer-loads-from-the-package-alone).
-`cmake/CPackOptions.cmake` installs the plugins the pipelines and `webrtcsink` load into
-`gstreamer-1.0` under `lib/accelerantgine`. openh264 and libcamerasrc join when the image has them, and NSS's
-softokn and freebl sit beside `libnss3`. The `.deb` depends on glibc and EGL alone, which the arm64
+`cmake/CPackOptions.cmake` names the plugins the pipelines and `webrtcsink` load, and the hub's
+`gstreamer-bundle.sh` copies them into `gstreamer-1.0` under `lib/accelerantgine` while a package is made. The configure
+only checks that the image has them, because a pull request makes no package. openh264 and libcamerasrc join when the
+image has them. NSS's softokn and freebl sit beside `libnss3`, and packing stops when one is missing. The
+installed launchers unset the host's GStreamer variables (`UNSET_ENV`). The `.deb` depends on glibc and EGL alone, which the arm64
 libcamera plugin links. `Src/bundled_gstreamer.cpp` sets the environment at load. It looks beside the
 library (embedded) and in `accelerantgine/` under it (this package, whose `libAccelerANTgine.so` sits in
 `lib/`). `AccelerANTgine --gst_check` prints each element's plugin file and fails on a missing one, or in a

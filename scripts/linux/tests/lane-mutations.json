@@ -184,6 +184,62 @@
   "why": "The AppImage generator patches ELFs, so its scanner needs its own run."
  },
  {
+  "id": "package-gstreamer.launcher-env",
+  "target": "cmake/CPackOptions.cmake",
+  "find": "  GST_PLUGIN_SCANNER_1_0\n",
+  "replace": "",
+  "test": "bash scripts/linux/tests/test-package-gstreamer-cmake.sh",
+  "why": "Each variable that survives into the launcher lets the host's GStreamer into the package."
+ },
+ {
+  "id": "package-gstreamer.plugin-at-configure",
+  "target": "cmake/CPackOptions.cmake",
+  "find": "    if(NOT EXISTS \"${_gst_plugins_dir}/libgst${_plugin}.so\")\n",
+  "replace": "    if(FALSE)\n",
+  "test": "bash scripts/linux/tests/test-package-gstreamer-cmake.sh",
+  "why": "A pull request makes no package, so only the configure can say that a new image lacks a plugin."
+ },
+ {
+  "id": "package-gstreamer.scanner-at-configure",
+  "target": "cmake/CPackOptions.cmake",
+  "find": "  if(NOT EXISTS \"${_gst_scanner_dir}/gst-plugin-scanner\")\n",
+  "replace": "  if(FALSE)\n",
+  "test": "bash scripts/linux/tests/test-package-gstreamer-cmake.sh",
+  "why": "Without its scanner a package can register webrtcsink before its encoders, and the stream dies."
+ },
+ {
+  "id": "package-gstreamer.camera-plugin",
+  "target": "cmake/CPackOptions.cmake",
+  "find": " --optional libcamera ",
+  "replace": " ",
+  "test": "bash scripts/linux/tests/test-package-gstreamer-cmake.sh",
+  "why": "The program's default source on a Raspberry Pi would be missing, and the package's own check calls that 'absent' and passes."
+ },
+ {
+  "id": "package-gstreamer.camera-folder",
+  "target": "cmake/CPackOptions.cmake",
+  "find": " --plugin-dir /opt/libcamera/lib/gstreamer-1.0 ",
+  "replace": " ",
+  "test": "bash scripts/linux/tests/test-package-gstreamer-cmake.sh",
+  "why": "The image keeps this plugin apart from GStreamer's own, and an optional plugin that is not found is only named."
+ },
+ {
+  "id": "package-gstreamer.nss-modules",
+  "target": "cmake/CPackOptions.cmake",
+  "find": "execute_process(COMMAND \\${_gst_bundle} nss --plugins \\\"\\${_gst_private}/gstreamer-1.0\\\" --dest \\\"\\${_gst_private}\\\" COMMAND_ERROR_IS_FATAL ANY)",
+  "replace": "",
+  "test": "bash scripts/linux/tests/test-package-gstreamer-cmake.sh",
+  "why": "Without softokn and freebl the WebRTC stream connects and carries no media."
+ },
+ {
+  "id": "package-gstreamer.glibc-names",
+  "target": "cmake/CPackOptions.cmake",
+  "find": "      ${_glibc_sonames}\n",
+  "replace": "",
+  "test": "bash scripts/linux/tests/test-package-gstreamer-cmake.sh",
+  "why": "The closure of a GPU package would copy glibc beside the one its loader brings."
+ },
+ {
   "id": "notices.plugin-scanner",
   "target": "packaging/third-party/components.json",
   "find": ", \"gst-plugin-scanner\", \"gst-plugin-scanner.exe\"",
