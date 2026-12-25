@@ -16,6 +16,11 @@ an embedder has to change.
 
 ## [Unreleased]
 
+### Changed (2026-12-25, the benchmark's load comes from the hub)
+
+- `quality-report.sh --perf-host` takes the prompt, the reply's length, the follow-up questions and the run counts from
+  ANTfrastructure's `perf-host.json`, as the other repositories do. The values are the same, so the baselines stay.
+
 ### Changed (2026-12-25, one proof for the chain's ONNX Runtime)
 
 - The configure asks ANTfrastructure's `ChainOnnxRuntime.cmake` whether ONNX Runtime and GenAI are the family's own
