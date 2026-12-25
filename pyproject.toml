@@ -55,7 +55,7 @@ metadata.version.regex = '(?is)\bproject\s*\([^)]*?\bVERSION\s+(?P<value>[0-9]+(
 build.targets = ["kataglyphis_python", "kataglyphis_python_stub"]
 install.components = ["python_bindings"]
 wheel.packages = []
-# Only the real license: the default globs also matched the placeholder LICENSE.rtf.
+# Named, because the default globs take every file whose name starts like it.
 wheel.license-files = ["LICENSE"]
 
 [tool.scikit-build.cmake.define]

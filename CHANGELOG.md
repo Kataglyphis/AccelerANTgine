@@ -16,6 +16,10 @@ an embedder has to change.
 
 ## [Unreleased]
 
+### Removed (2026-12-25, the placeholder licence text)
+
+- `LICENSE.rtf` held one sentence and no licence, and nothing read it. The MSI makes its RTF from `LICENSE`.
+
 ### Changed (2026-12-25, the benchmark's load comes from the hub)
 
 - `quality-report.sh --perf-host` takes the prompt, the reply's length, the follow-up questions and the run counts from
