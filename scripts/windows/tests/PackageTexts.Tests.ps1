@@ -32,6 +32,9 @@ BeforeAll {
 AfterAll { Remove-Item Function:Assert-ChainOrtTree -ErrorAction SilentlyContinue }
 
 Describe 'License texts of the finished packages' {
+  # A folder without FFmpeg: the image's own is on drive C:, which the Linux runner does not have.
+  BeforeAll { $script:ffmpegRoot = $env:FFMPEG_ROOT; $env:FFMPEG_ROOT = Join-Path $TestDrive 'no-ffmpeg' }
+  AfterAll { $env:FFMPEG_ROOT = $script:ffmpegRoot }
   BeforeEach {
     $script:product = New-BundleProduct (Join-Path $TestDrive ([guid]::NewGuid()))
     $script:bundle = [pscustomobject]@{
