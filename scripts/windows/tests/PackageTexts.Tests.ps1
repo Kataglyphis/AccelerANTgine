@@ -2,12 +2,13 @@
 # Runs the hooks' own license checks on a small bundle and MSIX; the hub's driver compares the bundle with the ZIP, the MSI and the setup.
 BeforeAll {
   $hub = Join-Path $PSScriptRoot '../../../third_party/ANTfrastructure/windows/scripts'
-  foreach ($name in 'WindowsMsix.Common', 'WindowsCrossBundle.Common', 'WindowsMsiLicense.Common') {
+  foreach ($name in 'WindowsMsix.Common', 'WindowsCrossBundle.Common', 'WindowsMsiLicense.Common', 'WindowsSourceOffer.Common', 'WindowsSourceOffer.Build') {
     Import-Module (Join-Path $hub "modules/$name.psm1") -Global -DisableNameChecking -ErrorAction Stop
   }
   # The harness has a Describe and an It of its own, so only the named functions come in.
   Import-Module (Join-Path $hub 'tests/TestHarness.psm1') -Function Get-TestPython, Write-TestFileTree -ErrorAction Stop
   Import-Module (Join-Path $hub 'tests/WindowsPackageArchive.Fixture.psm1') -Function New-TestPackageArchive -ErrorAction Stop
+  Import-Module (Join-Path $hub 'tests/WindowsSourceOffer.Fixture.psm1') -Function New-SourceOfferFixture -ErrorAction Stop
   Import-Module (Join-Path $PSScriptRoot '../modules/Accelerant.BuildHooks.psm1') -Force -DisableNameChecking
   # The hooks find it in the build image; here the step that calls it is mocked.
   function global:Assert-ChainOrtTree { param($Root, $OrtDirectory) }
@@ -31,6 +32,9 @@ BeforeAll {
 AfterAll { Remove-Item Function:Assert-ChainOrtTree -ErrorAction SilentlyContinue }
 
 Describe 'License texts of the finished packages' {
+  # A folder without FFmpeg: the image's own is on drive C:, which the Linux runner does not have.
+  BeforeAll { $script:ffmpegRoot = $env:FFMPEG_ROOT; $env:FFMPEG_ROOT = Join-Path $TestDrive 'no-ffmpeg' }
+  AfterAll { $env:FFMPEG_ROOT = $script:ffmpegRoot }
   BeforeEach {
     $script:product = New-BundleProduct (Join-Path $TestDrive ([guid]::NewGuid()))
     $script:bundle = [pscustomobject]@{
@@ -64,6 +68,28 @@ Describe 'License texts of the finished packages' {
     try { Assert-AccelerantBundle -Product $script:product -Bundle $script:bundle }
     finally { & (Get-Module Accelerant.BuildHooks) { $script:OrtVariant = 'cpu' } }
     Should -Invoke -ModuleName Accelerant.BuildHooks Assert-GpuCandidatePackage -Exactly 1
+  }
+
+  It 'refuses a package whose FFmpeg has no source offer, and gives the release the sources of one that has' {
+    $image = New-SourceOfferFixture -Dir (Join-Path $TestDrive ([guid]::NewGuid()))
+    Publish-NativeSourceOffer @image
+    $before = $env:FFMPEG_ROOT
+    $env:FFMPEG_ROOT = $image.Root
+    Mock -ModuleName Accelerant.BuildHooks Assert-PackageSourceOffer { WindowsSourceOffer.Common\Assert-PackageSourceOffer -Path $Path -Offer $Offer -PythonPath $script:python *> $null }
+    try {
+      $sources = Join-Path $script:bundle.Packages 'source-offer'
+      Assert-AccelerantBundle -Product $script:product -Bundle $script:bundle
+      Test-Path -LiteralPath $sources | Should -BeFalse -Because 'this bundle has no FFmpeg'
+      Copy-Item -LiteralPath (Join-Path $image.Root 'bin/avcodec-63.dll') -Destination (Join-Path $script:bundle.Bundle 'bin')
+      { Assert-AccelerantBundle -Product $script:product -Bundle $script:bundle } | Should -Throw 'the bundle carries ffmpeg but lacks *SOURCE-OFFER.txt*'
+      $offer = & (Get-Module Accelerant.BuildHooks) { param($bundle) Get-ImageFfmpegOffer -Bundle $bundle } $script:bundle.Bundle
+      $copied = Copy-NativeSourceOffer @offer
+      Assert-AccelerantBundle -Product $script:product -Bundle $script:bundle
+      & $script:python -I (Join-Path $hub '../../linux/scripts/06-packaging/check-source-offer.py') $sources 'ffmpeg-sources.json'
+      $LASTEXITCODE | Should -Be 0 -Because 'the release must carry every file that the offer names'
+      Set-Content -LiteralPath (Join-Path $script:bundle.Bundle ($copied -like '*SOURCE-OFFER.txt')[0]) -Value 'another offer'
+      { Assert-AccelerantBundle -Product $script:product -Bundle $script:bundle } | Should -Throw '*license verification failed*'
+    } finally { $env:FFMPEG_ROOT = $before }
   }
 
   It 'puts the whole licenses folder into the MSIX and finds every text there again' {

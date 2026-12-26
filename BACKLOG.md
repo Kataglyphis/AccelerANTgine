@@ -50,11 +50,13 @@ says what each means). Effort S/M/L, impact ★ … ★★★.
   `Test/python` on each, Windows arm64 on the `windows-11-arm` device.
 
 - [ ] **The NVIDIA packages have not run on a GPU they support** (S, ★★★). The Linux and Windows packages are built and
-  passed on the CPU, and hosted runners have no GPU. Done on an RTX 30xx or newer when
-  `compare_detector_parity.py` passes against the CPU and the profile shows the provider; the hub's
-  `docs/gpu-artifact-receipts.md` has the commands. For the Windows ZIP, `check_gpu_detector_parity.py` in
-  `scripts/windows` does both. DirectML on an NVIDIA card is unproven too.
-  The owner runs this on a machine with an NVIDIA GPU. No release until this and the Linux AMD check are done.
+  passed on the CPU, and hosted runners have no GPU. Since 2026-12-25 the engine registers CUDA as a plugin, as the
+  NVIDIA images of 2026-11-28 need it, and only a stand-in module has tested that. Done when the hub's
+  `gpu_hand_run.py` files the receipts of `linux-nvidia-x64` and `windows-nvidia-x64`: the detections match the CPU's,
+  and the profile shows the provider ([how](docs/source/execution_providers.rst)). Unproven too: `--device-id 1` on a
+  host with two cards, a card without a kernel, the text generator with `Cuda`, and DirectML on an NVIDIA card. The
+  owner runs this on a card that the images have kernels for; an RTX 2080 is one. A release waits for these receipts
+  and the two AMD ones.
 
 - [ ] **AMD's plugin MIGraphX provider has not run from a package on a card** (M, ★★★; hub CON231 step 2).
   `ExecutionProvider::MigraphX` registers `libmigraphx-ep.so` through the hub's `ort_plugin_eps.hpp`; with that
@@ -64,7 +66,7 @@ says what each means). Effort S/M/L, impact ★ … ★★★.
   even a plain HIP copy does not return (hub CON202), so the card run takes native Linux: the owner runs it under
   Ubuntu on that machine.
 
-  Done when on the card `profile-gpu-candidate.sh <dir> models/deim_dfine_n_coco.onnx migraphx` passes on those
+  Done when on the card `gpu_hand_run.py <run id> linux-amd-x64` passes on those
   packages: `compare_detector_parity.py` against the CPU, and the plugin's operators in the profile under the provider
   name `MIGraphX` (the hub's `verify_ort_profile.py` expects that name, and `test-diagnose-migraphx-detector.sh` reads
   it from the pinned hub's table, so only a card shows a mismatch). Then run the commit suite once with
@@ -73,18 +75,6 @@ says what each means). Effort S/M/L, impact ★ … ★★★.
   2026-12-08, local in `:latest-rocm`: `scripts/linux/check-migraphx-plugin-image.sh` ran the DEIM detector through the
   image's module on the RX 9070 XT. The MIGraphX session places every node on `MIGraphX` in one partition and none on
   the CPU (2026-11-07: 13 on the CPU). Still open: the package run, the parity against the CPU and the commit suite.
-
-- [b] **CUDA still loads through the in-tree provider** (M, ★★; blocked on the hub's new NVIDIA image, CON233). Owner
-  decision 2026-11-12: only AMD moves now. The hub's contract (`docs/consumer-image-contract.md` § *The CUDA plugin
-  EP*) says the new `:latest-nvidia` builds `libonnxruntime_providers_cuda.so` as a plugin without `GetProvider`, so
-  `SessionOptionsAppendExecutionProvider_CUDA` stops working there: a C++ consumer registers that file once per
-  process as `CUDAExecutionProvider`. Here that is one more row in `Src/ort_plugin.hpp`, naming a CUDA
-  `PluginLibrary` that the hub's `ort_plugin_eps.hpp` would have to add beside `migraphx` (the module already sits
-  beside `libonnxruntime.so.1` in the GPU prefix and in a package), and the
-  CUDA branch and `run_one_cuda_kernel` in `Src/onnx_inference_engine.cpp` then go through `append_plugin`.
-  `CPackOptions.cmake` and `verify-gpu-packages.sh` keep the wheel proof, since that module is the GPU wheel's.
-  Done when the NVIDIA packages' card run (two entries up) passes on that image. Until it is published, a build may
-  meet either form of the module.
 
 - [ ] **`WebRTCStreamer` reads its bus on the caller's main context** (M, ★★). The first half is done
   (2026-11-17): GStreamer has one owner, `kataglyphis.gstreamer_runtime`, that both classes initialise, parse and

@@ -18,6 +18,8 @@
 #include <string>
 #include <string_view>
 
+#include "ort_plugin_eps.hpp"
+
 namespace kataglyphis::inference::cuda_probe {
 
 // A single float Relu with input x: ONNX Runtime's own CUDA code, not a vendor library with its own kernels.
@@ -74,7 +76,7 @@ inline auto card_on(const char *library, int device_id) -> std::optional<std::st
 // Why CUDA cannot run, only when the card has no kernel; CUDA reports every other failure when the real session starts.
 template<typename Card> auto no_kernel_reason(std::string_view run_error, Card card) -> std::optional<std::string>
 {
-    if (run_error.find("cudaErrorNoKernelImageForDevice") == std::string_view::npos) { return std::nullopt; }
+    if (!antfrastructure::ort_plugins::lacks_cuda_kernel(run_error)) { return std::nullopt; }
     const std::optional<std::string> named = card();
     return "CUDAExecutionProvider cannot run on " + named.value_or("this NVIDIA GPU")
            + ": this ONNX Runtime has no CUDA kernel for it. The cpu device runs on the CPU";

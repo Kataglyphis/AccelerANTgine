@@ -31,6 +31,7 @@
 #endif
 #include <windows.h>
 #else
+#include "environment.hpp"
 #include "hip_probe.hpp"
 #include "ort_plugin.hpp"
 
@@ -450,14 +451,25 @@ TEST(OnnxEngine, ACudaRequestWithoutCudaFailsInsteadOfAborting)
         // An ORT with a working CUDA provider: the session must then also run.
         const std::vector<float> input{ 1.0F, -1.0F, 2.0F, -2.0F };
         EXPECT_TRUE(engine.run_inference(input, shape({ 1, 4 }), "X").has_value());
-    } else if (!inference::provider_available(inference::ExecutionProvider::Cuda)) {
-        EXPECT_EQ(result.error(), inference::OnnxError::ProviderUnavailable);
-        EXPECT_FALSE(engine.is_initialized());
-    } else {
-        EXPECT_TRUE(result.error() == inference::OnnxError::SessionCreationFailed
-                    || result.error() == inference::OnnxError::ModelLoadFailed);
-        EXPECT_FALSE(engine.is_initialized());
+        return;
     }
+    EXPECT_FALSE(engine.is_initialized());
+    if (inference::provider_available(inference::ExecutionProvider::Cuda)) {
+        // The module without a card is the provider's failure; a card that fails later fails the model's load.
+        EXPECT_TRUE(result.error() == inference::OnnxError::ProviderUnavailable
+                    || result.error() == inference::OnnxError::ModelLoadFailed);
+        return;
+    }
+    EXPECT_EQ(result.error(), inference::OnnxError::ProviderUnavailable);
+#if defined(_WIN32)
+    const std::string module = "onnxruntime_providers_cuda.dll";
+#else
+    const std::string module = "libonnxruntime_providers_cuda.so";
+#endif
+    // CUDA's plugin has no variable that names a root, so the message speaks of the one place only.
+    EXPECT_TRUE(engine.provider_error().starts_with(
+      "CUDAExecutionProvider is not available: there is no " + module + " beside the loaded ONNX Runtime library in "))
+      << engine.provider_error();
 }
 
 TEST(OnnxEngine, RejectsConflictingProvidersAndInvalidDevice)
@@ -522,7 +534,7 @@ TEST(HipProbe, AMissingRuntimeOrOneWithoutTheSymbolsCopiesNothing)
 TEST(CudaProbe, ACardWithoutAKernelIsNamedWithTheWayOut)
 {
     const auto reason = inference::cuda_probe::no_kernel_reason(
-      "Status Message: CUDA error cudaErrorNoKernelImageForDevice:no kernel image is available",
+      "Status Message: CUDA error: no kernel image is available for execution on the device",
       [] { return std::optional<std::string>("NVIDIA GeForce RTX 2080 (compute capability 7.5)"); });
     ASSERT_TRUE(reason.has_value());
     EXPECT_NE(reason->find("NVIDIA GeForce RTX 2080 (compute capability 7.5)"), std::string::npos) << *reason;
@@ -607,6 +619,9 @@ auto loaded_runtime_directory() -> std::filesystem::path
 auto stub_module() -> std::filesystem::path
 { return std::filesystem::path(KATAGLYPHIS_PLUGIN_STUB_ROOT) / "lib" / "libmigraphx-ep.so"; }
 
+// A copy of the loaded runtime with CUDA's stand-in beside it.
+auto stub_runtime() -> std::filesystem::path { return std::filesystem::path(KATAGLYPHIS_PLUGIN_STUB_ROOT) / "runtime"; }
+
 auto count_of(std::string_view text, std::string_view part) -> std::size_t
 {
     std::size_t found = 0;
@@ -624,7 +639,15 @@ auto migraphx_config(const TempFile &model, int device_id = 0) -> inference::Ses
     return config;
 }
 
-// A named migraphx request that cannot be had: ProviderUnavailable, no session, and a reason that names each text.
+auto cuda_config(const TempFile &model, int device_id = 0) -> inference::SessionConfig
+{
+    auto config = inference::create_default_session_config(model.path());
+    config.enable_cuda = true;
+    config.device_id = device_id;
+    return config;
+}
+
+// A named plugin request that cannot be had: ProviderUnavailable, no session, and a reason that names each text.
 void expect_unavailable(const inference::SessionConfig &config, std::initializer_list<std::string> named)
 {
     inference::OnnxInferenceEngine engine;
@@ -660,6 +683,19 @@ template<typename Case> void in_a_child(Case scenario)
       "");
 }
 
+// The child starts the program anew and so loads the copied runtime; a forked one would keep this process's.
+template<typename Case> void in_a_child_with_cuda(Case scenario)
+{
+    GTEST_FLAG_SET(death_test_style, "threadsafe");
+    const std::string before = antfrastructure::environment::variable("LD_LIBRARY_PATH").value_or("");
+    const antfrastructure::environment::ScopedVariable search(
+      "LD_LIBRARY_PATH", stub_runtime().string() + (before.empty() ? "" : ":" + before));
+    in_a_child([&scenario] {
+        ASSERT_EQ(loaded_runtime_directory(), std::filesystem::canonical(stub_runtime()));
+        scenario();
+    });
+}
+
 }// namespace
 
 TEST(OrtPlugin, MigraphXIsThePluginRowAndRegistersAsMIGraphX)
@@ -672,12 +708,20 @@ TEST(OrtPlugin, MigraphXIsThePluginRowAndRegistersAsMIGraphX)
     // A registration name that ends in .virtual switches ONNX Runtime's virtual devices on.
     EXPECT_FALSE(std::string_view(row->name).ends_with(".virtual"));
     for (const auto provider : { inference::ExecutionProvider::Cpu,
-           inference::ExecutionProvider::Cuda,
            inference::ExecutionProvider::DirectML,
            inference::ExecutionProvider::Xnnpack,
            inference::ExecutionProvider::Dnnl }) {
         EXPECT_EQ(plugin::plugin_for(provider), nullptr);
     }
+}
+
+TEST(OrtPlugin, CudaIsAPluginRowWithoutARootVariable)
+{
+    const auto *row = plugin::plugin_for(inference::ExecutionProvider::Cuda);
+    ASSERT_NE(row, nullptr);
+    EXPECT_EQ(row->name, "CUDAExecutionProvider");
+    EXPECT_TRUE(row->root_variable.empty());
+    EXPECT_EQ(row->linux_filename, "libonnxruntime_providers_cuda.so");
 }
 
 TEST(OrtPlugin, WithoutAModuleMigraphXFailsAndTheCpuStillRuns)
@@ -741,6 +785,70 @@ TEST(OrtPlugin, ARegisteredPluginGetsOneDeviceAndOnlyTheDeviceId)
         expect_relu_runs(migraphx_config(model, 0));
         expect_unavailable(migraphx_config(model, 2), { "MIGraphX device index 2 is unavailable; found 2" });
         EXPECT_EQ(read_file(log.path()), "devices=1 device_id=1\ndevices=1 device_id=0\n");
+    });
+}
+
+TEST(OrtPlugin, CudaRunsOneKernelFirstAndTakesTheCardThatCudaCounts)
+{
+    in_a_child_with_cuda([] {
+        const TempFile model("kataglyphis-relu", ".onnx", kataglyphis::test::relu_model());
+        const TempFile log("kataglyphis-plugin-stub", ".log", "");
+        ASSERT_EQ(setenv("KATAGLYPHIS_STUB_EP_DEVICES", "3", 1), 0);
+        ASSERT_EQ(setenv("KATAGLYPHIS_STUB_EP_LOG", log.path().c_str(), 1), 0);
+        EXPECT_TRUE(inference::provider_available(inference::ExecutionProvider::Cuda));
+        expect_relu_runs(cuda_config(model, 2));
+        EXPECT_EQ(read_file(log.path()),
+          "devices=1 cuda_device_id=2 device_id=2\n"
+          "devices=1 cuda_device_id=2 device_id=2\n");
+        expect_unavailable(cuda_config(model, 3), { "CUDAExecutionProvider device index 3 is unavailable; found 3" });
+    });
+}
+
+TEST(OrtPlugin, ACardWithoutACudaKernelIsRefusedBeforeTheModelLoads)
+{
+    in_a_child_with_cuda([] {
+        const TempFile model("kataglyphis-relu", ".onnx", kataglyphis::test::relu_model());
+        const TempFile log("kataglyphis-plugin-stub", ".log", "");
+        ASSERT_EQ(setenv("KATAGLYPHIS_STUB_EP_LOG", log.path().c_str(), 1), 0);
+        ASSERT_EQ(
+          setenv(
+            "KATAGLYPHIS_STUB_EP_FAILURE", "CUDA error: no kernel image is available for execution on the device", 1),
+          0);
+        expect_unavailable(cuda_config(model),
+          { "CUDAExecutionProvider cannot run on ",
+            ": this ONNX Runtime has no CUDA kernel for it. The cpu device runs on the CPU" });
+        // Only the one-kernel session was tried.
+        EXPECT_EQ(read_file(log.path()), "devices=1 cuda_device_id=0 device_id=0\n");
+    });
+}
+
+TEST(OrtPlugin, RegisteringCudaMakesItKnownToEveryLibraryOfTheProcess)
+{
+    in_a_child_with_cuda([] {
+        const OrtApi *api = OrtGetApiBase()->GetApi(ORT_API_VERSION);
+        ASSERT_NE(api, nullptr);
+        // GenAI asks for the environment itself, after the call and while nobody else holds one.
+        const auto lists_cuda = [api]() -> bool {
+            OrtEnv *other = nullptr;
+            EXPECT_EQ(api->CreateEnv(ORT_LOGGING_LEVEL_WARNING, "another-library", &other), nullptr);
+            const OrtEpDevice *const *devices = nullptr;
+            std::size_t count = 0;
+            EXPECT_EQ(api->GetEpDevices(other, &devices, &count), nullptr);
+            bool found = false;
+            for (std::size_t i = 0; i < count; ++i) {
+                found = found || std::string_view(api->EpDevice_EpName(devices[i])) == "CUDAExecutionProvider";
+            }
+            api->ReleaseEnv(other);
+            return found;
+        };
+        EXPECT_FALSE(lists_cuda());
+        EXPECT_TRUE(inference::register_plugin(inference::ExecutionProvider::Cpu).has_value());
+        EXPECT_FALSE(lists_cuda());
+        for (int attempt = 0; attempt < 2; ++attempt) {
+            const auto registered = inference::register_plugin(inference::ExecutionProvider::Cuda);
+            ASSERT_TRUE(registered.has_value()) << registered.error();
+            EXPECT_TRUE(lists_cuda());
+        }
     });
 }
 

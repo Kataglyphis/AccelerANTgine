@@ -2,9 +2,12 @@
 # Exercises the notice stager on synthetic trees; the CPack and MSIX wiring is proven by the release lanes.
 set -euo pipefail
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
-stager="${repo}/third_party/ANTfrastructure/linux/scripts/06-packaging/third_party_notices_tree.py"
+hub="${repo}/third_party/ANTfrastructure"
+stager="${hub}/linux/scripts/06-packaging/third_party_notices_tree.py"
 manifest="${repo}/packaging/third-party/components.json"
+catalogue="${hub}/shared/licenses"
 python="${PYTHON:-python3}"
+pins="${hub}/linux/scripts/01-core/versions.env"
 tmp="$(mktemp -d)"
 trap 'rm -rf -- "${tmp}"' EXIT
 failures=0
@@ -36,6 +39,25 @@ expect_accepted() {
   return 1
 }
 
+# Every library under a GNU or Mozilla license is listed with the source of the version that ships: expect_sources INVENTORY ID...
+expect_sources() {
+  "${python}" - "${pins}" "$@" <<'PY' || fail "a package leaves the recipient without the source of a library"
+import json
+import re
+import sys
+
+pins = dict(line.strip().split("=", 1) for line in open(sys.argv[1], encoding="utf-8") if re.match(r"\w+=", line))
+listed = {item["id"]: item for item in json.load(open(sys.argv[2], encoding="utf-8"))["components"]}
+owed = {ident for ident, item in listed.items() if re.search(r"GPL-|MPL-", item["license"])}
+assert set(sys.argv[3:]) <= owed, set(sys.argv[3:]) - owed
+for ident in owed:
+    source, version = listed[ident]["source"], listed[ident]["version"].removeprefix("n")
+    exact = version in source or re.search(r"[0-9a-f]{40}", source)
+    assert source.startswith("https://") and exact, (ident, version, source)
+assert listed["ffmpeg"]["version"] == pins["FFMPEG_VERSION"].strip('"'), listed["ffmpeg"]
+PY
+}
+
 expect_no_grep() {
   local file="$1" pattern="$2"
   if grep -q -F -e "${pattern}" "${file}"; then fail "${file##*/} unexpectedly has: ${pattern}"; fi
@@ -53,8 +75,8 @@ windows_tree() {
   mkdir -p "${root}/bin" "${root}/licenses/onnxruntime" "${root}/share/licenses/AccelerANTgine"
   local name
   for name in AccelerANTgine.exe AccelerANTgine.dll onnxruntime.dll onnxruntime_providers_shared.dll DirectML.dll \
-    glib-2.0-0.dll gobject-2.0-0.dll ffi-7.dll intl-8.dll gstreamer-1.0-0.dll gstapp-1.0-0.dll gst-plugin-scanner.exe msvcp140.dll \
-    vcruntime140_1.dll concrt140.dll; do
+    glib-2.0-0.dll gobject-2.0-0.dll ffi-7.dll libssl-4-x64.dll intl-8.dll gstreamer-1.0-0.dll gstapp-1.0-0.dll gst-plugin-scanner.exe msvcp140.dll \
+    vcruntime140_1.dll concrt140.dll avcodec-63.dll nice-10.dll; do
     printf 'MZ' > "${root}/bin/${name}"
   done
   printf 'ort license\n' > "${root}/licenses/onnxruntime/LICENSE"
@@ -81,7 +103,7 @@ stage_windows() {
 run_windows() {
   local root="$1"
   shift
-  stage_windows "${root}" --define ONNXRUNTIME_VERSION=v9.9 --define GSTREAMER_VERSION=1.99 "$@"
+  stage_windows "${root}" --versions-env "${pins}" "$@"
 }
 
 fake_texts
@@ -93,21 +115,24 @@ if expect_accepted "${tmp}/win.log" "a complete Windows tree was refused" run_wi
   notices="${win}/licenses/THIRD-PARTY-NOTICES.txt"
   expect_greps "${notices}" <<'PATTERNS'
 ONNX Runtime
-  Version: v9.9
 License text: licenses/onnxruntime/ThirdPartyNotices.txt
+License text: licenses/third-party/onnxruntime/pthreadpool/LICENSE
 File: bin/gstapp-1.0-0.dll
 File: bin/ffi-7.dll
 Microsoft DirectML
+License text: licenses/third-party/directml/LICENSE.txt
 File: bin/concrt140.dll
 Abseil C++ (flags)
 License: LGPL-2.0-or-later
 License text: licenses/third-party/spdlog/LICENSE
 License text: licenses/third-party/fmt/fmt.license.rst
 PATTERNS
+  expect_grep "${notices}" "  Version: $(sed -n 's/^ONNXRUNTIME_VERSION=//p' "${pins}")"
   expect_no_grep "${notices}" "nanobind"
-  cmp -s "${repo}/packaging/third-party/texts/libffi-LICENSE.txt" "${win}/licenses/third-party/libffi/libffi-LICENSE.txt" ||
-    fail "libffi text was not copied verbatim"
-  [[ ! -e "${win}/licenses/third-party/onnxruntime" ]] || fail "installed ORT texts were copied instead of referenced"
+  expect_sources "${win}/licenses/third-party-inventory.json" ffmpeg gstreamer glib libnice proxy-libintl
+  cmp -s "${catalogue}/texts/openssl/LICENSE.txt" "${win}/licenses/third-party/openssl/LICENSE.txt" ||
+    fail "OpenSSL's text was not copied verbatim from the hub's license catalogue"
+  [[ ! -e "${win}/licenses/third-party/onnxruntime/ThirdPartyNotices.txt" ]] || fail "installed ORT texts were copied instead of referenced"
   "${python}" - "${win}/licenses/third-party-inventory.json" <<'PY' || fail "inventory is not the expected JSON"
 import json
 import sys
@@ -115,7 +140,7 @@ import sys
 with open(sys.argv[1], encoding="utf-8") as stream:
     data = json.load(stream)
 ids = {item["id"] for item in data["components"]}
-expected = {"onnxruntime", "directml", "msvc-runtime", "glib", "libffi", "gettext-libintl", "gstreamer"}
+expected = {"onnxruntime", "directml", "msvc-runtime", "glib", "libffi", "proxy-libintl", "gstreamer"}
 assert expected <= ids, expected - ids
 assert data["scope"] == "native" and data["platform"] == "windows"
 PY
@@ -169,6 +194,8 @@ elf "${lin}/lib/libAccelerANTgine.so"
 elf "${lin}/lib/accelerantgine/libz.so.1"
 elf "${lin}/lib/accelerantgine/libgstreamer-1.0.so.0"
 elf "${lin}/lib/accelerantgine/libonnxruntime.so.1"
+elf "${lin}/lib/accelerantgine/libavcodec.so.63"
+elf "${lin}/lib/accelerantgine/libstdc++.so.6"
 elf "${lin}/lib/accelerantgine/gstreamer-1.0/libgstrswebrtc.so"
 elf "${lin}/lib/accelerantgine/gstreamer-1.0/libgstcoreelements.so"
 elf "${lin}/lib/accelerantgine/gst-plugin-scanner"
@@ -191,13 +218,13 @@ esac
 SHELL
 cat > "${tmp}/bin/dpkg-query" <<'SHELL'
 #!/usr/bin/env bash
-[[ "${*: -1}" == libz1 ]] && printf '1:1.3.dfsg-1'
+[[ "${*: -1}" == libz1 ]] && printf '1:1.3.dfsg-1 zlib 1:1.3.dfsg-1ubuntu1'
 SHELL
 chmod +x "${tmp}/bin/dpkg" "${tmp}/bin/dpkg-query"
 run_linux() {
   "${python}" "${stager}" --project AccelerANTgine --manifest "${manifest}" --root "${lin}" --dest "${lin}/share/licenses/AccelerANTgine" \
     --platform linux --repo "${repo}" --project-license share/licenses/AccelerANTgine/LICENSE \
-    --define ONNXRUNTIME_VERSION=v9.9 --define GSTREAMER_VERSION=1.99 --text-root "abseil=${tmp}/absl" \
+    --versions-env "${pins}" --text-root "abseil=${tmp}/absl" \
     --search "${tmp}/opt-gst" --search "${tmp}/distro" --dpkg "${tmp}/bin/dpkg" --dpkg-query "${tmp}/bin/dpkg-query" \
     --doc-root "${tmp}/doc" --common-licenses "${tmp}/common" "$@"
 }
@@ -206,12 +233,15 @@ if expect_accepted "${tmp}/lin.log" "a complete Linux tree was refused" run_linu
   expect_greps "${notices}" <<'PATTERNS'
 libz1
   Version: 1:1.3.dfsg-1
+  Source: https://launchpad.net/ubuntu/+source/zlib/1:1.3.dfsg-1ubuntu1
 File: lib/accelerantgine/libz.so.1
 License text: share/licenses/AccelerANTgine/third-party/common-licenses/Zlib-Test
 License text: share/licenses/onnxruntime/LICENSE
+License text: share/licenses/AccelerANTgine/third-party/onnxruntime/pthreadpool/LICENSE
 File: lib/accelerantgine/libgstreamer-1.0.so.0
 PATTERNS
   expect_no_grep "${notices}" "launcher.sh"
+  expect_sources "${lin}/share/licenses/AccelerANTgine/third-party-inventory.json" ffmpeg gstreamer gst-plugins-rs gcc-runtime
   [[ -s "${lin}/share/licenses/AccelerANTgine/third-party/common-licenses/Zlib-Test" ]] || fail "cited common license not copied"
   [[ -s "${lin}/share/licenses/AccelerANTgine/third-party/deb-libz1/copyright" ]] || fail "Debian copyright not copied"
   "${python}" - "${lin}/share/licenses/AccelerANTgine/third-party-inventory.json" <<'PY' || fail "first match did not win"
@@ -420,21 +450,11 @@ printf '\177ELF other' > "${tmp}/ort/pkg/libonnxruntime.so.1"
 if run_ort "${tmp}/ort/out-foreign" > "${tmp}/ort-foreign.log" 2>&1; then fail "a foreign ORT library passed"; fi
 expect_grep "${tmp}/ort-foreign.log" "is not the chain build"
 
-# Every tracked text the inventory names exists, and the crate's license is the project's.
-"${python}" - "${repo}" <<'PY' || fail "the inventory names a missing tracked text"
-import json
-import sys
-from pathlib import Path
+# The hub's catalogue answers for the libraries it knows, so no row may give a license of its own for one of them.
+expect_accepted "${tmp}/catalogue.log" "the inventory repeats an answer of the hub's license catalogue" \
+  "${python}" -I "${repo}/third_party/ANTfrastructure/linux/scripts/verify_native_licenses.py" "${manifest}" || true
 
-repo = Path(sys.argv[1])
-inventory = json.loads((repo / "packaging/third-party/components.json").read_text(encoding="utf-8"))
-for entry in inventory["components"]:
-    texts = entry.get("texts", [])
-    lists = texts.values() if isinstance(texts, dict) else [texts]
-    for text in (item for group in lists for item in group):
-        if text["root"] == "repo" and text["path"].startswith("packaging/"):
-            assert (repo / text["path"]).stat().st_size > 0, text["path"]
-PY
+# The crate's license is the project's.
 cmp -s "${repo}/LICENSE" "${repo}/Src/rusty_code/LICENSE" || fail "Src/rusty_code/LICENSE differs from LICENSE"
 
 if [[ "${failures}" -ne 0 ]]; then

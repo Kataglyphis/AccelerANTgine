@@ -75,37 +75,34 @@ function Write-MissingGStreamerBinWarning {
     }
 }
 
+function Get-ImageFfmpegRoot {
+    if ($env:FFMPEG_ROOT) { return $env:FFMPEG_ROOT }
+    return Join-Path (Split-Path -Parent (Get-ImageGStreamerBin)) 'ffmpeg'
+}
+
+# The hub's source-offer arguments for the image's GPL FFmpeg; they ask for nothing where -Bundle has no FFmpeg DLL.
+function Get-ImageFfmpegOffer {
+    param([Parameter(Mandatory)][string]$Bundle)
+    return @{ Root = Get-ImageFfmpegRoot; Owner = 'ffmpeg'; Bundle = $Bundle; Indicator = 'avcodec-*.dll' }
+}
+
 # GStreamer looks for plugins in <dir of gstreamer-1.0-0.dll, minus a trailing bin>\lib\gstreamer-1.0; build\bin holds that DLL.
-function Get-ImageGStreamerPluginDir {
-    return Join-Path (Split-Path -Parent (Get-ImageGStreamerBin)) 'lib\gstreamer-1.0'
-}
-
-function Get-ImageGStreamerPluginFile([string]$PluginDir, [string[]]$Name) {
-    foreach ($plugin in $Name) {
-        $file = Join-Path $PluginDir "$plugin.dll"
-        if (Test-Path -LiteralPath $file -PathType Leaf) { $file }
-    }
-}
-
 function Copy-ImageGStreamerTestPlugins {
     param(
         [Parameter(Mandatory)][pscustomobject]$Context,
         [Parameter(Mandatory)][string]$BuildRoot
     )
-    $pluginDir = Get-ImageGStreamerPluginDir
+    $pluginDir = Get-GStreamerPluginDirectory
     $destination = Join-Path $BuildRoot 'lib\gstreamer-1.0'
     New-Item -ItemType Directory -Force -Path $destination | Out-Null
     # The elements the GStreamer tests and benchmarks build pipelines from, decodebin and webrtcbin among them.
     $wanted = @('gstcoreelements', 'gstapp', 'gstvideotestsrc', 'gstvideoconvertscale', 'gstplayback', 'gstwebrtc')
-    $copied = @(Get-ImageGStreamerPluginFile -PluginDir $pluginDir -Name $wanted | ForEach-Object {
-            Copy-Item -LiteralPath $_ -Destination $destination -Force
-            [IO.Path]::GetFileNameWithoutExtension($_)
-        })
-    $missing = @($wanted | Where-Object { $_ -notin $copied })
+    $present, $missing = $wanted.Where({ Test-Path -LiteralPath (Join-Path $pluginDir "$_.dll") -PathType Leaf }, 'Split')
+    if ($present.Count) { $null = Copy-GStreamerPlugin -Name $present -Destination $destination }
     if ($missing.Count) {
         Write-BuildLogWarning -Context $Context -Message "GStreamer test plugins missing from ${pluginDir}: $($missing -join ', '); the tests that need them skip, which allowed_skips refuses."
     }
-    Write-BuildLog -Context $Context -Message "GStreamer test plugins: $($copied -join ', ') -> $destination"
+    Write-BuildLog -Context $Context -Message "GStreamer test plugins: $($present -join ', ') -> $destination"
 }
 
 function Copy-BuildMediaRuntime {
@@ -128,28 +125,15 @@ function Copy-BuildMediaRuntime {
 # Plugins are loaded dynamically and must seed the same PE closure as the engine.
 function Get-ImageGStreamerPackagePlugins {
     param([Parameter(Mandatory)][string]$Arch)
-    $source = Get-ImageGStreamerPluginDir
     $required = @('coreelements', 'app', 'videotestsrc', 'videoconvertscale', 'playback', 'webrtc', 'nice', 'dtls', 'srtp', 'sctp', 'rtpmanager', 'rtp')
     $optional = @('videorate', 'rawparse', 'videoparsersbad', 'debugutilsbad', 'libav', 'jpeg', 'png', 'multifile', 'isomp4', 'rswebrtc', 'rsrtp', 'vpx', 'openh264', 'mediafoundation', 'winks', 'typefindfunctions')
-    foreach ($name in $required) {
-        if (-not (Get-ImageGStreamerPluginFile -PluginDir $source -Name "gst$name")) {
-            throw "Required GStreamer plugin gst$name.dll is missing from $source"
-        }
-    }
-    foreach ($file in (Get-ImageGStreamerPluginFile -PluginDir $source -Name @(($required + $optional) | ForEach-Object { "gst$_" }))) {
-        $null = Assert-PeTargetMachine -Path $file -Arch $Arch -Context 'GStreamer package plugin'
-        $file
-    }
+    Get-GStreamerPluginFile -Name $required -OptionalName $optional -Arch $Arch
 }
 
 # Installed beside the DLLs, whose folder resolves its imports; webrtcsink needs a registry it wrote.
 function Get-ImageGStreamerPackageScanner {
     param([Parameter(Mandatory)][string]$Arch)
-    $root = Split-Path -Parent (Split-Path -Parent (Get-ImageGStreamerPluginDir))
-    $file = Join-Path $root 'libexec\gstreamer-1.0\gst-plugin-scanner.exe'
-    Assert-BuildPath -Path $file -PathType Leaf -Failure "gst-plugin-scanner.exe is missing from the image: $file"
-    $null = Assert-PeTargetMachine -Path $file -Arch $Arch -Context 'GStreamer plugin scanner'
-    $file
+    Get-GStreamerPluginScanner -Arch $Arch
 }
 
 function Copy-ImageGStreamerPackagePlugins {
@@ -220,8 +204,7 @@ function Complete-AccelerantReleaseBuild {
     $gstBin = Get-ImageGStreamerBin
     $search = @(Get-ProductDllSearchPath -Arch $TargetArch -RuntimeBin $gstBin)
     if (@($plugins | Where-Object { (Split-Path -Leaf $_) -ieq 'gstlibav.dll' }).Count) {
-        $ffmpegRoot = if ($env:FFMPEG_ROOT) { $env:FFMPEG_ROOT } else { Join-Path (Split-Path -Parent $gstBin) 'ffmpeg' }
-        $ffmpegBin = Join-Path $ffmpegRoot 'bin'
+        $ffmpegBin = Join-Path (Get-ImageFfmpegRoot) 'bin'
         foreach ($pattern in @('avcodec-*.dll', 'avfilter-*.dll', 'avformat-*.dll', 'avutil-*.dll')) {
             if (@(Get-ChildItem -LiteralPath $ffmpegBin -Filter $pattern -File -ErrorAction SilentlyContinue).Count -eq 0) {
                 throw "gstlibav.dll requires $pattern in $ffmpegBin"
@@ -231,6 +214,8 @@ function Complete-AccelerantReleaseBuild {
     }
     $closure = @(Copy-PeImportClosure -Path @($engine + $plugins + $imageScanner) -SearchDirectory $search -Destination $packageDlls -Arch $TargetArch)
     $null = Copy-OrtWheelLicenses -OrtDll (Join-Path $env:ONNX_ROOT 'bin\onnxruntime.dll') -WheelDir (Get-OrtChainWheelStore) -Destination $packageDlls
+    $ffmpegOffer = Get-ImageFfmpegOffer -Bundle $packageDlls
+    $null = Copy-NativeSourceOffer @ffmpegOffer
     Write-BuildLog -Context $context -Message "Package DLL closure ($TargetArch): $(@($closure | ForEach-Object { Split-Path $_ -Leaf }) -join ', ')"
     # The NSIS/WiX/ZIP installers pack the install tree, not bin\: G6 proves that tree first.
     $installProof = Join-Path ([System.IO.Path]::GetTempPath()) "accelerantgine-install-$([guid]::NewGuid().ToString('N'))"
@@ -251,6 +236,11 @@ function Assert-AccelerantBundle {
         'licenses/onnxruntime' = Join-Path $Product.Rows[$Product.ProductRow].BuildPath 'package-dlls\licenses\onnxruntime'
         'share/licenses/AccelerANTgine/LICENSE' = Join-Path $Product.Workspace 'LICENSE'
     }
+    # The driver finds the bundle's texts in each package, so the bundle's own offer is what is left to prove.
+    $ffmpegOffer = Get-ImageFfmpegOffer -Bundle $portable.Bundle
+    Assert-PackageSourceOffer -Path $portable.Bundle -Offer $ffmpegOffer
+    # release.yml collects this folder, so the release carries FFmpeg's exact sources.
+    $null = Export-NativeSourceArchive -Offer $ffmpegOffer -Destination (Join-Path $portable.Packages 'source-offer')
     # A GPU build makes no NSIS setup.
     foreach ($type in @('.zip', '.msi') + @(if ($OrtVariant -eq 'cpu') { '.exe' })) {
         if (-not ($portable.Installers -like "*$type")) { throw "CPack produced no $type package" }

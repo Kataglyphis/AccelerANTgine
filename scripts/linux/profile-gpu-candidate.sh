@@ -14,6 +14,8 @@ deb="$(gpu_package_only 'candidate DEB' "$artifact_dir"/*.deb)"
 stage="$(mktemp -d "${RUNNER_TEMP:-${TMPDIR:-/tmp}}/accelerantgine-profile.XXXXXXXX")"
 trap 'rm -rf -- "$stage"' EXIT
 stage="$(realpath -e "$stage")"
+# A check for a receipt keeps its profiles and detections; else they go with the unpacked packages.
+evidence="${GPU_EVIDENCE_DIR:-$stage}"
 shopt -s nullglob
 
 # Usage: profile_package tar|appimage|deb FILE; the demo and the model must be the package's own.
@@ -29,15 +31,15 @@ profile_package() {
   demo=${demos[0]}
   (detector_evidence_inside "$root" "$demo" "${kind} demo" >/dev/null)
   run=(gpu_package_env --chdir="$stage" GST_REGISTRY_1_0="$stage/$kind-gst-registry.bin" "$demo")
-  "${run[@]}" --onnx-only --profile "$stage/$kind-ort-profile"
-  detector_evidence_verify_profile "${kind} ORT" "$device" 0 "$stage/$kind"-ort-profile*.json
-  "${run[@]}" --video-check --model "$model" --device "$device" --profile "$stage/$kind-video-profile"
-  detector_evidence_verify_profile "${kind} video inference ORT" "$device" 0 "$stage/$kind"-video-profile*.json
+  "${run[@]}" --onnx-only --profile "$evidence/$kind-ort-profile"
+  detector_evidence_verify_profile "${kind} ORT" "$device" 0 "$evidence/$kind"-ort-profile*.json
+  "${run[@]}" --video-check --model "$model" --device "$device" --profile "$evidence/$kind-video-profile"
+  detector_evidence_verify_profile "${kind} video inference ORT" "$device" 0 "$evidence/$kind"-video-profile*.json
   if [[ "$device" != cpu ]]; then
     mapfile -d '' -t models < <(find "$root" -type f -path '*/share/accelerantgine/models/deim_dfine_n_coco.onnx' -print0)
     [[ ${#models[@]} -eq 1 && ! -L ${models[0]} ]] || { echo "Expected one ${kind} packaged model" >&2; return 1; }
     resolved="$(detector_evidence_inside "$root" "${models[0]}" "${kind} model")"
-    bash "$repo/scripts/linux/check-gpu-detector-parity.sh" "$demo" "$resolved" "$device" "$stage/$kind-detector-parity"
+    bash "$repo/scripts/linux/check-gpu-detector-parity.sh" "$demo" "$resolved" "$device" "$evidence/$kind-detector-parity"
   fi
 }
 

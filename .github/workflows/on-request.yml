@@ -88,6 +88,7 @@ jobs:
     permissions:
       contents: read
       packages: read
+      actions: read
     uses: ./.github/workflows/linux-gpu-candidate.yml
     secrets: inherit
 
@@ -97,5 +98,6 @@ jobs:
     permissions:
       contents: read
       packages: read
+      actions: read
     uses: ./.github/workflows/windows-gpu-candidates.yml
     secrets: inherit

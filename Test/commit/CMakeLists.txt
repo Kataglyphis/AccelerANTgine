@@ -53,7 +53,7 @@ target_link_libraries(
           spdlog
           ${PROJECT_NAME})
 
-# A stand-in under the plugin module's name: it is not AMD's, so it proves the engine's calls and nothing about a card.
+# A stand-in under the plugin modules' names: it is neither of them, so it proves the engine's calls, not a card.
 if(NOT WIN32)
   set(_plugin_stub_root "${CMAKE_CURRENT_BINARY_DIR}/plugin-stub")
   add_library(kataglyphis_plugin_ep_stub MODULE "${WORKING_DIRECTORY}Test/common/plugin_ep_stub.cpp")
@@ -61,6 +61,16 @@ if(NOT WIN32)
                                                                                       "${_plugin_stub_root}/lib")
   target_include_directories(kataglyphis_plugin_ep_stub
                              PRIVATE $<TARGET_PROPERTY:onnxruntime::onnxruntime,INTERFACE_INCLUDE_DIRECTORIES>)
+  # CUDA's module is looked for only beside the loaded runtime, so its stand-in lies beside a copy of that library.
+  add_custom_command(
+    TARGET kataglyphis_plugin_ep_stub
+    POST_BUILD
+    COMMAND "${CMAKE_COMMAND}" -E make_directory "${_plugin_stub_root}/runtime"
+    COMMAND "${CMAKE_COMMAND}" -E copy_if_different "$<TARGET_FILE:onnxruntime::onnxruntime>"
+            "${_plugin_stub_root}/runtime/libonnxruntime.so.1"
+    COMMAND "${CMAKE_COMMAND}" -E copy_if_different "$<TARGET_FILE:kataglyphis_plugin_ep_stub>"
+            "${_plugin_stub_root}/runtime/libonnxruntime_providers_cuda.so"
+    VERBATIM)
   add_dependencies(${COMMIT_TEST_SUITE} kataglyphis_plugin_ep_stub)
   target_compile_definitions(${COMMIT_TEST_SUITE} PRIVATE KATAGLYPHIS_PLUGIN_STUB_ROOT="${_plugin_stub_root}")
 endif()

@@ -16,6 +16,75 @@ an embedder has to change.
 
 ## [Unreleased]
 
+### Fixed (2026-12-25, CUDA is a plugin in the NVIDIA images)
+
+- ANTfrastructure's NVIDIA images build ONNX Runtime's CUDA provider as a plugin since 2026-11-28, and the call the
+  engine used fails with it. The engine now registers `libonnxruntime_providers_cuda.so`, or
+  `onnxruntime_providers_cuda.dll` on Windows, as it does AMD's module, by the names and rules of the hub's
+  `ort_plugin_eps.hpp`.
+- `provider_available(Cuda)` says whether that file lies beside the loaded ONNX Runtime. A missing module, a failed
+  registration and a card that is not there are `ProviderUnavailable` with the reason in `provider_error()`. A failed
+  registration was `SessionCreationFailed` without a reason.
+- A card without a CUDA kernel is named again. The plugin's error no longer holds the name
+  `cudaErrorNoKernelImageForDevice` that the probe looked for, so the texts now come from the hub's `lacks_cuda_kernel`.
+- `device_id` still is the card's number in CUDA, although the plugin lists the cards in the system's order.
+- The text generator registers the plugin before GenAI loads a model with `Cuda`. Unregistered, GenAI asks the module for
+  the entry it no longer has. Without the module `initialize` is `ProviderUnavailable` and `last_error()` names the file.
+- `check-clean-host-inference.sh` asks an NVIDIA package for `cuda` as it asks an AMD package for `migraphx`: without the
+  vendor's runtime the request must fail on the packaged module.
+- No NVIDIA card has run this yet (`BACKLOG.md`).
+
+### Changed (2026-12-25, a GPU package ships only after a run on a GPU)
+
+- A release took every GPU package that started on a runner without a GPU. It now ships one only with two receipts for
+  its exact bytes: the clean runner's, and one from the owner's machine, where ANTfrastructure's `gpu_hand_run.py` runs
+  the check. `release.yml` waits for the owner's approval and fails without them. The Linux arm64 packages for NVIDIA
+  no longer ship, because nobody has a machine to check them on, and a release no longer builds them.
+- `.github/gpu-packages.json` names the packages and their checks once, and `gpu-receipt.yml` files a receipt. The jobs
+  for self-hosted runners are gone, with the inputs `verify-gpu`, `promote-verified` and `amd-device-index` and our
+  scripts for the matrix, the producer's proof and the promotion. ANTfrastructure's workflows and scripts replace them.
+- `Test-GpuPackage.ps1` checks the finished Windows ZIP for both receipts. Those steps stood in the workflow, and
+  ANTfrastructure's `WindowsGpuPackageCheck.Common` has the ones that every repository needs. The clean runner now
+  starts the program from the ZIP, not from the build's folder.
+- `ci-gpu-candidate.sh` reads `GPU_VENDOR` instead of `GPU_VARIANT`, and checks the image with ANTfrastructure's
+  `check-gpu-image-runtime.sh`. That one also wants the ONNX Runtime headers, and for AMD the plugin's texts.
+- The build job now runs the clean host's commands with stand-ins before it pulls the image, and fails when one checks
+  nothing. ANTfrastructure's `gpu_packages.py` asks in the first job whether the pinned hub has what we call. CMake
+  asks it too, and the list is in `.github/gpu-packages.json`. `cmake/VerifyGpuPackagingHub.cmake` is gone.
+- A Windows GPU build uploads the folder `source-offer` beside its candidate, and the release collects it. A candidate
+  holds packages only, so FFmpeg's sources would otherwise stay behind. The build fails when the folder is missing.
+
+### Changed (2026-12-25, the hub puts GStreamer into the packages)
+
+- Linux: `CPackOptions.cmake` still names the plugins, and the hub's `gstreamer-bundle.sh` copies them, the plugin scanner
+  and the NSS modules. The packages hold the same GStreamer files. New: packing stops when an NSS module is missing.
+  Before, such a package was made, and its WebRTC streams carried no media.
+- The hub's launcher now unsets the host's GStreamer variables itself, so `isolate-package-gstreamer.sh`, which rewrote the
+  finished launcher, is gone.
+- The GPU packages take glibc's library names from the hub's list. It adds `libmvec` and the `libnss_*` modules, which must
+  come from the same glibc as the rest.
+- Windows: the build finds the image's plugins and scanner through the hub, and names an optional plugin that is missing.
+
+### Added (2026-12-25, the packages say where the source of their libraries is)
+
+- `THIRD-PARTY-NOTICES.txt` names, for each library under a GNU or Mozilla licence, the source of exactly the shipped
+  version and the patches of the image build. It gave the project's repository or homepage before. Libraries of Ubuntu
+  are listed with their source package. The install stops when an address is missing.
+- The Windows GPU packages carry the image's source offer for FFmpeg, x264 and x265 in `licenses/ffmpeg-source/`, and
+  the release carries the source archives. This needs an image that holds the offer; with an older one the workflow stops.
+
+### Changed (2026-12-25, the licences of the native libraries come from the hub)
+
+- `packaging/third-party/components.json` keeps only the file names of 23 libraries. Name, licence, addresses and texts
+  come from ANTfrastructure's licence catalogue, which took them from the upstream files of the shipped versions. The
+  16 texts under `packaging/third-party/texts/` are gone.
+- The notices change where those files say something else. GStreamer also has parts under LGPL-2.1, BSD and MIT, and the
+  list now says which. `intl-8.dll` is proxy-libintl under LGPL-2.0-or-later, not GNU gettext. AMD's plugin module names
+  the licences of the code linked into it.
+- DirectML's licence and third-party notices now travel along. The packages only linked to them before.
+- ONNX Runtime and OpenVINO also get the texts of pthreadpool, FXdiv, FP16, TernOCL and others, which their own notices
+  leave out.
+
 ### Removed (2026-12-25, the placeholder licence text and the sponsor file's copy)
 
 - `LICENSE.rtf` held one sentence and no licence, and nothing read it. The MSI makes its RTF from `LICENSE`.

@@ -67,9 +67,9 @@ if(UNIX
    AND PROJECT_IS_TOP_LEVEL)
   find_package(PkgConfig REQUIRED)
   pkg_get_variable(_gst_plugins_dir gstreamer-1.0 pluginsdir)
+  pkg_get_variable(_gst_scanner_dir gstreamer-1.0 pluginscannerdir)
   pkg_get_variable(_gst_lib_dir gstreamer-1.0 libdir)
   pkg_get_variable(_ffmpeg_lib_dir libavcodec libdir)
-  set(_gst_plugin_dest "${CMAKE_INSTALL_LIBDIR}/accelerantgine/gstreamer-1.0")
   set(_gst_plugins
       coreelements
       app
@@ -96,53 +96,27 @@ if(UNIX
       rtpmanager
       rtp
       vpx)
+  # Checked here too, since a pull request configures and builds but makes no package.
+  set(_gst_plugin_args "")
   foreach(_plugin IN LISTS _gst_plugins)
-    set(_file "${_gst_plugins_dir}/libgst${_plugin}.so")
-    if(NOT EXISTS "${_file}")
+    if(NOT EXISTS "${_gst_plugins_dir}/libgst${_plugin}.so")
       message(FATAL_ERROR "GStreamer plugin ${_plugin} is not in ${_gst_plugins_dir}")
     endif()
-    file(REAL_PATH "${_file}" _real)
-    install(
-      FILES "${_real}"
-      DESTINATION "${_gst_plugin_dest}"
-      RENAME "libgst${_plugin}.so")
+    string(APPEND _gst_plugin_args " --plugin ${_plugin}")
   endforeach()
-  # H.264 is a second codec offer and libcamerasrc serves Pi cameras; both are optional extras.
-  foreach(_file "${_gst_plugins_dir}/libgstopenh264.so" "/opt/libcamera/lib/gstreamer-1.0/libgstlibcamera.so")
-    if(EXISTS "${_file}")
-      file(REAL_PATH "${_file}" _real)
-      get_filename_component(_name "${_file}" NAME)
-      install(
-        FILES "${_real}"
-        DESTINATION "${_gst_plugin_dest}"
-        RENAME "${_name}")
-    endif()
-  endforeach()
-  # bundle-loader.sh below leaves a launcher here, so the scanner runs under the same glibc as the executables.
-  pkg_get_variable(_gst_scanner_dir gstreamer-1.0 pluginscannerdir)
-  set(_gst_scanner_launcher "${CMAKE_INSTALL_LIBDIR}/accelerantgine/libexec/gst-plugin-scanner")
   if(NOT EXISTS "${_gst_scanner_dir}/gst-plugin-scanner")
     message(FATAL_ERROR "gst-plugin-scanner is not in '${_gst_scanner_dir}'")
   endif()
-  file(REAL_PATH "${_gst_scanner_dir}/gst-plugin-scanner" _real)
+  # bundle-loader.sh below leaves a launcher here, so the scanner runs under the same glibc as the executables.
+  set(_gst_scanner_launcher "${CMAKE_INSTALL_LIBDIR}/accelerantgine/libexec/gst-plugin-scanner")
+  # H.264 is a second codec offer and libcamerasrc serves Pi cameras; both are optional extras.
   install(
-    PROGRAMS "${_real}"
-    DESTINATION "${CMAKE_INSTALL_LIBDIR}/accelerantgine/libexec"
-    RENAME gst-plugin-scanner)
-  # libsrtp2's NSS dlopens its softokn and freebl modules from beside libnss3, which the closure bundles.
-  find_library(_nss3 nss3)
-  if(_nss3)
-    get_filename_component(_nss_dir "${_nss3}" DIRECTORY)
-    foreach(_module libsoftokn3.so libfreeblpriv3.so libfreebl3.so)
-      if(EXISTS "${_nss_dir}/${_module}")
-        file(REAL_PATH "${_nss_dir}/${_module}" _real)
-        install(
-          FILES "${_real}"
-          DESTINATION "${CMAKE_INSTALL_LIBDIR}/accelerantgine"
-          RENAME "${_module}")
-      endif()
-    endforeach()
-  endif()
+    CODE "set(_gst_bundle bash \"${CMAKE_CURRENT_SOURCE_DIR}/third_party/ANTfrastructure/linux/scripts/06-packaging/gstreamer-bundle.sh\")
+set(_gst_private \"\$ENV{DESTDIR}\${CMAKE_INSTALL_PREFIX}/${CMAKE_INSTALL_LIBDIR}/accelerantgine\")
+execute_process(COMMAND \${_gst_bundle} copy --dest \"\${_gst_private}/gstreamer-1.0\"${_gst_plugin_args} --optional openh264 --optional libcamera --plugin-dir \"${_gst_plugins_dir}\" --plugin-dir /opt/libcamera/lib/gstreamer-1.0 COMMAND_ERROR_IS_FATAL ANY)
+execute_process(COMMAND \${_gst_bundle} scanner --dest \"\${_gst_private}/libexec\" --scanner-dir \"${_gst_scanner_dir}\" COMMAND_ERROR_IS_FATAL ANY)
+execute_process(COMMAND \${_gst_bundle} nss --plugins \"\${_gst_private}/gstreamer-1.0\" --dest \"\${_gst_private}\" COMMAND_ERROR_IS_FATAL ANY)"
+  )
 endif()
 
 # The compiler's libstdc++, the chain ORT and the image's glibc: GCC 16.2's and glibc 2.43 are newer than Debian 13's.
@@ -156,7 +130,7 @@ if(PROJECT_IS_TOP_LEVEL
        KATAGLYPHIS_ORT_VARIANT
        STREQUAL
        "cpu")
-  accelerantgine_require_gpu_packaging_hub("${CMAKE_CURRENT_SOURCE_DIR}/third_party/ANTfrastructure" _gpu_helper)
+  accelerantgine_require_gpu_packaging_hub("${CMAKE_CURRENT_SOURCE_DIR}" _gpu_helper)
   if(KATAGLYPHIS_ORT_VARIANT STREQUAL "nvidia")
     set(_gpu_kind cuda)
     set(_gpu_module "${_ort_lib_dir}/libonnxruntime_providers_cuda.so")
@@ -183,22 +157,15 @@ if(PROJECT_IS_TOP_LEVEL
   install(
     CODE "execute_process(COMMAND bash \"${_gpu_helper}\" \"\$ENV{DESTDIR}\${CMAKE_INSTALL_PREFIX}/${CMAKE_INSTALL_LIBDIR}/accelerantgine\" \"${_ort_lib_dir}\" \"${KATAGLYPHIS_ORT_VARIANT}\" COMMAND_ERROR_IS_FATAL ANY)"
   )
+  file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/third_party/ANTfrastructure/linux/scripts/06-packaging/glibc-sonames.txt"
+       _glibc_sonames REGEX "^[^#]")
   set(_gpu_closure_args
       EXTERNAL_LIBRARY_PATH
       NO_DEFAULT_SYSTEM
       PRESERVE_ORT_IN_APPIMAGE
       SYSTEM
       ${_gpu_system}
-      "libc.so.6"
-      "libm.so.6"
-      "libpthread.so.0"
-      "libdl.so.2"
-      "librt.so.1"
-      "libresolv.so.2"
-      "libutil.so.1"
-      "libanl.so.1"
-      "libnsl.so.1"
-      "ld-linux*.so*"
+      ${_glibc_sonames}
       "libGL.so.1"
       "libEGL.so.1"
       "libGLX.so.0"
@@ -227,10 +194,21 @@ if(_gst_scanner_launcher)
     CODE "execute_process(COMMAND bash \"${CMAKE_CURRENT_SOURCE_DIR}/third_party/ANTfrastructure/linux/scripts/06-packaging/bundle-loader.sh\" ${_scanner_loader_flag} \"\$ENV{DESTDIR}\${CMAKE_INSTALL_PREFIX}\" \"\$ENV{DESTDIR}\${CMAKE_INSTALL_PREFIX}/${CMAKE_INSTALL_LIBDIR}/accelerantgine\" \"${_gst_scanner_launcher}\" COMMAND_ERROR_IS_FATAL ANY)"
   )
 endif()
+# The launchers drop the host's GStreamer settings; Src/standalone_gstreamer_environment.hpp does so on Windows.
 kataglyphis_install_linux_closure(
   LOADER
   PRIVATE_DIR
   accelerantgine
+  UNSET_ENV
+  GST_PLUGIN_PATH
+  GST_PLUGIN_PATH_1_0
+  GST_PLUGIN_SYSTEM_PATH
+  GST_PLUGIN_SYSTEM_PATH_1_0
+  GST_PLUGIN_SCANNER
+  GST_PLUGIN_SCANNER_1_0
+  GST_REGISTRY
+  GST_REGISTRY_1_0
+  GST_REGISTRY_FORK
   TARGETS
   ${PROJECT_NAME}
   ${PROJECT_NAME}_cli
@@ -244,20 +222,6 @@ kataglyphis_install_linux_closure(
 if(PROJECT_IS_TOP_LEVEL AND _gpu_kind STREQUAL "migraphx")
   accelerantgine_install_plugin_module_proof("${_gpu_helper}"
                                              "${CMAKE_INSTALL_LIBDIR}/accelerantgine/${_gpu_module_name}")
-endif()
-if(PROJECT_IS_TOP_LEVEL AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
-  set(_gst_launchers "")
-  if(TARGET ${PROJECT_NAME}_cli)
-    string(APPEND _gst_launchers " \"$<TARGET_FILE_NAME:${PROJECT_NAME}_cli>\"")
-  endif()
-  if(TARGET ${PROJECT_NAME}_demo)
-    string(APPEND _gst_launchers " \"$<TARGET_FILE_NAME:${PROJECT_NAME}_demo>\"")
-  endif()
-  if(_gst_launchers)
-    install(
-      CODE "execute_process(COMMAND bash \"${CMAKE_CURRENT_SOURCE_DIR}/scripts/linux/isolate-package-gstreamer.sh\" \"\$ENV{DESTDIR}\${CMAKE_INSTALL_PREFIX}/${CMAKE_INSTALL_BINDIR}\"${_gst_launchers} COMMAND_ERROR_IS_FATAL ANY)"
-    )
-  endif()
 endif()
 if(PROJECT_IS_TOP_LEVEL AND _gpu_kind)
   accelerantgine_install_gpu_host_runtime_guard("${_gpu_helper}" "${_gpu_kind}")

@@ -29,7 +29,7 @@ shows only its runs started by hand; a requested run is listed under *On request
 Every push to `main` is a release (`release.yml`): all five lanes once more, then `v<version>` with every
 lane's packages. The version check and the release job are two calls of the hub's `release-publish.yml`
 ([§ *The reusable release workflow*](https://github.com/Kataglyphis/ANTfrastructure/blob/develop/docs/branch-and-release-strategy.md#the-reusable-release-workflow)).
-The release job's `collect:` options pick CPack's packages and the wheels, never a file from a `bundle/`.
+The release job's `collect:` options pick CPack's packages, the wheels and FFmpeg's sources, never a file from a `bundle/`.
 The hub's collector suite runs them over uploads shaped like this repo's.
 `gh workflow run release.yml --ref develop -f dry-run=true` proves it on `develop`.
 
@@ -61,7 +61,8 @@ Files are kebab-case, one per platform and arch, with display names `<Platform> 
 | `python-static.yml` | Strict Ruff and ty |
 | `python-refactor.yml` | An on-demand preview that publishes nothing |
 | `renovate-entrypoint.yml` | Checks the Renovate wrapper and config |
-| `linux-gpu-candidate.yml`, `windows-gpu-candidates.yml` | Dispatch-only, unverified GPU package candidates |
+| `linux-gpu-candidate.yml`, `windows-gpu-candidates.yml` | GPU package candidates, by hand and in a release, checked on the CPU of a clean runner |
+| `gpu-receipt.yml` | Files the receipt of a check on the owner's GPU, which a release needs ([how](execution_providers.rst)) |
 
 `retry-disk-refusal.yml` acts in the plain Linux, nightly and audit lanes only, never on `On request`, `release.yml`
 or a GPU candidate. Both Windows container callers request `submodules: 'true'`: their build inputs are

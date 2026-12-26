@@ -390,6 +390,17 @@ TEST(TextGenerationSetup, AProviderGenAiHasNoRouteToIsUnavailableBeforeAnyLoad)
     }
 }
 
+TEST(TextGenerationSetup, CudaWithoutItsPluginModuleIsUnavailableAndNamesTheModule)
+{
+    text::TextGenerator generator;
+    const auto loaded = generator.initialize(kModelDir, text::ExecutionProvider::Cuda);
+    EXPECT_EQ(generator.is_initialized(), loaded.has_value());
+    // With the module in place the card decides.
+    if (kataglyphis::inference::provider_available(text::ExecutionProvider::Cuda)) { return; }
+    EXPECT_EQ(kataglyphis::test::error_of(loaded), text::TextGenError::ProviderUnavailable);
+    EXPECT_NE(generator.last_error().find("onnxruntime_providers_cuda"), std::string::npos) << generator.last_error();
+}
+
 TEST(TextGenerationSetup, AMissingModelDirectoryFailsToLoad)
 {
     text::TextGenerator generator;

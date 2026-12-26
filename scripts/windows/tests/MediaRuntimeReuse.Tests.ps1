@@ -48,14 +48,33 @@ Describe 'Windows media runtime reuse' {
     # Both read a fake image on disk: the plugin directory resolves for real, the PE check is not under test.
     Context 'an image on disk' {
         BeforeAll {
-            . (Get-BuildFunctionBlock 'Get-ImageGStreamerBin')
-            . (Get-BuildFunctionBlock 'Get-ImageGStreamerPluginDir')
-            . (Get-BuildFunctionBlock 'Assert-BuildPath')
-            function Assert-PeTargetMachine { param($Path, $Arch, $Context) }
+            Mock -ModuleName WindowsMediaRuntime.Common Assert-PeTargetMachine { }
+        }
+
+        It 'copies the test plugins the image has and warns about the others' {
+            . (Get-BuildFunctionBlock 'Copy-ImageGStreamerTestPlugins')
+            $warnings = [Collections.Generic.List[string]]::new()
+            function Write-BuildLog { param($Context, $Message) }
+            function Write-BuildLogWarning { param($Context, $Message) $warnings.Add($Message) }
+            $plugins = Join-Path $TestDrive 'test-image\lib\gstreamer-1.0'
+            $null = New-Item -ItemType Directory -Force -Path $plugins
+            foreach ($name in 'coreelements', 'app', 'videotestsrc', 'videoconvertscale', 'playback') {
+                [IO.File]::WriteAllText((Join-Path $plugins "gst$name.dll"), $name)
+            }
+            foreach ($case in @(@{ Image = 'test-image'; Copied = 5; Missing = ': gstwebrtc;' }, @{ Image = 'no-image'; Copied = 0; Missing = ': gstcoreelements, .*, gstwebrtc;' })) {
+                $build = Join-Path $TestDrive "build-$($case.Image)"
+                $bin = Join-Path $TestDrive "$($case.Image)\bin"
+                $warnings.Clear()
+                Invoke-WithProcessEnvironment -Environment @{ GSTREAMER_BIN = $bin; GSTREAMER_PLUGIN_DIR = $null } -ScriptBlock {
+                    Copy-ImageGStreamerTestPlugins -Context ([pscustomobject]@{}) -BuildRoot $build
+                }
+                @(Get-ChildItem -LiteralPath (Join-Path $build 'lib\gstreamer-1.0') -File).Count | Should -Be $case.Copied
+                $warnings.Count | Should -Be 1
+                $warnings[0] | Should -Match $case.Missing
+            }
         }
 
         It 'stages required and present optional package plugins and rejects an incomplete image' {
-            . (Get-BuildFunctionBlock 'Get-ImageGStreamerPluginFile')
             . (Get-BuildFunctionBlock 'Get-ImageGStreamerPackagePlugins')
             . (Get-BuildFunctionBlock 'Copy-ImageGStreamerPackagePlugins')
             $bin = Join-Path $TestDrive 'package-image\bin'
@@ -63,9 +82,10 @@ Describe 'Windows media runtime reuse' {
             $null = New-Item -ItemType Directory -Force -Path $bin, $plugins
             $required = @('coreelements', 'app', 'videotestsrc', 'videoconvertscale', 'playback', 'webrtc', 'nice', 'dtls', 'srtp', 'sctp', 'rtpmanager', 'rtp')
             foreach ($name in ($required + 'vpx')) { [IO.File]::WriteAllText((Join-Path $plugins "gst$name.dll"), $name) }
-            Invoke-WithProcessEnvironment -Environment @{ GSTREAMER_BIN = $bin } -ScriptBlock {
+            Invoke-WithProcessEnvironment -Environment @{ GSTREAMER_BIN = $bin; GSTREAMER_PLUGIN_DIR = $null } -ScriptBlock {
                 $destination = Join-Path $TestDrive 'staged-plugins'
                 $selected = @(Get-ImageGStreamerPackagePlugins -Arch amd64)
+                Should -Invoke Assert-PeTargetMachine -ModuleName WindowsMediaRuntime.Common -ParameterFilter { $Arch -eq 'amd64' -and $Path.Count -eq 13 } -Times 1 -Exactly
                 $files = @(Copy-ImageGStreamerPackagePlugins -Destination $destination -Plugins $selected)
                 $files.Count | Should -Be 13
                 (Get-Content -LiteralPath (Join-Path $destination 'gstvpx.dll') -Raw) | Should -Be 'vpx'
@@ -76,7 +96,7 @@ Describe 'Windows media runtime reuse' {
                 (Test-Path -LiteralPath (Join-Path $destination 'gstvpx.dll')) | Should -Be $false
                 Remove-Item -LiteralPath (Join-Path $plugins 'gstwebrtc.dll')
                 $message = try { Get-ImageGStreamerPackagePlugins -Arch amd64; '' } catch { $_.Exception.Message }
-                ($message -match 'gstwebrtc.dll is missing') | Should -Be $true
+                $message | Should -Match 'plugins missing from .*: gstwebrtc\.$'
             }
         }
 
@@ -86,8 +106,9 @@ Describe 'Windows media runtime reuse' {
             $scanner = Join-Path $TestDrive 'scanner-image\libexec\gstreamer-1.0\gst-plugin-scanner.exe'
             $null = New-Item -ItemType Directory -Force -Path $bin, (Split-Path -Parent $scanner)
             [IO.File]::WriteAllText($scanner, 'scanner')
-            Invoke-WithProcessEnvironment -Environment @{ GSTREAMER_BIN = $bin } -ScriptBlock {
+            Invoke-WithProcessEnvironment -Environment @{ GSTREAMER_BIN = $bin; GSTREAMER_PLUGIN_DIR = $null } -ScriptBlock {
                 (Get-ImageGStreamerPackageScanner -Arch amd64) | Should -Be $scanner
+                Should -Invoke Assert-PeTargetMachine -ModuleName WindowsMediaRuntime.Common -ParameterFilter { $Arch -eq 'amd64' } -Times 1 -Exactly
                 Remove-Item -LiteralPath $scanner
                 $message = try { Get-ImageGStreamerPackageScanner -Arch amd64; '' } catch { $_.Exception.Message }
                 ($message -match 'gst-plugin-scanner.exe is missing') | Should -Be $true

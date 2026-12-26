@@ -3,6 +3,7 @@
   "cxx-mutations.yml": {"label": "C++ mutations"},
   "docs-linkcheck.yml": {"label": "Docs links"},
   "fuzz.yml": {"label": "Fuzzing", "group": "Quality"},
+  "gpu-receipt.yml": {"label": "GPU receipt", "group": "Release"},
   "linux-gpu-candidate.yml": {"label": "Linux GPU"},
   "windows-gpu-candidates.yml": {"label": "Windows GPU"}
  },

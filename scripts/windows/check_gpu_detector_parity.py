@@ -5,10 +5,8 @@ from __future__ import annotations
 
 import argparse
 import importlib
-import os
 import subprocess
 import sys
-import tempfile
 from collections.abc import Callable
 from pathlib import Path
 
@@ -62,9 +60,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--device", choices=("cuda", "directml"), required=True)
     parser.add_argument("--directml-index", default="0", help="the AMD card's DXGI adapter index")
     args = parser.parse_args(argv)
-    temp_root = Path(os.environ.get("RUNNER_TEMP") or tempfile.gettempdir())
     try:
-        work = check_package(args.stage, args.device, args.directml_index, temp_root)
+        work = check_package(args.stage, args.device, args.directml_index, shared.results_folder())
     except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as error:
         parser.exit(1, f"Windows detector parity failed: {error}\n")
     print(f"Windows detector parity of the extracted package passed; results and profiles: {work}")

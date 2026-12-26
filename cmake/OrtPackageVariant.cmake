@@ -121,60 +121,24 @@ function(
   endif()
 endfunction()
 
-function(accelerantgine_require_gpu_packaging_hub hub_dir out_helper)
-  set(_helper "${hub_dir}/linux/scripts/06-packaging/ort-runtime-bundle.sh")
-  set(_cpack "${hub_dir}/cmake/CPackCommon.cmake")
-  set(_package_verifier "${hub_dir}/linux/scripts/06-packaging/verify-gpu-packages.sh")
-  set(_wheel_verifier "${hub_dir}/linux/scripts/06-packaging/stage-ort-wheel-licenses.py")
-  if(NOT EXISTS "${_helper}"
-     OR NOT EXISTS "${_cpack}"
-     OR NOT EXISTS "${_package_verifier}"
-     OR NOT EXISTS "${_wheel_verifier}")
-    message(FATAL_ERROR "GPU packaging needs ANTfrastructure's ORT staging and external-runtime closure APIs")
-  endif()
-  file(READ "${_helper}" _helper_source)
+# Asks the hub whether it has what .github/gpu-packages.json names; CI asks the same before it pulls an image.
+function(accelerantgine_require_gpu_packaging_hub source_dir out_helper)
+  set(_hub "${source_dir}/third_party/ANTfrastructure")
+  execute_process(
+    COMMAND "${CMAKE_COMMAND}" -E env --unset=GITHUB_OUTPUT python3 -I "${_hub}/shared/python/gpu_packages.py" matrix
+            all --platform linux --root "${source_dir}"
+    RESULT_VARIABLE _status
+    OUTPUT_QUIET
+    ERROR_VARIABLE _why)
   if(NOT
-     _helper_source
-     MATCHES
-     "ort_host_runtime_needed"
-     OR NOT
-        _helper_source
-        MATCHES
-        "ort_assert_no_bundled_host_runtime")
-    message(FATAL_ERROR "GPU packaging needs ANTfrastructure's host-runtime dependency and exclusion checks")
-  endif()
-  if(NOT
-     _helper_source
-     MATCHES
-     "ort_amdgpu_ep_dir"
-     OR NOT
-        _helper_source
-        MATCHES
-        "ort_assert_plugin_module")
-    message(FATAL_ERROR "GPU packaging needs ANTfrastructure's plugin MIGraphX module staging and proof")
-  endif()
-  file(READ "${_cpack}" _cpack_source)
-  file(READ "${_wheel_verifier}" _wheel_source)
-  if(NOT
-     _cpack_source
-     MATCHES
-     "EXTERNAL_LIBRARY_PATH"
-     OR NOT
-        _cpack_source
-        MATCHES
-        "NO_DEFAULT_SYSTEM"
-     OR NOT
-        _cpack_source
-        MATCHES
-        "PRESERVE_ORT_IN_APPIMAGE"
-     OR NOT
-        _wheel_source
-        MATCHES
-        "--require-unstripped")
-    message(FATAL_ERROR "GPU packaging needs ANTfrastructure's ORT staging and external-runtime closure APIs")
+     _status
+     STREQUAL
+     "0")
+    # Indented, so that CMake does not wrap it.
+    message(FATAL_ERROR "GPU packaging needs another pin of ANTfrastructure:\n  ${_why}")
   endif()
   set(${out_helper}
-      "${_helper}"
+      "${_hub}/linux/scripts/06-packaging/ort-runtime-bundle.sh"
       PARENT_SCOPE)
 endfunction()
 

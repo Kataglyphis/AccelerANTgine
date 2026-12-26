@@ -10,7 +10,7 @@ PROFILE = ROOT / "scripts/linux/profile-gpu-candidate.sh"
 FIXTURE = ROOT / "scripts/linux/tests/test-profile-gpu-candidate.sh"
 EVIDENCE_LIB = ROOT / "scripts/linux/lib/detector-evidence.sh"
 SUITE_FIXTURE = ROOT / "scripts/linux/tests/suite-fixture.sh"
-CALL = '    bash "$repo/scripts/linux/check-gpu-detector-parity.sh" "$demo" "$resolved" "$device" "$stage/$kind-detector-parity"'
+CALL = '    bash "$repo/scripts/linux/check-gpu-detector-parity.sh" "$demo" "$resolved" "$device" "$evidence/$kind-detector-parity"'
 
 
 def main():

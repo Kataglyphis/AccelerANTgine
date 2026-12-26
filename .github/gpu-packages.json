@@ -1,0 +1,40 @@
+{
+ "_comment": "Our GPU packages, and the check that proves each on a card: third_party/ANTfrastructure/docs/gpu-hand-receipts.md",
+ "schema_version": 1,
+ "variants": {
+  "linux-nvidia-x64": {
+   "candidate": "unverified-accelerantgine-gpu-linux-nvidia-x64",
+   "release": "accelerantgine-gpu-nvidia-linux-x64",
+   "profile": "python3 -I third_party/ANTfrastructure/linux/scripts/lib/fetch-data-lock.py --lock models/models.lock && bash scripts/linux/profile-gpu-candidate.sh \"$GPU_PACKAGE_DIR\" models/deim_dfine_n_coco.onnx \"$GPU_PROVIDER\""
+  },
+  "linux-nvidia-arm64": {"candidate": "unverified-accelerantgine-gpu-linux-nvidia-arm64"},
+  "linux-amd-x64": {
+   "candidate": "unverified-accelerantgine-gpu-linux-amd-x64",
+   "release": "accelerantgine-gpu-amd-linux-x64",
+   "profile": "python3 -I third_party/ANTfrastructure/linux/scripts/lib/fetch-data-lock.py --lock models/models.lock && bash scripts/linux/profile-gpu-candidate.sh \"$GPU_PACKAGE_DIR\" models/deim_dfine_n_coco.onnx \"$GPU_PROVIDER\""
+  },
+  "windows-nvidia-x64": {
+   "candidate": "unverified-accelerantgine-gpu-windows-nvidia-x64",
+   "release": "accelerantgine-gpu-nvidia-windows-x64",
+   "layout": "accelerantgine",
+   "profile": "scripts/windows/Test-GpuPackage.ps1"
+  },
+  "windows-amd-x64": {
+   "candidate": "unverified-accelerantgine-gpu-windows-amd-x64",
+   "release": "accelerantgine-gpu-amd-windows-x64",
+   "layout": "accelerantgine",
+   "profile": "scripts/windows/Test-GpuPackage.ps1"
+  }
+ },
+ "clean-host": ["--gst_check", "check-clean-host-inference.sh"],
+ "hub": {
+  "cmake/ChainOnnxRuntime.cmake": ["kataglyphis_amdgpu_ep_module"],
+  "cmake/CPackCommon.cmake": ["EXTERNAL_LIBRARY_PATH", "NO_DEFAULT_SYSTEM", "PRESERVE_ORT_IN_APPIMAGE"],
+  "linux/scripts/06-packaging/ort-runtime-bundle.sh": ["ort_assert_no_bundled_host_runtime()", "ort_assert_plugin_module()", "ort_host_runtime_needed()"],
+  "linux/scripts/06-packaging/stage-ort-wheel-licenses.py": ["--require-unstripped"],
+  "linux/scripts/lib/fetch-data-lock.py": ["def matches(", "def read_lock("],
+  "linux/scripts/lib/gpu-profile-env.sh": ["gpu_package_open()"],
+  "shared/python/compare_detector_parity.py": ["--pairwise"],
+  "shared/python/verify_ort_profile.py": ["--min-runs"]
+ }
+}
