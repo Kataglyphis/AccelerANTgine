@@ -49,31 +49,12 @@ says what each means). Effort S/M/L, impact ★ … ★★★.
   Done when every lane builds both wheels from the image's interpreters and passes
   `Test/python` on each, Windows arm64 on the `windows-11-arm` device.
 
-- [ ] **The NVIDIA packages have not run on a GPU they support** (S, ★★★). The Linux and Windows packages are built and
-  passed on the CPU, and hosted runners have no GPU. Since 2026-12-25 the engine registers CUDA as a plugin, as the
-  NVIDIA images of 2026-11-28 need it, and only a stand-in module has tested that. Done when the hub's
-  `gpu_hand_run.py` files the receipts of `linux-nvidia-x64` and `windows-nvidia-x64`: the detections match the CPU's,
-  and the profile shows the provider ([how](docs/source/execution_providers.rst)). Unproven too: `--device-id 1` on a
-  host with two cards, a card without a kernel, the text generator with `Cuda`, and DirectML on an NVIDIA card. The
-  owner runs this on a card that the images have kernels for; an RTX 2080 is one. A release waits for these receipts
-  and the two AMD ones.
+- [ ] **Four GPU cases are unproven** (S, ★★). The four GPU packages of 0.0.6 passed on an RTX 2080 and an RX 9070 XT.
+  Open: `--device-id 1` on a host with two cards, a card without a kernel, the text generator with `Cuda`, and DirectML
+  on an NVIDIA card.
 
-- [ ] **AMD's plugin MIGraphX provider has not run from a package on a card** (M, ★★★; hub CON231 step 2).
-  `ExecutionProvider::MigraphX` registers `libmigraphx-ep.so` through the hub's `ort_plugin_eps.hpp`; with that
-  change (783eff5) the demo detector passed detector parity against the CPU on the RX 9070 XT. Since b133250 (hub
-  2106f44c compares the AMD AppImage's ORT core after the image's strip) and e6cf3bd, `[ci gpu-lin]` builds the
-  amd-x64 packages in `:latest-rocm` and their clean-host job passes (run 45987755762). The card run
-  works under WSL too since 2026-12-26: the hub's image has a `librocdxg` that no longer hangs.
-
-  Done when on the card `gpu_hand_run.py <run id> linux-amd-x64` passes on those
-  packages: `compare_detector_parity.py` against the CPU, and the plugin's operators in the profile under the provider
-  name `MIGraphX` (the hub's `verify_ort_profile.py` expects that name, and `test-diagnose-migraphx-detector.sh` reads
-  it from the pinned hub's table, so only a card shows a mismatch). Then run the commit suite once with
-  `-DKATAGLYPHIS_TEST_MIGRAPHX=ON`.
-
-  2026-12-08, local in `:latest-rocm`: `scripts/linux/check-migraphx-plugin-image.sh` ran the DEIM detector through the
-  image's module on the RX 9070 XT. The MIGraphX session places every node on `MIGraphX` in one partition and none on
-  the CPU (2026-11-07: 13 on the CPU). Still open: the package run, the parity against the CPU and the commit suite.
+- [ ] **The commit suite has not run with MIGraphX on a card** (S, ★★; hub CON231 step 2). Run it once in `:latest-rocm`
+  with `-DKATAGLYPHIS_TEST_MIGRAPHX=ON`. The packages passed on the RX 9070 XT on 2026-12-26.
 
 - [ ] **`WebRTCStreamer` reads its bus on the caller's main context** (M, ★★). The first half is done
   (2026-11-17): GStreamer has one owner, `kataglyphis.gstreamer_runtime`, that both classes initialise, parse and

@@ -26,6 +26,17 @@ CI builds and tests five lanes in the family's container images.
 
 ## Highlights
 
+| Hardware | Systems | Inference on | Status |
+| --- | --- | --- | --- |
+| PC, x64 | Linux, Windows | CPU | ✅ Released |
+| PC and board, arm64 | Linux, Windows | CPU | ✅ Released |
+| NVIDIA GPU, x64 | Linux, Windows | CUDA | ✅ Released, run on an RTX 2080 |
+| AMD GPU, x64 | Linux | MIGraphX | ✅ Released, run on an RX 9070 XT |
+| AMD GPU, x64 | Windows | DirectML | ✅ Released, run on an RX 9070 XT |
+| riscv64 | Linux | CPU | 🟡 Tested under QEMU, no package |
+
+What each package needs: [execution providers](https://hardwareacceleratedai.jonasheinle.de/execution_providers.html).
+
 - **One library, three surfaces:** a C API for native embedders, Python bindings and a CLI.
 - **ONNX Runtime on GStreamer media:** YOLO detection on pipeline frames, WebRTC out through `webrtcsink`.
 - **C++23 named modules**, with Rust called from C++ through corrosion and cxx.

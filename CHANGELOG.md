@@ -16,6 +16,10 @@ an embedder has to change.
 
 ## [Unreleased]
 
+### Added (2026-12-27, the hardware in the README)
+
+- The README has a table of the hardware that the engine runs on, and of what is released for it.
+
 ### Changed (2026-12-26, no second build after a merge)
 
 - A push to `develop` skips its Linux x64 build when the merged pull request was green with exactly the same files. The
