@@ -16,6 +16,8 @@ an embedder has to change.
 
 ## [Unreleased]
 
+## [0.0.6] - 2026-12-26
+
 ### Fixed (2026-12-25, CUDA is a plugin in the NVIDIA images)
 
 - ANTfrastructure's NVIDIA images build ONNX Runtime's CUDA provider as a plugin since 2026-11-28, and the call the
