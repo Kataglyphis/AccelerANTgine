@@ -192,10 +192,14 @@ proves it. ANTfrastructure describes the
       python3 third_party/ANTfrastructure/shared/python/gpu_hand_run.py <run id> linux-amd-x64
 
    The other variants are ``linux-nvidia-x64``, ``windows-nvidia-x64`` and ``windows-amd-x64``. Windows starts it with
-   ``python``. ``--device-index`` names another card than the first. Under WSL the check cannot write into the
-   checkout, so fetch the model before it::
+   ``python``. ``--device-index`` names another card than the first.
+
+   Both Linux variants also run under WSL. The check cannot write into the checkout there, so fetch the model before
+   it::
 
       python3 -I third_party/ANTfrastructure/linux/scripts/lib/fetch-data-lock.py --lock models/models.lock
+
+   For the first NVIDIA run under WSL, add ``--copy-cuda``. It fetches the CUDA libraries that the check needs.
 
 3. A release waits for the owner's approval. Its ``gpu-promote`` job then compares both receipts with the packages,
    and without them the release fails.

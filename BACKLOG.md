@@ -62,9 +62,8 @@ says what each means). Effort S/M/L, impact ★ … ★★★.
   `ExecutionProvider::MigraphX` registers `libmigraphx-ep.so` through the hub's `ort_plugin_eps.hpp`; with that
   change (783eff5) the demo detector passed detector parity against the CPU on the RX 9070 XT. Since b133250 (hub
   2106f44c compares the AMD AppImage's ORT core after the image's strip) and e6cf3bd, `[ci gpu-lin]` builds the
-  amd-x64 packages in `:latest-rocm` and their clean-host job passes (run 45987755762). Under WSL on the RX 9070 XT
-  even a plain HIP copy does not return (hub CON202), so the card run takes native Linux: the owner runs it under
-  Ubuntu on that machine.
+  amd-x64 packages in `:latest-rocm` and their clean-host job passes (run 45987755762). The card run
+  works under WSL too since 2026-12-26: the hub's image has a `librocdxg` that no longer hangs.
 
   Done when on the card `gpu_hand_run.py <run id> linux-amd-x64` passes on those
   packages: `compare_detector_parity.py` against the CPU, and the plugin's operators in the profile under the provider
