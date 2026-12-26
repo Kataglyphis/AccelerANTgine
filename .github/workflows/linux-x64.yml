@@ -19,7 +19,17 @@ concurrency:
   cancel-in-progress: ${{ github.ref != format('refs/heads/{0}', github.event.repository.default_branch) }}
 
 jobs:
+  # A merge that holds exactly what its green pull request tested builds nothing again (hub save-runner-time.md).
+  green-tree:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
+    permissions:
+      contents: read
+      actions: read
+    uses: Kataglyphis/ANTfrastructure/.github/workflows/green-tree-gate.yml@develop
+
   build-ubuntu26_04_gcc-x64:
+    needs: green-tree
+    if: ${{ !cancelled() && needs.green-tree.outputs.run != 'false' }}
     # Exactly what reusable-linux.yml's build job asks for; a narrower grant makes it refuse to start.
     permissions:
       contents: read

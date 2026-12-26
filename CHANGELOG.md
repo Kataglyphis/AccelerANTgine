@@ -16,6 +16,11 @@ an embedder has to change.
 
 ## [Unreleased]
 
+### Changed (2026-12-26, no second build after a merge)
+
+- A push to `develop` skips its Linux x64 build when the merged pull request was green with exactly the same files. The
+  nightly run and a release always build.
+
 ## [0.0.6] - 2026-12-26
 
 ### Changed (2026-12-26, an AMD card can be checked under WSL)
