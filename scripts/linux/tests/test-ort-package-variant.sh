@@ -12,13 +12,13 @@ cat > "${work}/check.cmake" <<'CMAKE'
 include("${MODULE}")
 accelerantgine_validate_ort_package_variant("${VARIANT}" "${SYSTEM}" "${ARCH}" "${TOP}")
 if(CHECK_HUB)
-  accelerantgine_require_gpu_packaging_hub("${HUB}" helper)
+  accelerantgine_require_gpu_packaging_hub("${REPO}" helper)
 endif()
 CMAKE
 
 check() {
   cmake "-DMODULE=${root}/cmake/OrtPackageVariant.cmake" "-DVARIANT=$1" "-DSYSTEM=$2" \
-    "-DARCH=$3" "-DTOP=$4" "-DCHECK_HUB=${5:-OFF}" "-DHUB=${work}/hub" -P "${work}/check.cmake" \
+    "-DARCH=$3" "-DTOP=$4" "-DCHECK_HUB=${5:-OFF}" "-DREPO=${work}/repo" -P "${work}/check.cmake" \
     >"${work}/output" 2>&1
 }
 for spec in 'cpu Linux x86_64 ON' 'cpu Linux aarch64 ON' 'cpu Windows ARM64 ON' \
@@ -49,15 +49,34 @@ touch "${work}/ort/lib/onnxruntime_providers_cuda.dll"
 windows_path "${work}/ort/lib/onnxruntime_providers_cuda.dll"
 touch "${work}/ort/bin/onnxruntime_providers_cuda.dll"
 windows_path "${work}/ort/bin/onnxruntime_providers_cuda.dll"
-if check amd Linux x86_64 ON ON; then echo 'missing shared helper unexpectedly accepted' >&2; exit 1; fi
-grep -Fq "GPU packaging needs ANTfrastructure's ORT staging" "${work}/output"
-mkdir -p "${work}/hub/linux/scripts/06-packaging" "${work}/hub/cmake"
-touch "${work}/hub/linux/scripts/06-packaging/ort-runtime-bundle.sh"
-touch "${work}/hub/linux/scripts/06-packaging/verify-gpu-packages.sh"
-printf '%s\n' '--require-unstripped' > "${work}/hub/linux/scripts/06-packaging/stage-ort-wheel-licenses.py"
-printf 'EXTERNAL_LIBRARY_PATH\n' > "${work}/hub/cmake/CPackCommon.cmake"
-if check amd Linux x86_64 ON ON; then echo 'missing host-runtime checks unexpectedly accepted' >&2; exit 1; fi
-grep -Fq 'host-runtime' "${work}/output"
+# Our real package list beside copies of the hub's files; one API at a time is missing.
+hub="${root}/third_party/ANTfrastructure" pin="${work}/repo/third_party/ANTfrastructure"
+apis=(
+  'cmake/ChainOnnxRuntime.cmake kataglyphis_amdgpu_ep_module'
+  'cmake/CPackCommon.cmake EXTERNAL_LIBRARY_PATH'
+  'cmake/CPackCommon.cmake NO_DEFAULT_SYSTEM'
+  'cmake/CPackCommon.cmake PRESERVE_ORT_IN_APPIMAGE'
+  'linux/scripts/06-packaging/ort-runtime-bundle.sh ort_assert_no_bundled_host_runtime()'
+  'linux/scripts/06-packaging/ort-runtime-bundle.sh ort_assert_plugin_module()'
+  'linux/scripts/06-packaging/ort-runtime-bundle.sh ort_host_runtime_needed()'
+  'linux/scripts/06-packaging/stage-ort-wheel-licenses.py --require-unstripped'
+)
+for file in shared/contracts/gpu-variants.json shared/python/{gpu_artifact_receipt,gpu_invocation_scope,gpu_packages,gpu_variants,compare_detector_parity,verify_ort_profile}.py \
+    linux/scripts/lib/{fetch-data-lock.py,gpu-profile-env.sh} "${apis[@]% *}"; do
+  mkdir -p "${pin}/${file%/*}"
+  cp "${hub}/${file}" "${pin}/${file}"
+done
+mkdir "${work}/repo/.github"
+cp "${root}/.github/gpu-packages.json" "${work}/repo/.github/"
+check amd Linux x86_64 ON ON || { cat "${work}/output" >&2; exit 1; }
+for api in "${apis[@]}"; do
+  file="${api% *}" name="${api#* }"
+  sed -i "s/${name}/gone/" "${pin}/${file}"
+  suite_refuses_logged "a hub without ${name} unexpectedly accepted" "lacks ${name} in ${file}" "${work}/output" check amd Linux x86_64 ON ON
+  cp "${hub}/${file}" "${pin}/${file}"
+done
+
+mkdir -p "${work}/hub/linux/scripts/06-packaging"
 cat > "${work}/hub/linux/scripts/06-packaging/ort-runtime-bundle.sh" <<'HELPER'
 ort_host_runtime_needed() {
   case "${STUB_BAD:-0}" in
@@ -71,25 +90,6 @@ ort_assert_no_bundled_host_runtime() {
   [ ! -e "$1/lib/libmigraphx_c.so.3" ] || { echo 'host GPU runtime library was bundled' >&2; return 1; }
 }
 HELPER
-cp "${work}/hub/linux/scripts/06-packaging/ort-runtime-bundle.sh" "${work}/helper-without-plugin-api"
-cat >> "${work}/hub/linux/scripts/06-packaging/ort-runtime-bundle.sh" <<'HELPER'
-ORT_AMDGPU_EP_MODULE=libmigraphx-ep.so
-ort_amdgpu_ep_dir() { printf '%s/lib' "${ORT_AMDGPU_EP_ROOT:-/usr/local/lib/onnxruntime-ep-amdgpu}"; }
-ort_assert_plugin_module() {
-  cmp -s "$1" "$(ort_amdgpu_ep_dir)/${ORT_AMDGPU_EP_MODULE}" || { echo "$1 is not the image's module" >&2; return 1; }
-}
-HELPER
-if check amd Linux x86_64 ON ON; then echo 'incomplete shared CPack API unexpectedly accepted' >&2; exit 1; fi
-printf 'NO_DEFAULT_SYSTEM\n' >> "${work}/hub/cmake/CPackCommon.cmake"
-if check amd Linux x86_64 ON ON; then echo 'AppImage ORT preservation unexpectedly missing' >&2; exit 1; fi
-printf 'PRESERVE_ORT_IN_APPIMAGE\n' >> "${work}/hub/cmake/CPackCommon.cmake"
-check amd Linux x86_64 ON ON || { cat "${work}/output" >&2; exit 1; }
-# Everything else is in place here, so only the missing plugin module API can refuse this hub.
-cp "${work}/hub/linux/scripts/06-packaging/ort-runtime-bundle.sh" "${work}/helper-with-plugin-api"
-cp "${work}/helper-without-plugin-api" "${work}/hub/linux/scripts/06-packaging/ort-runtime-bundle.sh"
-if check amd Linux x86_64 ON ON; then echo 'a hub without the plugin module API unexpectedly accepted' >&2; exit 1; fi
-grep -Fq 'plugin MIGraphX module' "${work}/output"
-cp "${work}/helper-with-plugin-api" "${work}/hub/linux/scripts/06-packaging/ort-runtime-bundle.sh"
 
 mkdir -p "${work}/project" "${work}/install/lib"
 cat > "${work}/project/CMakeLists.txt" <<'CMAKE'

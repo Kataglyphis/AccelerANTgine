@@ -2,7 +2,7 @@
 
 # Adapted from the hub's linux/scripts/06-packaging/ort-provider.sh (d98a64d); the hub's copy replaces it once pinned.
 
-# Only cpu and migraphx: the rocm image has no GPU core, and CUDA still loads through the in-tree provider (BACKLOG).
+# Only cpu and migraphx: the rocm image has no GPU core, and CUDA's plugin lies beside its core without a variable.
 
 # The chain CPU core that the image ships and the demo links.
 ort_provider_cpu_lib() { printf '%s/lib' "${ORT_PROVIDER_CPU_ROOT:-/usr/local/lib/onnxruntime-cpu}"; }

@@ -7,25 +7,11 @@ on:
         description: Unique lowercase scope for overlapping calls in the same run
         type: string
         default: default
-      verify-gpu:
-        description: Profile the finished candidate on vendor-labelled GPU runners
-        type: boolean
-        default: false
-      amd-device-index:
-        description: DXGI adapter index for the AMD DirectML runner
-        type: string
-        default: '0'
   workflow_call:
     inputs:
       invocation-scope:
         type: string
         default: default
-      verify-gpu:
-        type: boolean
-        default: false
-      amd-device-index:
-        type: string
-        default: '0'
     secrets:
       GHCR_PAT:
         required: false
@@ -41,6 +27,7 @@ jobs:
     outputs:
       repository: ${{ steps.image.outputs.repository }}
       suffix: ${{ steps.scope.outputs.suffix }}
+      matrix: ${{ steps.matrix.outputs.matrix }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -52,18 +39,20 @@ jobs:
         env:
           GPU_INVOCATION_SCOPE: ${{ inputs.invocation-scope }}
         run: |
-          python -I scripts/linux/gpu-invocation-scope.py
+          python -I third_party/ANTfrastructure/shared/python/gpu_invocation_scope.py
           if ($LASTEXITCODE -ne 0) { throw 'Invalid GPU invocation scope.' }
+      - name: Select the GPU variants of .github/gpu-packages.json
+        id: matrix
+        shell: pwsh
+        run: |
+          python -I third_party/ANTfrastructure/shared/python/gpu_packages.py matrix all --platform windows
+          if ($LASTEXITCODE -ne 0) { throw 'Cannot select the GPU variants.' }
       - name: Verify pinned GPU packaging APIs before image pull
         shell: pwsh
         run: |
           ./scripts/windows/Test-WindowsGpuHub.ps1
-          python scripts/linux/tests/test-gpu-workflow-artifacts.py
-          if ($LASTEXITCODE -ne 0) { throw 'GPU artifact rerun checks failed.' }
           python -I scripts/windows/tests/test_gpu_detector_parity.py
           if ($LASTEXITCODE -ne 0) { throw 'Detector parity checks failed.' }
-          python third_party/ANTfrastructure/shared/python/tests/test_verify_ort_profile.py
-          if ($LASTEXITCODE -ne 0) { throw 'ORT profile verifier tests failed.' }
       - name: Read the pinned registry image repository
         id: image
         shell: bash
@@ -78,23 +67,18 @@ jobs:
     needs: preflight
     runs-on: windows-2025
     concurrency:
-      group: accelerantgine-windows-build-${{ github.workflow }}-${{ github.ref }}-${{ needs.preflight.outputs.suffix }}-${{ matrix.vendor }}
+      group: accelerantgine-windows-build-${{ github.workflow }}-${{ github.ref }}-${{ matrix.variant }}${{ needs.preflight.outputs.suffix }}
       cancel-in-progress: true
     timeout-minutes: 240
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - vendor: nvidia
-            tag: winamd64-nvidia
-          - vendor: amd
-            tag: winamd64-rocm
+      matrix: ${{ fromJSON(needs.preflight.outputs.matrix) }}
     steps:
       - name: Prepare host and pull GPU image
         id: prep
         uses: Kataglyphis/ANTfrastructure/.github/actions/prepare-windows-container-host@develop
         with:
-          image: ${{ format('{0}:{1}', needs.preflight.outputs.repository, matrix.tag) }}
+          image: ${{ format('{0}:{1}', needs.preflight.outputs.repository, matrix.image-tag) }}
           target-arch: amd64
           submodules: 'true'
           registry-username: ${{ github.actor }}
@@ -102,7 +86,7 @@ jobs:
       - name: Build and verify the GPU package candidate
         uses: Kataglyphis/ANTfrastructure/.github/actions/run-in-windows-container@develop
         with:
-          image: ${{ format('{0}:{1}', needs.preflight.outputs.repository, matrix.tag) }}
+          image: ${{ format('{0}:{1}', needs.preflight.outputs.repository, matrix.image-tag) }}
           target-arch: amd64
           file: C:\ws\scripts\windows\Build-Windows.ps1
           file-args: |
@@ -113,119 +97,43 @@ jobs:
             -OrtVariant
             ${{ matrix.vendor }}
             -SkipFormat
-      - name: Test candidate startup on the clean host
-        shell: pwsh
-        env:
-          WORKSPACE: ${{ steps.prep.outputs.workspace }}
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $exe = Join-Path $env:WORKSPACE 'dist/windows-x64-gpu-${{ matrix.vendor }}/bundle/bin/AccelerANTgine.exe'
-          & (Join-Path $env:WORKSPACE 'scripts/windows/Test-WindowsGpuCleanHost.ps1') -Executable $exe
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      - name: Upload the unverified candidate
+        uses: Kataglyphis/ANTfrastructure/.github/actions/upload-gpu-candidate@develop
         with:
-          python-version: '3.15'
-      - name: Run CPU video inference from the finished ZIP on the clean host
-        shell: pwsh
-        env:
-          WORKSPACE: ${{ steps.prep.outputs.workspace }}
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $lock = Join-Path $env:WORKSPACE 'models/models.lock'
-          python -I (Join-Path $env:WORKSPACE 'third_party/ANTfrastructure/linux/scripts/lib/fetch-data-lock.py') --lock $lock
-          if ($LASTEXITCODE -ne 0) { throw 'Cannot fetch the locked model.' }
-          $archives = @(Get-ChildItem -LiteralPath (Join-Path $env:WORKSPACE 'dist/windows-x64-gpu-${{ matrix.vendor }}') -Filter '*.zip' -File -Recurse)
-          if ($archives.Count -ne 1) { throw "Expected one candidate ZIP, found $($archives.Count)." }
-          $stage = Join-Path $env:RUNNER_TEMP "accelerantgine-cpu-video-${{ matrix.vendor }}-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT${{ needs.preflight.outputs.suffix }}"
-          $null = New-Item -ItemType Directory -Path $stage
-          & "$env:SystemRoot\System32\tar.exe" -xf $archives[0].FullName -C $stage
-          if ($LASTEXITCODE -ne 0) { throw 'Cannot unpack the candidate ZIP.' }
-          $demos = @(Get-ChildItem -LiteralPath $stage -Filter 'AccelerANTgine_demo.exe' -File -Recurse)
-          if ($demos.Count -ne 1) { throw "Expected one packaged demo, found $($demos.Count)." }
-          $model = Join-Path $env:WORKSPACE 'models/deim_dfine_n_coco.onnx'
-          & (Join-Path $env:WORKSPACE 'scripts/windows/Test-WindowsGpuCleanHost.ps1') -Executable $demos[0].FullName -PoisonPluginPath -Arguments @('--video-check', '--device', 'cpu')
-          & (Join-Path $env:WORKSPACE 'scripts/windows/Test-WindowsGpuCleanHost.ps1') -Executable $demos[0].FullName -Arguments @('--onnx-only', '--model', $model, '--device', 'cpu')
-      - name: Upload the unverified GPU candidate
+          name: ${{ matrix.candidate }}-attempt-${{ github.run_attempt }}${{ needs.preflight.outputs.suffix }}
+          packages: |
+            ${{ steps.prep.outputs.workspace }}/dist/windows-x64-gpu-${{ matrix.vendor }}/packages/*.zip
+            ${{ steps.prep.outputs.workspace }}/dist/windows-x64-gpu-${{ matrix.vendor }}/packages/*.msi
+            ${{ steps.prep.outputs.workspace }}/dist/windows-x64-gpu-${{ matrix.vendor }}/msix/*.msix
+          gpu-platform: windows
+          gpu-vendor: ${{ matrix.vendor }}
+          gpu-arch: ${{ matrix.arch }}
+          package-layout: ${{ matrix.layout }}
+      # A GPU candidate may hold packages only; the * keeps the folder's name, which release.yml collects by.
+      - name: Upload FFmpeg's sources for the release
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: unverified-accelerantgine-windows-x64-${{ matrix.vendor }}-attempt-${{ github.run_attempt }}${{ needs.preflight.outputs.suffix }}
-          overwrite: false
-          path: ${{ steps.prep.outputs.workspace }}/dist/windows-x64-gpu-${{ matrix.vendor }}
+          name: accelerantgine-windows-x64-${{ matrix.vendor }}-source-offer-attempt-${{ github.run_attempt }}${{ needs.preflight.outputs.suffix }}
+          path: ${{ steps.prep.outputs.workspace }}/dist/windows-x64-gpu-${{ matrix.vendor }}/packages/source-offer*
           if-no-files-found: error
 
-      # Only reached when every check above passed; release.yml collects this name.
-      - name: Upload the checked GPU packages
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: accelerantgine-gpu-${{ matrix.vendor }}-windows-x64${{ needs.preflight.outputs.suffix }}
-          overwrite: true
-          if-no-files-found: error
-          path: |
-            ${{ steps.prep.outputs.workspace }}/dist/windows-x64-gpu-${{ matrix.vendor }}/*
-            !${{ steps.prep.outputs.workspace }}/dist/windows-x64-gpu-${{ matrix.vendor }}/bundle
-
-  gpu-profile:
-    if: ${{ inputs.verify-gpu }}
+  # Its receipt and the one from the owner's machine let a release take the packages.
+  clean-host:
+    name: Clean-host package startup (${{ matrix.vendor }})
     needs: [preflight, candidate]
+    if: ${{ !cancelled() && needs.preflight.result == 'success' && (needs.candidate.result == 'success' || needs.candidate.result == 'failure') }}
+    permissions:
+      contents: read
+      actions: read
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - vendor: nvidia
-            device: cuda
-            runner: gpu-nvidia-cuda
-          - vendor: amd
-            device: directml
-            runner: gpu-amd-directml
-    runs-on: [self-hosted, Windows, X64, '${{ matrix.runner }}']
+      matrix: ${{ fromJSON(needs.preflight.outputs.matrix) }}
     concurrency:
-      group: accelerantgine-windows-profile-${{ github.workflow }}-${{ github.ref }}-${{ needs.preflight.outputs.suffix }}-${{ matrix.vendor }}
+      group: accelerantgine-windows-clean-${{ github.workflow }}-${{ github.ref }}-${{ matrix.variant }}${{ needs.preflight.outputs.suffix }}
       cancel-in-progress: true
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          submodules: true
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: '3.15'
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: unverified-accelerantgine-windows-x64-${{ matrix.vendor }}-attempt-${{ github.run_attempt }}${{ needs.preflight.outputs.suffix }}
-          path: ${{ runner.temp }}/accelerantgine-gpu-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.vendor }}${{ needs.preflight.outputs.suffix }}
-      - name: Require model operators on the requested GPU
-        shell: pwsh
-        env:
-          DEVICE: ${{ matrix.device }}
-          DIRECTML_INDEX: ${{ inputs.amd-device-index }}
-          CANDIDATE_DIR: ${{ runner.temp }}/accelerantgine-gpu-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.vendor }}${{ needs.preflight.outputs.suffix }}
-        run: |
-          $ErrorActionPreference = 'Stop'
-          python third_party/ANTfrastructure/linux/scripts/lib/fetch-data-lock.py --lock models/models.lock
-          if ($LASTEXITCODE -ne 0) { throw 'Cannot fetch the locked model.' }
-          $artifacts = @(Get-ChildItem -LiteralPath $env:CANDIDATE_DIR -Filter '*.zip' -File -Recurse)
-          if ($artifacts.Count -ne 1) { throw "Expected one candidate ZIP, found $($artifacts.Count)" }
-          $stage = Join-Path $env:RUNNER_TEMP "accelerantgine-profile-$env:DEVICE-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT${{ needs.preflight.outputs.suffix }}"
-          $null = New-Item -ItemType Directory -Path $stage
-          & "$env:SystemRoot\System32\tar.exe" -xf $artifacts[0].FullName -C $stage
-          if ($LASTEXITCODE -ne 0) { throw 'Cannot unpack the candidate ZIP.' }
-          $demos = @(Get-ChildItem -LiteralPath $stage -Filter 'AccelerANTgine_demo.exe' -File -Recurse)
-          if ($demos.Count -ne 1) { throw "Expected one packaged demo, found $($demos.Count)" }
-          $index = '0'
-          if ($env:DEVICE -eq 'directml') {
-            $index = $env:DIRECTML_INDEX
-            python third_party/ANTfrastructure/windows/scripts/diagnostics/verify-dxgi-adapter.py --vendor amd --index $index
-            if ($LASTEXITCODE -ne 0) { throw 'The selected DirectML adapter is not a physical AMD GPU.' }
-          }
-          & scripts/windows/Test-WindowsGpuCleanHost.ps1 -Executable $demos[0].FullName -PreserveGpuRuntimePath -Arguments @('--onnx-only', '--device-id', $index, '--profile', (Join-Path $stage 'ort-profile'))
-          $profiles = @(Get-ChildItem -LiteralPath $stage -Filter 'ort-profile*.json' -File)
-          if ($profiles.Count -ne 1) { throw "Expected one ORT profile, found $($profiles.Count)" }
-          python third_party/ANTfrastructure/shared/python/verify_ort_profile.py $profiles[0].FullName --device $env:DEVICE
-          if ($LASTEXITCODE -ne 0) { throw 'No model operator ran on the requested GPU provider.' }
-          & scripts/windows/Test-WindowsGpuCleanHost.ps1 -Executable $demos[0].FullName -PreserveGpuRuntimePath -Arguments @('--video-check', '--model', (Join-Path $env:GITHUB_WORKSPACE 'models/deim_dfine_n_coco.onnx'), '--device', $env:DEVICE, '--device-id', $index, '--profile', (Join-Path $stage 'video-profile'))
-          $videoProfiles = @(Get-ChildItem -LiteralPath $stage -Filter 'video-profile*.json' -File)
-          if ($videoProfiles.Count -ne 1) { throw "Expected one video ORT profile, found $($videoProfiles.Count)" }
-          python third_party/ANTfrastructure/shared/python/verify_ort_profile.py $videoProfiles[0].FullName --device $env:DEVICE
-          if ($LASTEXITCODE -ne 0) { throw 'No video model operator ran on the requested GPU provider.' }
-          python -I scripts/windows/check_gpu_detector_parity.py $demos[0].DirectoryName --device $env:DEVICE --directml-index $index
-          if ($LASTEXITCODE -ne 0) { throw 'The packaged demo does not detect the same on the GPU as on the CPU.' }
+    uses: Kataglyphis/ANTfrastructure/.github/workflows/windows-clean-host.yml@develop
+    with:
+      artifact: ${{ matrix.candidate }}-attempt-${{ github.run_attempt }}${{ needs.preflight.outputs.suffix }}
+      package-layout: ${{ matrix.layout }}
+      gpu-vendor: ${{ matrix.vendor }}
+      check-script: scripts/windows/Test-GpuPackage.ps1

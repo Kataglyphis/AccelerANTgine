@@ -243,12 +243,19 @@ function(accelerantgine_check_linked_notices scope)
        "\"${scope}\"")
       continue()
     endif()
+    # A row whose texts come from the hub's license catalogue names no file of the linked code.
     string(
-      JSON _texts
+      JSON
+      _texts
+      ERROR_VARIABLE
+      _from_catalogue
       LENGTH "${_inventory}"
              components
              ${_row}
              texts)
+    if(_from_catalogue)
+      continue()
+    endif()
     math(EXPR _last_text "${_texts} - 1")
     foreach(_text RANGE ${_last_text})
       string(

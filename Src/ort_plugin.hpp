@@ -14,6 +14,7 @@ using Plugin = antfrastructure::ort_plugins::PluginLibrary;
 // One row per plugin provider; another plugin is one more row.
 template<typename Provider>
 inline constexpr std::array table{
+    std::pair{ Provider::Cuda, antfrastructure::ort_plugins::cuda },
     std::pair{ Provider::MigraphX, antfrastructure::ort_plugins::migraphx },
 };
 

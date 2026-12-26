@@ -24,31 +24,45 @@
     },
     {
       "id": "onnxruntime",
-      "name": "ONNX Runtime",
       "version_var": "ONNXRUNTIME_VERSION",
-      "spdx": "MIT",
-      "url": "https://github.com/microsoft/onnxruntime",
-      "source": "https://github.com/microsoft/onnxruntime (ANTfrastructure's chain build; its ThirdPartyNotices.txt covers what it links statically)",
       "binaries": ["libonnxruntime.so*", "libonnxruntime_providers_*.so*", "onnxruntime.dll", "onnxruntime_providers_*.dll"],
+      "notice": "Built by ANTfrastructure's ONNX Runtime chain.",
       "texts": {
         "linux": [
           {"root": "install", "path": "share/licenses/onnxruntime/LICENSE"},
-          {"root": "install", "path": "share/licenses/onnxruntime/ThirdPartyNotices.txt"}
+          {"root": "install", "path": "share/licenses/onnxruntime/ThirdPartyNotices.txt"},
+          {"root": "catalogue", "path": "onnxruntime/pthreadpool/LICENSE"},
+          {"root": "catalogue", "path": "onnxruntime/FXdiv/LICENSE"},
+          {"root": "catalogue", "path": "onnxruntime/FP16/LICENSE"},
+          {"root": "catalogue", "path": "onnxruntime/utf8_range/LICENSE"},
+          {"root": "catalogue", "path": "onnxruntime/onnx/NOTICE"},
+          {"root": "catalogue", "path": "onnxruntime/cudnn-frontend/LICENSE.txt"},
+          {"root": "catalogue", "path": "onnxruntime/cudnn-frontend/LICENSE-MIT.txt"},
+          {"root": "catalogue", "path": "onnxruntime/gmma.cuh.txt"},
+          {"root": "catalogue", "path": "onnxruntime/onnxruntime_float16.h.txt"},
+          {"root": "catalogue", "path": "onnxruntime/inlined_containers_fwd.h.txt"}
         ],
         "windows": [
           {"root": "install", "path": "licenses/onnxruntime/LICENSE"},
-          {"root": "install", "path": "licenses/onnxruntime/ThirdPartyNotices.txt"}
+          {"root": "install", "path": "licenses/onnxruntime/ThirdPartyNotices.txt"},
+          {"root": "catalogue", "path": "onnxruntime/pthreadpool/LICENSE"},
+          {"root": "catalogue", "path": "onnxruntime/FXdiv/LICENSE"},
+          {"root": "catalogue", "path": "onnxruntime/FP16/LICENSE"},
+          {"root": "catalogue", "path": "onnxruntime/utf8_range/LICENSE"},
+          {"root": "catalogue", "path": "onnxruntime/onnx/NOTICE"},
+          {"root": "catalogue", "path": "onnxruntime/cudnn-frontend/LICENSE.txt"},
+          {"root": "catalogue", "path": "onnxruntime/cudnn-frontend/LICENSE-MIT.txt"},
+          {"root": "catalogue", "path": "onnxruntime/gmma.cuh.txt"},
+          {"root": "catalogue", "path": "onnxruntime/onnxruntime_float16.h.txt"},
+          {"root": "catalogue", "path": "onnxruntime/inlined_containers_fwd.h.txt"}
         ]
       }
     },
     {
       "id": "onnxruntime-ep-amdgpu",
-      "name": "ONNX Runtime plugin execution provider for AMD GPUs (MIGraphX)",
       "version_var": "ORT_AMDGPU_EP_COMMIT",
-      "spdx": "MIT",
-      "url": "https://github.com/onnxruntime/onnxruntime-ep-amdgpu",
-      "source": "https://github.com/onnxruntime/onnxruntime-ep-amdgpu at that commit (ANTfrastructure's chain build); the licenses tree is the image's, with the module's own texts and those of every source its build links",
       "binaries": ["libmigraphx-ep.so"],
+      "notice": "Built by ANTfrastructure's ONNX Runtime chain at that commit. The licenses tree is the image's, with the module's own texts and those of every source its build links.",
       "texts": [
         {"root": "amdgpu-ep", "tree": "licenses"},
         {"root": "amdgpu-ep", "path": "provenance.txt"}
@@ -56,210 +70,97 @@
     },
     {
       "id": "directml",
-      "name": "Microsoft DirectML",
-      "version": "the redistributable the chain ONNX Runtime ships",
-      "spdx": "LicenseRef-Microsoft-DirectML",
-      "url": "https://github.com/microsoft/DirectML",
-      "binaries": ["DirectML.dll"],
-      "notice": "Microsoft's redistributable DirectML runtime, distributed under the Microsoft DirectML license terms published with the Microsoft.AI.DirectML package: https://www.nuget.org/packages/Microsoft.AI.DirectML. The build image does not carry that text."
+      "binaries": ["DirectML.dll"]
     },
     {
       "id": "msvc-runtime",
-      "name": "Microsoft Visual C++ runtime",
       "version": "the Visual Studio toolset that built this package",
-      "spdx": "LicenseRef-Microsoft-VC-Redistributable",
-      "url": "https://learn.microsoft.com/cpp/windows/redistributing-visual-cpp-files",
-      "binaries": ["msvcp140.dll", "msvcp140_*.dll", "vcruntime140.dll", "vcruntime140_*.dll", "concrt140.dll", "vccorlib140.dll"],
-      "notice": "Distributable Code of Microsoft Visual Studio, redistributed under its license terms: https://visualstudio.microsoft.com/license-terms/."
+      "binaries": ["msvcp140.dll", "msvcp140_*.dll", "vcruntime140.dll", "vcruntime140_*.dll", "concrt140.dll", "vccorlib140.dll"]
     },
     {
       "id": "gst-plugins-rs",
-      "name": "GStreamer Rust plugins (rswebrtc, rsrtp)",
       "version_var": "GSTREAMER_VERSION",
-      "spdx": "MPL-2.0",
-      "url": "https://gitlab.freedesktop.org/gstreamer/gst-plugins-rs",
-      "source": "https://gitlab.freedesktop.org/gstreamer/gst-plugins-rs at the GStreamer tag; it statically links the Rust crates its Cargo.lock pins, each under its own license",
-      "binaries": ["libgstrs*.so", "gstrs*.dll"],
-      "texts": [{"root": "repo", "path": "packaging/third-party/texts/MPL-2.0.txt"}]
+      "binaries": ["libgstrs*.so", "gstrs*.dll"]
     },
     {
       "id": "libnice",
-      "name": "libnice",
-      "version": "the GStreamer build's libnice subproject",
-      "spdx": "LGPL-2.1-only OR MPL-1.1",
-      "url": "https://libnice.freedesktop.org/",
-      "source": "https://gitlab.freedesktop.org/libnice/libnice (distributed here under LGPL-2.1)",
       "binaries": ["libnice.so*", "libgstnice.so", "nice-*.dll", "gstnice.dll"],
-      "texts": [{"root": "repo", "path": "packaging/third-party/texts/LGPL-2.1.txt"}]
+      "notice": "Distributed here under LGPL-2.1."
     },
     {
       "id": "libcamera",
-      "name": "libcamera",
       "version_var": "LIBCAMERA_VERSION",
-      "spdx": "LGPL-2.1-or-later",
-      "url": "https://libcamera.org/",
-      "source": "https://git.libcamera.org/libcamera/libcamera.git",
-      "binaries": ["libcamera.so*", "libcamera-base.so*", "libgstlibcamera.so"],
-      "texts": [{"root": "repo", "path": "packaging/third-party/texts/LGPL-2.1.txt"}]
+      "binaries": ["libcamera.so*", "libcamera-base.so*", "libgstlibcamera.so"]
     },
     {
       "id": "libpisp",
-      "name": "libpisp (Raspberry Pi PiSP helpers, a libcamera subproject)",
-      "version": "v1.5.0, the revision libcamera's subprojects/libpisp.wrap pins",
-      "spdx": "BSD-2-Clause AND MIT",
-      "url": "https://github.com/raspberrypi/libpisp",
-      "source": "https://github.com/raspberrypi/libpisp/tree/v1.5.0",
-      "binaries": ["libpisp.so*"],
-      "notice": "nlohmann/json (MIT) is compiled in; its four kernel uapi headers are GPL-2.0-only WITH Linux-syscall-note, which leaves userspace code that uses them under its own license.",
-      "texts": [{"root": "repo", "path": "packaging/third-party/texts/libpisp-LICENSE.txt"}, {"root": "repo", "path": "third_party/NLOHMANN_JSON/LICENSE.MIT"}]
+      "binaries": ["libpisp.so*"]
     },
     {
       "id": "orc",
-      "name": "ORC (Optimized Inner Loop Runtime Compiler)",
-      "version": "the GStreamer build's orc subproject",
-      "spdx": "BSD-2-Clause",
-      "url": "https://gitlab.freedesktop.org/gstreamer/orc",
-      "binaries": ["liborc-0.4.so*", "orc-0.4-*.dll"],
-      "texts": [{"root": "repo", "path": "packaging/third-party/texts/orc-COPYING.txt"}]
+      "binaries": ["liborc-0.4.so*", "orc-0.4-*.dll"]
     },
     {
       "id": "openssl",
-      "name": "OpenSSL",
-      "version": "the Windows GPU image's OpenSSL runtime",
-      "spdx": "Apache-2.0",
-      "url": "https://www.openssl.org/",
-      "binaries": ["libcrypto-*.dll", "libssl-*.dll"],
-      "texts": [
-        { "root": "repo", "path": "packaging/third-party/texts/openssl-LICENSE.txt" }
-      ]
+      "binaries": ["libcrypto-*.dll", "libssl-*.dll"]
     },
     {
       "id": "libjpeg-turbo",
-      "name": "libjpeg-turbo",
-      "version": "the GStreamer build's libjpeg-turbo subproject",
-      "spdx": "BSD-3-Clause AND IJG AND Zlib",
-      "url": "https://libjpeg-turbo.org/",
-      "binaries": ["jpeg-*.dll"],
-      "texts": [
-        { "root": "repo", "path": "packaging/third-party/texts/libjpeg-turbo-LICENSE.txt" },
-        { "root": "repo", "path": "packaging/third-party/texts/libjpeg-turbo-README-ijg.txt" }
-      ]
+      "binaries": ["jpeg-*.dll"]
     },
     {
       "id": "libpng",
-      "name": "libpng",
-      "version": "the GStreamer build's libpng subproject",
-      "spdx": "libpng-2.0",
-      "url": "https://www.libpng.org/pub/png/libpng.html",
-      "binaries": ["png16-*.dll"],
-      "texts": [
-        { "root": "repo", "path": "packaging/third-party/texts/libpng-LICENSE.txt" }
-      ]
+      "binaries": ["png16-*.dll"]
     },
     {
       "id": "zlib",
-      "name": "zlib",
-      "version": "the GStreamer build's zlib subproject",
-      "spdx": "Zlib",
-      "url": "https://zlib.net/",
-      "binaries": ["z-*.dll"],
-      "texts": [
-        { "root": "repo", "path": "packaging/third-party/texts/zlib-LICENSE.txt" }
-      ]
+      "binaries": ["z-*.dll"]
     },
     {
       "id": "libsrtp",
-      "name": "libSRTP",
-      "version": "the GStreamer build's libsrtp subproject",
-      "spdx": "BSD-3-Clause",
-      "url": "https://github.com/cisco/libsrtp",
-      "binaries": ["srtp2-*.dll"],
-      "texts": [
-        { "root": "repo", "path": "packaging/third-party/texts/libsrtp-LICENSE.txt" }
-      ]
+      "binaries": ["srtp2-*.dll"]
     },
     {
       "id": "openh264",
-      "name": "OpenH264",
-      "version": "the GStreamer build's openh264 subproject",
-      "spdx": "BSD-2-Clause",
-      "url": "https://github.com/cisco/openh264",
-      "binaries": ["openh264-*.dll"],
-      "texts": [
-        { "root": "repo", "path": "packaging/third-party/texts/openh264-LICENSE.txt" }
-      ]
+      "binaries": ["openh264-*.dll"]
     },
     {
       "id": "gstreamer",
-      "name": "GStreamer (core, base, good, bad, ugly, libav)",
       "version_var": "GSTREAMER_VERSION",
-      "spdx": "LGPL-2.0-or-later",
-      "url": "https://gstreamer.freedesktop.org/",
-      "source": "https://gitlab.freedesktop.org/gstreamer/gstreamer at the GStreamer tag",
-      "binaries": ["libgst*-1.0.so*", "libgst*.so", "gst*-1.0-*.dll", "gst*.dll", "gst-plugin-scanner", "gst-plugin-scanner.exe"],
-      "texts": [{"root": "repo", "path": "packaging/third-party/texts/LGPL-2.1.txt"}]
+      "binaries": ["libgst*-1.0.so*", "libgst*.so", "gst*-1.0-*.dll", "gst*.dll", "gst-plugin-scanner", "gst-plugin-scanner.exe"]
     },
     {
       "id": "glib",
-      "name": "GLib",
-      "version": "the GStreamer build's glib subproject",
-      "spdx": "LGPL-2.1-or-later",
-      "url": "https://gitlab.gnome.org/GNOME/glib",
-      "source": "https://gitlab.gnome.org/GNOME/glib",
-      "binaries": ["glib-2.0-*.dll", "gobject-2.0-*.dll", "gmodule-2.0-*.dll", "gio-2.0-*.dll", "gthread-2.0-*.dll"],
-      "texts": [{"root": "repo", "path": "packaging/third-party/texts/LGPL-2.1.txt"}]
+      "binaries": ["glib-2.0-*.dll", "gobject-2.0-*.dll", "gmodule-2.0-*.dll", "gio-2.0-*.dll", "gthread-2.0-*.dll"]
     },
     {
-      "id": "gettext-libintl",
-      "name": "GNU gettext runtime (libintl)",
-      "version": "the GStreamer build's proxy-libintl subproject",
-      "spdx": "LGPL-2.1-or-later",
-      "url": "https://www.gnu.org/software/gettext/",
-      "source": "https://github.com/frida/proxy-libintl",
-      "binaries": ["intl-*.dll"],
-      "texts": [{"root": "repo", "path": "packaging/third-party/texts/LGPL-2.1.txt"}]
+      "id": "proxy-libintl",
+      "binaries": ["intl-*.dll"]
     },
     {
       "id": "libffi",
-      "name": "libffi",
-      "version": "the GStreamer build's libffi subproject",
-      "spdx": "MIT",
-      "url": "https://github.com/libffi/libffi",
-      "binaries": ["ffi-*.dll"],
-      "texts": [{"root": "repo", "path": "packaging/third-party/texts/libffi-LICENSE.txt"}]
+      "binaries": ["ffi-*.dll"]
     },
     {
       "id": "ffmpeg",
-      "name": "FFmpeg",
       "version_var": "FFMPEG_VERSION",
-      "spdx": "GPL-3.0-or-later",
-      "url": "https://ffmpeg.org/",
-      "source": "https://git.ffmpeg.org/ffmpeg.git at the FFmpeg tag, configured --enable-gpl --enable-version3",
-      "binaries": ["libavcodec.so*", "libavfilter.so*", "libavformat.so*", "libavutil.so*", "libavdevice.so*", "libswresample.so*", "libswscale.so*", "libpostproc.so*", "avcodec-*.dll", "avfilter-*.dll", "avformat-*.dll", "avutil-*.dll", "avdevice-*.dll", "swresample-*.dll", "swscale-*.dll", "postproc-*.dll"],
-      "texts": [{"root": "repo", "path": "packaging/third-party/texts/GPL-3.0.txt"}]
+      "binaries": ["libavcodec.so*", "libavfilter.so*", "libavformat.so*", "libavutil.so*", "libavdevice.so*", "libswresample.so*", "libswscale.so*", "libpostproc.so*", "avcodec-*.dll", "avfilter-*.dll", "avformat-*.dll", "avutil-*.dll", "avdevice-*.dll", "swresample-*.dll", "swscale-*.dll", "postproc-*.dll"]
     },
     {
       "id": "openvino",
-      "name": "OpenVINO",
       "version_var": "OPENVINO_VERSION",
-      "spdx": "Apache-2.0",
-      "url": "https://openvino.ai/",
-      "source": "https://github.com/openvinotoolkit/openvino.git at the OpenVINO tag",
       "binaries": ["libopenvino*.so*"],
-      "texts": [{"root": "openvino", "tree": "licenses"}]
+      "texts": [
+        {"root": "openvino", "tree": "licenses"},
+        {"root": "catalogue", "path": "openvino/TernOCL/LICENSE.txt"},
+        {"root": "catalogue", "path": "openvino/utf8_range/LICENSE"},
+        {"root": "catalogue", "path": "openvino/onnx/NOTICE"}
+      ]
     },
     {
       "id": "gcc-runtime",
-      "name": "GCC runtime libraries (libstdc++, libgcc_s, libgomp)",
       "version_var": "GCC_VERSION",
-      "spdx": "GPL-3.0-or-later WITH GCC-exception-3.1",
-      "url": "https://gcc.gnu.org/",
-      "source": "https://ftp.gnu.org/gnu/gcc/ at the GCC version",
-      "binaries": ["libstdc++.so*", "libgcc_s.so*", "libgomp.so*", "libatomic.so*"],
-      "texts": [
-        {"root": "repo", "path": "packaging/third-party/texts/GPL-3.0.txt"},
-        {"root": "repo", "path": "packaging/third-party/texts/GCC-exception-3.1.txt"}
-      ]
+      "binaries": ["libstdc++.so*", "libgcc_s.so*", "libgomp.so*", "libatomic.so*"]
     },
     {
       "id": "nlohmann-json",
@@ -308,15 +209,8 @@
     },
     {
       "id": "rust-std",
-      "name": "Rust standard library",
       "version": "the Rust toolchain that built this package",
-      "spdx": "MIT OR Apache-2.0",
-      "url": "https://www.rust-lang.org/",
-      "linked": ["native", "wheel"],
-      "texts": [
-        {"root": "repo", "path": "packaging/third-party/texts/rust-LICENSE-MIT.txt"},
-        {"root": "repo", "path": "packaging/third-party/texts/rust-LICENSE-APACHE.txt"}
-      ]
+      "linked": ["native", "wheel"]
     },
     {
       "id": "nanobind",

@@ -124,7 +124,7 @@ if(WIN32)
     accelerantgine_find_windows_ort_file("${_ort_root}" "onnxruntime_providers_cuda.dll" _ort_cuda)
     accelerantgine_find_windows_ort_file("${_ort_root}" "onnxruntime_providers_shared.dll" _ort_shared)
     if(NOT _ort_cuda OR NOT _ort_shared)
-      message(FATAL_ERROR "NVIDIA packages require the chain CUDA provider and its shared bridge")
+      message(FATAL_ERROR "NVIDIA packages require the chain CUDA provider and the shared provider bridge")
     endif()
     list(APPEND _ort_install_files "${_ort_cuda}")
   elseif(PROJECT_IS_TOP_LEVEL AND KATAGLYPHIS_ORT_VARIANT STREQUAL "amd")
@@ -139,6 +139,8 @@ if(WIN32)
     install(FILES "${KATAGLYPHIS_PACKAGE_DLL_DIR}/licenses/onnxruntime/LICENSE"
                   "${KATAGLYPHIS_PACKAGE_DLL_DIR}/licenses/onnxruntime/ThirdPartyNotices.txt"
             DESTINATION "licenses/onnxruntime")
+    # The build puts the source offer of the image's FFmpeg here when the package carries that FFmpeg.
+    install(DIRECTORY "${KATAGLYPHIS_PACKAGE_DLL_DIR}/licenses/" DESTINATION "licenses")
   endif()
 endif()
 

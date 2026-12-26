@@ -184,6 +184,62 @@
   "why": "The AppImage generator patches ELFs, so its scanner needs its own run."
  },
  {
+  "id": "package-gstreamer.launcher-env",
+  "target": "cmake/CPackOptions.cmake",
+  "find": "  GST_PLUGIN_SCANNER_1_0\n",
+  "replace": "",
+  "test": "bash scripts/linux/tests/test-package-gstreamer-cmake.sh",
+  "why": "Each variable that survives into the launcher lets the host's GStreamer into the package."
+ },
+ {
+  "id": "package-gstreamer.plugin-at-configure",
+  "target": "cmake/CPackOptions.cmake",
+  "find": "    if(NOT EXISTS \"${_gst_plugins_dir}/libgst${_plugin}.so\")\n",
+  "replace": "    if(FALSE)\n",
+  "test": "bash scripts/linux/tests/test-package-gstreamer-cmake.sh",
+  "why": "A pull request makes no package, so only the configure can say that a new image lacks a plugin."
+ },
+ {
+  "id": "package-gstreamer.scanner-at-configure",
+  "target": "cmake/CPackOptions.cmake",
+  "find": "  if(NOT EXISTS \"${_gst_scanner_dir}/gst-plugin-scanner\")\n",
+  "replace": "  if(FALSE)\n",
+  "test": "bash scripts/linux/tests/test-package-gstreamer-cmake.sh",
+  "why": "Without its scanner a package can register webrtcsink before its encoders, and the stream dies."
+ },
+ {
+  "id": "package-gstreamer.camera-plugin",
+  "target": "cmake/CPackOptions.cmake",
+  "find": " --optional libcamera ",
+  "replace": " ",
+  "test": "bash scripts/linux/tests/test-package-gstreamer-cmake.sh",
+  "why": "The program's default source on a Raspberry Pi would be missing, and the package's own check calls that 'absent' and passes."
+ },
+ {
+  "id": "package-gstreamer.camera-folder",
+  "target": "cmake/CPackOptions.cmake",
+  "find": " --plugin-dir /opt/libcamera/lib/gstreamer-1.0 ",
+  "replace": " ",
+  "test": "bash scripts/linux/tests/test-package-gstreamer-cmake.sh",
+  "why": "The image keeps this plugin apart from GStreamer's own, and an optional plugin that is not found is only named."
+ },
+ {
+  "id": "package-gstreamer.nss-modules",
+  "target": "cmake/CPackOptions.cmake",
+  "find": "execute_process(COMMAND \\${_gst_bundle} nss --plugins \\\"\\${_gst_private}/gstreamer-1.0\\\" --dest \\\"\\${_gst_private}\\\" COMMAND_ERROR_IS_FATAL ANY)",
+  "replace": "",
+  "test": "bash scripts/linux/tests/test-package-gstreamer-cmake.sh",
+  "why": "Without softokn and freebl the WebRTC stream connects and carries no media."
+ },
+ {
+  "id": "package-gstreamer.glibc-names",
+  "target": "cmake/CPackOptions.cmake",
+  "find": "      ${_glibc_sonames}\n",
+  "replace": "",
+  "test": "bash scripts/linux/tests/test-package-gstreamer-cmake.sh",
+  "why": "The closure of a GPU package would copy glibc beside the one its loader brings."
+ },
+ {
   "id": "notices.plugin-scanner",
   "target": "packaging/third-party/components.json",
   "find": ", \"gst-plugin-scanner\", \"gst-plugin-scanner.exe\"",
@@ -208,12 +264,44 @@
   "why": "A library among another's headers, as fmt in spdlog, needs its own row."
  },
  {
-  "id": "amd-plugin.candidate-preflight",
+  "id": "notices.catalogue-row",
+  "target": "packaging/third-party/components.json",
+  "find": "      \"id\": \"libffi\",\n",
+  "replace": "      \"id\": \"libffi\",\n      \"name\": \"libffi\",\n      \"spdx\": \"MIT\",\n      \"notice\": \"MIT\",\n",
+  "test": "bash scripts/linux/tests/test-third-party-notices.sh",
+  "why": "A row with its own license drifts from the hub's catalogue, which was read from the shipped version."
+ },
+ {
+  "id": "notices.catalogue-further-texts",
+  "target": "packaging/third-party/components.json",
+  "find": "          {\"root\": \"install\", \"path\": \"licenses/onnxruntime/ThirdPartyNotices.txt\"},\n          {\"root\": \"catalogue\", \"path\": \"onnxruntime/pthreadpool/LICENSE\"},\n",
+  "replace": "          {\"root\": \"install\", \"path\": \"licenses/onnxruntime/ThirdPartyNotices.txt\"},\n",
+  "test": "bash scripts/linux/tests/test-third-party-notices.sh",
+  "why": "ONNX Runtime's own notices leave out pthreadpool and others that its build links."
+ },
+ {
+  "id": "notices.catalogue-linked",
+  "target": "cmake/ThirdPartyNotices.cmake",
+  "find": "    if(_from_catalogue)\n      continue()\n    endif()\n",
+  "replace": "",
+  "test": "bash scripts/linux/tests/test-third-party-notices.sh",
+  "why": "A linked row without texts of its own would stop every configure."
+ },
+ {
+  "id": "notices.source-of-the-shipped-version",
+  "target": "packaging/third-party/components.json",
+  "find": "      \"id\": \"ffmpeg\",\n      \"version_var\": \"FFMPEG_VERSION\",\n",
+  "replace": "      \"id\": \"ffmpeg-gpl\",\n      \"name\": \"FFmpeg\",\n      \"spdx\": \"GPL-3.0-or-later\",\n      \"source\": \"https://ffmpeg.org/\",\n      \"notice\": \"GPL\",\n      \"version_var\": \"FFMPEG_VERSION\",\n",
+  "test": "bash scripts/linux/tests/test-third-party-notices.sh",
+  "why": "A package with FFmpeg must name the source of exactly that version, not the project's page."
+ },
+ {
+  "id": "gpu-candidate.image-check",
   "target": "scripts/linux/ci-gpu-candidate.sh",
-  "find": "[[ -f \"${module}\" ]] || {",
-  "replace": "true || {",
+  "find": "bash \"${hub}/linux/scripts/06-packaging/check-gpu-image-runtime.sh\" \"${provider}\"\n",
+  "replace": "",
   "test": "bash scripts/linux/tests/test-ci-gpu-candidate.sh",
-  "why": "An AMD candidate built in an image without the plugin module would fail hours later, or ship without it."
+  "why": "A candidate built in an image without the GPU runtime would fail hours later, or ship without it."
  },
  {
   "id": "gpu-package.model",
@@ -250,7 +338,7 @@
  {
   "id": "amd-plugin.clean-host-refusal",
   "target": "scripts/linux/check-clean-host-inference.sh",
-  "find": "    ! grep -Fq \"MIGraphX from $plugin cannot run: \" \"$work/$mode-migraphx.log\"; then",
+  "find": "    ! grep -Fq \"$provider from $plugin cannot run: \" \"$work/$mode-gpu.log\"; then",
   "replace": "    false; then",
   "test": "bash scripts/linux/tests/test-check-clean-host-inference.sh",
   "why": "A failure that names another module, or none, does not show that the package's own module was tried."
@@ -258,18 +346,26 @@
  {
   "id": "amd-plugin.clean-host-cpu-fallback",
   "target": "scripts/linux/check-clean-host-inference.sh",
-  "find": "--device migraphx) >\"$work/$mode-migraphx.log\" 2>&1 ||",
-  "replace": "--device migraphx) >\"$work/$mode-migraphx.log\" 2>&1 && false ||",
+  "find": "--device \"$device\") >\"$work/$mode-gpu.log\" 2>&1 ||",
+  "replace": "--device \"$device\") >\"$work/$mode-gpu.log\" 2>&1 && false ||",
   "test": "bash scripts/linux/tests/test-check-clean-host-inference.sh",
-  "why": "A migraphx request that succeeds on a host without the AMD runtime ran on the CPU."
+  "why": "A GPU request that succeeds on a host without the vendor's runtime ran on the CPU."
  },
  {
   "id": "amd-plugin.clean-host-package-module",
   "target": "scripts/linux/check-clean-host-inference.sh",
-  "find": "args=(env -u LD_LIBRARY_PATH -u KATAGLYPHIS_BUNDLED_GLIBC -u ORT_AMDGPU_EP_ROOT)",
+  "find": "args=(gpu_package_env -u LD_LIBRARY_PATH)",
   "replace": "args=(env -u LD_LIBRARY_PATH -u KATAGLYPHIS_BUNDLED_GLIBC)",
   "test": "bash scripts/linux/tests/test-check-clean-host-inference.sh",
   "why": "With the plugin root set the engine loads the image's module, and the package's is never tried."
+ },
+ {
+  "id": "cuda-plugin.clean-host-refusal",
+  "target": "scripts/linux/check-clean-host-inference.sh",
+  "find": " cuda:CUDAExecutionProvider:libonnxruntime_providers_cuda.so",
+  "replace": "",
+  "test": "bash scripts/linux/tests/test-check-clean-host-inference.sh",
+  "why": "An NVIDIA package whose own module is never tried would first fail on the card."
  },
  {
   "id": "amd-plugin.parity-package-module",
@@ -286,14 +382,6 @@
   "replace": "  run=(gpu_without_migraphx_overrides env ",
   "test": "bash scripts/linux/tests/test-profile-gpu-candidate.sh",
   "why": "A profile run inside the rocm image would load the image's module, not the package's."
- },
- {
-  "id": "windows-gpu.parity-verdict",
-  "target": ".github/workflows/windows-gpu-candidates.yml",
-  "find": "          if ($LASTEXITCODE -ne 0) { throw 'The packaged demo does not detect the same on the GPU as on the CPU.' }\n",
-  "replace": "",
-  "test": "python3 scripts/windows/tests/test_gpu_detector_parity.py",
-  "why": "PowerShell goes on after a failed program, so the job would pass with other detections on the GPU."
  },
  {
   "id": "windows-gpu.parity-model",
@@ -313,11 +401,35 @@
  },
  {
   "id": "amd-plugin.hub-api",
-  "target": "cmake/OrtPackageVariant.cmake",
-  "find": "message(FATAL_ERROR \"GPU packaging needs ANTfrastructure's plugin MIGraphX module staging and proof\")",
-  "replace": "message(STATUS \"GPU packaging needs ANTfrastructure's plugin MIGraphX module staging and proof\")",
+  "target": ".github/gpu-packages.json",
+  "find": " \"ort_assert_plugin_module()\",",
+  "replace": "",
   "test": "bash scripts/linux/tests/test-ort-package-variant.sh",
   "why": "A hub pin without the plugin module API would stage the old layout or fail deep inside an install."
+ },
+ {
+  "id": "gpu-package.pinned-hub",
+  "target": "cmake/OrtPackageVariant.cmake",
+  "find": "    message(FATAL_ERROR \"GPU packaging needs another pin of ANTfrastructure:",
+  "replace": "    message(STATUS \"GPU packaging needs another pin of ANTfrastructure:",
+  "test": "bash scripts/linux/tests/test-ort-package-variant.sh",
+  "why": "A GPU build with a hub that lacks an API would fail deep inside an install, or not at all."
+ },
+ {
+  "id": "gpu-candidate.source-folder",
+  "target": ".github/workflows/windows-gpu-candidates.yml",
+  "find": "/packages/source-offer*\n",
+  "replace": "/packages/source-offer\n",
+  "test": "bash scripts/linux/tests/test-gpu-source-offer.sh",
+  "why": "An upload without the folder's name keeps FFmpeg's sources out of the release."
+ },
+ {
+  "id": "gpu-candidate.source-collected",
+  "target": ".github/workflows/release.yml",
+  "find": "        --include */source-offer/*\n",
+  "replace": "",
+  "test": "bash scripts/linux/tests/test-gpu-source-offer.sh",
+  "why": "A GPU package carries FFmpeg under the GPL, so the release must carry its exact sources."
  },
  {
   "id": "amd-plugin.appimage-patch",
@@ -422,14 +534,6 @@
   "replace": "\t\t--docs-out \"${DOCS_OUT}\"\n",
   "test": "bash scripts/linux/tests/test-ci-run-all-parts.sh",
   "why": "A failed docs build would otherwise pass on the finalize step's status."
- },
- {
-  "id": "gpu-candidate.upload-listing-wait",
-  "target": ".github/workflows/linux-gpu-candidate.yml",
-  "find": "      - name: Wait for the artifact listing to show the upload\n        run: sleep 90\n",
-  "replace": "",
-  "test": "python3 scripts/linux/tests/test-gpu-producer-proof.py",
-  "why": "The download by ID right after a large upload found the run's other artifacts but not this one in two of three runs."
  },
  {
   "id": "container-guard.entry-call",

@@ -1,8 +1,5 @@
-# Adds hosted preview and GPU runner labels; it disables no rule.
+# Adds the hosted preview runners' labels; it disables no rule.
 self-hosted-runner:
   labels:
     - ubuntu-26.04
     - ubuntu-26.04-arm
-    - gpu-nvidia-cuda
-    - gpu-amd-rocm
-    - gpu-amd-directml

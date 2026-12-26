@@ -66,7 +66,7 @@ Each rule's why: [`engineering_notes.md`](docs/source/engineering_notes.md), unl
 - The C API (`Src/kataglyphis_c_api.h`, `kataglyphis_export.h`) is the ABI. Append to `kataglyphis_text_options`, guard by `struct_size`, update the `Test/compile` asserts ([text generation](docs/source/text_generation.rst)).
 - Note every C ABI change in `CHANGELOG.md`.
 - A missing execution provider is `ProviderUnavailable`, never a silent CPU session.
-- `third_party/ANTfrastructure/shared/native/ort_plugin_eps.hpp` is the MIGraphX policy. Register MIGraphX once, never unregister it.
+- `third_party/ANTfrastructure/shared/native/ort_plugin_eps.hpp` is the plugin policy, CUDA and MIGraphX. Register each once, never unregister it.
 - Edit the COCO names in the hub. Quote every pipeline path with `quote_pipeline_value`.
 - Log from `Src/` through `kataglyphis::log`; never `g_print`, `printf` or `std::cout`.
 - ONNX Runtime is required and must be the family's chain build; never add a fallback or a download hint.
@@ -91,7 +91,7 @@ Each rule's why: [`engineering_notes.md`](docs/source/engineering_notes.md), unl
 - A new pipeline element goes into `locate_elements()`, `_gst_plugins` in `cmake/CPackOptions.cmake` and `Get-ImageGStreamerPackagePlugins`.
 - Never set `GST_REGISTRY_FORK=no` for a package with plugins.
 - Stage Windows media DLLs only through `Copy-BuildMediaRuntime`; never add a second copier.
-- Keep the DEB, tarball and AppImage checks of the Linux GPU profile required.
+- The Linux GPU check covers the DEB, tarball and AppImage. No GPU package ships without its receipts.
 - Track no model and no LFS; models come through `models/models.lock`. `images/Engine_logo.bmp` is the one binary.
 - Refactor a PowerShell function over the `powershell-quality.yml` limits; never raise a limit ([development workflow](docs/source/development_workflow.rst)).
 
@@ -126,7 +126,7 @@ Programs: `AccelerANTgine_cli` and `AccelerANTgine_demo`. Workflows, each descri
 `submodule-pins.yml`, `powershell-quality.yml`, `on-request.yml`, `nightly.yml`, `release.yml`,
 `codeql.yml`, `mutations.yml`, `cxx-mutations.yml`, `fuzz.yml`, `docs-linkcheck.yml`, `retry-disk-refusal.yml`,
 `code-quality-report.yml`, `security-audit.yml`, `python-static.yml`, `python-refactor.yml`,
-`renovate-entrypoint.yml`, `linux-gpu-candidate.yml`, `windows-gpu-candidates.yml`.
+`renovate-entrypoint.yml`, `linux-gpu-candidate.yml`, `windows-gpu-candidates.yml`, `gpu-receipt.yml`.
 
 ## 6. Docs owned by this repo
 
