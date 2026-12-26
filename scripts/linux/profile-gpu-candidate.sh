@@ -30,7 +30,8 @@ profile_package() {
   }
   demo=${demos[0]}
   (detector_evidence_inside "$root" "$demo" "${kind} demo" >/dev/null)
-  run=(gpu_package_env --chdir="$stage" GST_REGISTRY_1_0="$stage/$kind-gst-registry.bin" "$demo")
+  run=(gpu_package_env --chdir="$stage" GST_REGISTRY_1_0="$stage/$kind-gst-registry.bin"
+    timeout "${PROFILE_GPU_TIMEOUT:-2700}" "$demo")
   "${run[@]}" --onnx-only --profile "$evidence/$kind-ort-profile"
   detector_evidence_verify_profile "${kind} ORT" "$device" 0 "$evidence/$kind"-ort-profile*.json
   "${run[@]}" --video-check --model "$model" --device "$device" --profile "$evidence/$kind-video-profile"
