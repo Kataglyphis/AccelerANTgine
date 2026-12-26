@@ -44,6 +44,7 @@ set_property(
            cpu
            nvidia
            amd)
+include(ChainOnnxRuntime)
 include(OrtPackageVariant)
 accelerantgine_validate_ort_package_variant(
   "${KATAGLYPHIS_ORT_VARIANT}"
@@ -92,15 +93,13 @@ if(NOT _ONNXRUNTIME_LIB OR NOT _ONNXRUNTIME_INCLUDE_DIR)
   )
 endif()
 
-# ORT embeds its source paths, so the chain build's checkout directory proves where a binary came from.
+# On Windows the found library is the import library, which proves nothing.
 if(WIN32)
   set(_ort_runtime "${_ort_root}/bin/onnxruntime.dll")
-  set(_ort_chain_marker "temp.onnx-src.onnxruntime.core.")
 else()
   get_filename_component(_ort_runtime "${_ONNXRUNTIME_LIB}" REALPATH)
-  set(_ort_chain_marker "/opt/onnxruntime/onnxruntime/core/")
 endif()
-accelerantgine_assert_ort_chain_build("${_ort_runtime}" "${_ort_chain_marker}" "${_ort_root}")
+kataglyphis_assert_chain_onnxruntime("${_ort_runtime}")
 
 set(ONNXRUNTIME_LIBRARY "${_ONNXRUNTIME_LIB}")
 set(ONNXRUNTIME_INCLUDE_DIR "${_ONNXRUNTIME_INCLUDE_DIR}")
@@ -125,7 +124,7 @@ if(WIN32)
     accelerantgine_find_windows_ort_file("${_ort_root}" "onnxruntime_providers_cuda.dll" _ort_cuda)
     accelerantgine_find_windows_ort_file("${_ort_root}" "onnxruntime_providers_shared.dll" _ort_shared)
     if(NOT _ort_cuda OR NOT _ort_shared)
-      message(FATAL_ERROR "NVIDIA packages require the chain CUDA provider and its shared bridge")
+      message(FATAL_ERROR "NVIDIA packages require the chain CUDA provider and the shared provider bridge")
     endif()
     list(APPEND _ort_install_files "${_ort_cuda}")
   elseif(PROJECT_IS_TOP_LEVEL AND KATAGLYPHIS_ORT_VARIANT STREQUAL "amd")
@@ -140,6 +139,8 @@ if(WIN32)
     install(FILES "${KATAGLYPHIS_PACKAGE_DLL_DIR}/licenses/onnxruntime/LICENSE"
                   "${KATAGLYPHIS_PACKAGE_DLL_DIR}/licenses/onnxruntime/ThirdPartyNotices.txt"
             DESTINATION "licenses/onnxruntime")
+    # The build puts the source offer of the image's FFmpeg here when the package carries that FFmpeg.
+    install(DIRECTORY "${KATAGLYPHIS_PACKAGE_DLL_DIR}/licenses/" DESTINATION "licenses")
   endif()
 endif()
 
@@ -175,7 +176,7 @@ else()
   set(_genai_root "/usr/local/lib/onnxruntime-genai")
 endif()
 file(TO_CMAKE_PATH "${_genai_root}" _genai_root)
-accelerantgine_find_chain_genai("${_genai_root}" "${CMAKE_SYSTEM_NAME}" _ONNXRUNTIME_GENAI_INCLUDE_DIR)
+accelerantgine_find_chain_genai("${_genai_root}" _ONNXRUNTIME_GENAI_INCLUDE_DIR)
 add_library(onnxruntime_genai::headers INTERFACE IMPORTED)
 set_target_properties(onnxruntime_genai::headers PROPERTIES INTERFACE_INCLUDE_DIRECTORIES
                                                             "${_ONNXRUNTIME_GENAI_INCLUDE_DIR}")

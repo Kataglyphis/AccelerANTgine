@@ -2,17 +2,13 @@ module;
 
 #include <expected>
 #include <filesystem>
-#include <initializer_list>
 #include <limits>
 #include <string>
-#include <system_error>
-
-#include "file_read.hpp"
 
 module kataglyphis.config_loader;
 
 import nlohmann.json;
-import kataglyphis.log;
+import kataglyphis.config_file;
 
 namespace kataglyphis::config {
 
@@ -71,16 +67,6 @@ namespace {
         if (!it->is_object()) { return std::unexpected(ConfigError::InvalidValue); }
 
         return parser(*it);
-    }
-
-    // The first failure in field order; every field is read, which only a valid file keeps.
-    auto first_error(std::initializer_list<std::expected<void, ConfigError>> results)
-      -> std::expected<void, ConfigError>
-    {
-        for (const auto &result : results) {
-            if (!result) { return std::unexpected(result.error()); }
-        }
-        return {};
     }
 
 }// namespace
@@ -153,19 +139,8 @@ auto parse_webrtc_config(const std::string &json_content) -> std::expected<WebRT
 
 auto load_webrtc_config(const std::filesystem::path &config_path) -> std::expected<WebRTCConfig, ConfigError>
 {
-
-    // The throwing overload aborts without exceptions; a path the system refuses (ENAMETOOLONG, EACCES) is not found.
-    std::error_code unreadable;
-    if (!std::filesystem::exists(config_path, unreadable)) {
-        if (unreadable) {
-            log::warning("config: {} cannot be read: {}", log::path_text(config_path), unreadable.message());
-        }
-        return std::unexpected(ConfigError::FileNotFound);
-    }
-
-    // A directory or a device (con, /dev/tty) would open and then never end; the hub's reader refuses both.
-    const auto text = antfrastructure::file_read::read_text(config_path);
-    if (!text) { return std::unexpected(ConfigError::FileNotFound); }
+    const auto text = read_config_text(config_path);
+    if (!text) { return std::unexpected(text.error()); }
     return parse_webrtc_config(*text);
 }
 

@@ -5,6 +5,7 @@ set(EXTERNAL_LIB_SRC_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../third_party/")
 # Listed, not globbed: a new file joins on purpose, and one left out fails the link instead of vanishing quietly.
 set(KataglyphisCppProject_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/bundled_gstreamer.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/config_file.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/config_loader.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/gstreamer_pipeline.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/gstreamer_runtime.cpp
@@ -20,6 +21,7 @@ set(KataglyphisCppProject_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/yolo_math.cpp)
 set(KataglyphisCppProject_MODULES
     ${CMAKE_CURRENT_SOURCE_DIR}/config_error.ixx
+    ${CMAKE_CURRENT_SOURCE_DIR}/config_file.ixx
     ${CMAKE_CURRENT_SOURCE_DIR}/config_loader.ixx
     ${CMAKE_CURRENT_SOURCE_DIR}/execution_provider.ixx
     ${CMAKE_CURRENT_SOURCE_DIR}/gstreamer_pipeline.ixx
@@ -64,22 +66,18 @@ set_target_properties(
 set_target_properties(${PROJECT_NAME} PROPERTIES CXX_SCAN_FOR_MODULES ON)
 
 if(PROJECT_IS_TOP_LEVEL)
-  if(MYPROJECT_USE_CPP_MODULES)
-    add_executable(${PROJECT_NAME}_cli cli_main.cpp)
-    kataglyphis_add_windows_icon(${PROJECT_NAME}_cli "${PROJECT_SOURCE_DIR}/images/faviconNew.ico")
-    set_target_properties(${PROJECT_NAME}_cli PROPERTIES OUTPUT_NAME "${PROJECT_NAME}" RUNTIME_OUTPUT_DIRECTORY
-                                                                                       "${CMAKE_BINARY_DIR}/bin")
-    set_target_properties(${PROJECT_NAME}_cli PROPERTIES CXX_SCAN_FOR_MODULES ON)
-    add_executable(${PROJECT_NAME}_demo inference_demo.cpp)
-    kataglyphis_embed_text_file(${PROJECT_NAME}_demo "${PROJECT_SOURCE_DIR}/resources/configs/inference_config.toml"
-                                kShippedInferenceConfig)
-    accelerantgine_configure_demo_device(${PROJECT_NAME}_demo "${KATAGLYPHIS_ORT_VARIANT}" "${CMAKE_SYSTEM_NAME}")
-    kataglyphis_add_windows_icon(${PROJECT_NAME}_demo "${PROJECT_SOURCE_DIR}/images/faviconNew.ico")
-    set_target_properties(${PROJECT_NAME}_demo PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin"
-                                                          CXX_SCAN_FOR_MODULES ON)
-  else()
-    message(STATUS "Skipping ${PROJECT_NAME}_cli: requires C++ modules")
-  endif()
+  add_executable(${PROJECT_NAME}_cli cli_main.cpp)
+  kataglyphis_add_windows_icon(${PROJECT_NAME}_cli "${PROJECT_SOURCE_DIR}/images/faviconNew.ico")
+  set_target_properties(${PROJECT_NAME}_cli PROPERTIES OUTPUT_NAME "${PROJECT_NAME}" RUNTIME_OUTPUT_DIRECTORY
+                                                                                     "${CMAKE_BINARY_DIR}/bin")
+  set_target_properties(${PROJECT_NAME}_cli PROPERTIES CXX_SCAN_FOR_MODULES ON)
+  add_executable(${PROJECT_NAME}_demo inference_demo.cpp)
+  kataglyphis_embed_text_file(${PROJECT_NAME}_demo "${PROJECT_SOURCE_DIR}/resources/configs/inference_config.toml"
+                              kShippedInferenceConfig)
+  accelerantgine_configure_demo_device(${PROJECT_NAME}_demo "${KATAGLYPHIS_ORT_VARIANT}" "${CMAKE_SYSTEM_NAME}")
+  kataglyphis_add_windows_icon(${PROJECT_NAME}_demo "${PROJECT_SOURCE_DIR}/images/faviconNew.ico")
+  set_target_properties(${PROJECT_NAME}_demo PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin"
+                                                        CXX_SCAN_FOR_MODULES ON)
 endif()
 
 target_compile_features(${PROJECT_NAME} PUBLIC cxx_std_23)
@@ -136,7 +134,8 @@ target_link_libraries(
          myproject_options
          nlohmann_json_modules
          tomlplusplus_modules
-  PRIVATE GSL spdlog::spdlog)
+         kataglyphis_native_headers
+  PRIVATE spdlog::spdlog)
 
 # Link GStreamer and ONNX Runtime if available
 if(TARGET PkgConfig::GSTREAMER)
@@ -172,10 +171,6 @@ if(UNIX AND NOT APPLE)
   target_link_options(${PROJECT_NAME} PUBLIC -pthread)
 endif()
 
-if(TARGET ${PROJECT_NAME} AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
-  message(STATUS "GCC detected — adding -MMD -MP to target ${PROJECT_NAME}")
-  target_compile_options(${PROJECT_NAME} PRIVATE $<$<COMPILE_LANGUAGE:CXX>:-MMD -MP>)
-endif()
 if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
   set_property(
     SOURCE ${KataglyphisCppProject_MODULES}

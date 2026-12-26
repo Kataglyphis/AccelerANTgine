@@ -29,7 +29,7 @@ shows only its runs started by hand; a requested run is listed under *On request
 Every push to `main` is a release (`release.yml`): all five lanes once more, then `v<version>` with every
 lane's packages. The version check and the release job are two calls of the hub's `release-publish.yml`
 ([§ *The reusable release workflow*](https://github.com/Kataglyphis/ANTfrastructure/blob/develop/docs/branch-and-release-strategy.md#the-reusable-release-workflow)).
-The release job's `collect:` options pick CPack's packages and the wheels, never a file from a `bundle/`.
+The release job's `collect:` options pick CPack's packages, the wheels and FFmpeg's sources, never a file from a `bundle/`.
 The hub's collector suite runs them over uploads shaped like this repo's.
 `gh workflow run release.yml --ref develop -f dry-run=true` proves it on `develop`.
 
@@ -44,7 +44,7 @@ Files are kebab-case, one per platform and arch, with display names `<Platform> 
 | Workflow | What it runs |
 | --- | --- |
 | `linux-x64.yml`, `linux-arm64.yml` | The containerized `reusable-linux.yml`, once per compiler |
-| `windows-x64.yml` | The container build through the hub's `container-ci-windows.yml`, and a `pester-tests` job over `scripts/windows/tests/` plus the hub's `Repo.GeneratedArtifacts.Tests.ps1` |
+| `windows-x64.yml` | The container build through the hub's `container-ci-windows.yml`, and a `pester-tests` job over `scripts/windows/tests/` plus the hub's `Repo.GeneratedArtifacts.Tests.ps1` and `CMakePresets.Integrity.Tests.ps1` |
 | `windows-arm64-cross.yml` | The arm64 cross build, then the `windows-11-arm` run job |
 | `linux-riscv64.yml` | The riscv64 cross build and its QEMU run |
 | `lint-gates.yml`, `submodule-pins.yml` | One `uses:` line each onto the hub's reusable workflows |
@@ -61,14 +61,16 @@ Files are kebab-case, one per platform and arch, with display names `<Platform> 
 | `python-static.yml` | Strict Ruff and ty |
 | `python-refactor.yml` | An on-demand preview that publishes nothing |
 | `renovate-entrypoint.yml` | Checks the Renovate wrapper and config |
-| `linux-gpu-candidate.yml`, `windows-gpu-candidates.yml` | Dispatch-only, unverified GPU package candidates |
+| `linux-gpu-candidate.yml`, `windows-gpu-candidates.yml` | GPU package candidates, by hand and in a release, checked on the CPU of a clean runner |
+| `gpu-receipt.yml` | Files the receipt of a check on the owner's GPU, which a release needs ([how](execution_providers.rst)) |
 
 `retry-disk-refusal.yml` acts in the plain Linux, nightly and audit lanes only, never on `On request`, `release.yml`
 or a GPU candidate. Both Windows container callers request `submodules: 'true'`: their build inputs are
 direct submodules, while a recursive checkout follows ANTfrastructure's documentation cycle.
 
-Only the `on:` filters and the inputs of `lint-gates.yml` and `submodule-pins.yml` stay local:
-`ratchets: true` for the lint gates and `pester-version: '6.2.0'` for the pins. `lint-gates.yml` runs the
+Only the `on:` filters stay local, `script-suites` in `lint-gates.yml`, and the `[lint-gates]` table in
+`quality-report.toml`. Every Pester
+run takes the hub's `PESTER_VERSION`. `lint-gates.yml` runs the
 same aggregator as `bash scripts/linux/run-lint-gates.sh`, against the same root. Every workflow follows the
 hub's [workflow conventions](https://github.com/Kataglyphis/ANTfrastructure/blob/develop/docs/gate-history.md#six-fleet-workflow-conventions-workflow-lint).
 
@@ -76,7 +78,7 @@ hub's [workflow conventions](https://github.com/Kataglyphis/ANTfrastructure/blob
 
 `ci-run-all.sh` runs `ci-init.sh`, `ci-build-and-test.sh`, `ci-coverage.sh`,
 `run-static-analysis-format.sh`, `ci-profile-bench.sh`, `ci-python-bindings.sh` (clang only),
-`check-junit-skips.py`, `ci-release.sh`, `ci-docs.sh` and `ci-finalize.sh`. Each runs on its own with the
+the hub's `verify-test-reports.py --no-skips`, `ci-release.sh`, `ci-docs.sh` and `ci-finalize.sh`. Each runs on its own with the
 arguments `ci-run-all.sh` passes it. The Linux lane runs one part per step (`--part build-test`,
 `coverage`, `static`, `bench`, `python`, `skips`, `release`, `docs`), each through the hub's `run_gate`. A
 red part names itself, and every part after a green build still runs. `all`, the default, runs them in
@@ -90,10 +92,11 @@ Its runner sets `KATAGLYPHIS_IN_CONTAINER=1`; without it the lane scripts refuse
 
 Eight entry scripts share `ci_parse_value_options` in `ci-common.sh`, backed by the hub's
 `parse_cli_value_options`. Each lane keeps its accepted flags, defaults and last-value-wins order. An
-unknown flag or a missing value fails before a product build starts. The Linux lint lane runs
-`scripts/linux/tests/test-ci-value-options.sh` over all eight modes and broken-map mutants. The same lane
-tests the locked docs installation and both wheel ABI sequences with `test-ci-docs-uv.sh` and
-`test-ci-python-lock.sh`; neither compiles the native wheels.
+unknown flag or a missing value fails before a product build starts. `test-ci-value-options.sh` covers all eight
+modes and broken-map mutants. `lint-gates.yml` runs it on every pull request through the push hook's
+`pre-push-checks.sh`, with every other suite in `scripts/linux/tests/`
+([how the hub finds and runs them](https://github.com/Kataglyphis/ANTfrastructure/blob/develop/docs/test-tiers.md#a-consumers-script-suites)).
+Among them are the suites of the GPU candidate scripts, whose own lanes start by hand only.
 
 ## Gates in the chain
 
@@ -119,19 +122,22 @@ On clang-cl (the hidden `windows-clangcl`) it adds `/sdl /guard:cf` to the compi
 `AccelerANTgine.exe`, `AccelerANTgine_demo.exe` and `AccelerANTgine.dll` with the hub's
 `Assert-PeHardening`: ASLR, high-entropy ASLR, DEP and the CFG bit. Android builds leave it off.
 
-`ci-release.sh` runs `verify-package-hardening.sh` inside the `.deb` and the `.tar.gz`:
+`ci-release.sh` looks into the `.deb`, the `.tar.gz` and the AppImage with the hub's
+[ELF hardening gate](https://github.com/Kataglyphis/ANTfrastructure/blob/develop/docs/linux-build-basics.md#the-elf-hardening-gate):
 
 | ELF | Required |
 | --- | --- |
-| `AccelerANTgine` (the CLI) | PIE (type `DYN` with `INTERP`), BIND_NOW, `__stack_chk_fail`, a `__*_chk` import |
-| `AccelerANTgine_demo` | PIE, BIND_NOW, `__stack_chk_fail` |
-| `libAccelerANTgine.so` | BIND_NOW, `__stack_chk_fail`, a `__*_chk` import |
+| `AccelerANTgine` (the CLI) | PIE (type `DYN` with `INTERP`), `GNU_RELRO`, BIND_NOW, `__stack_chk_fail`, a `__*_chk` import |
+| `AccelerANTgine_demo` | PIE, `GNU_RELRO`, BIND_NOW, `__stack_chk_fail` |
+| `libAccelerANTgine.so` | `GNU_RELRO`, BIND_NOW, `__stack_chk_fail`, a `__*_chk` import |
 
 The demo calls no libc function `_FORTIFY_SOURCE` can bound, so it needs no `__*_chk` import. The gate
-does not check CET or IBT notes, `GNU_RELRO` segments, static linking, the other bundled libraries, the
-AppImage or the Flatpak. Run it on any package directory with
-`bash scripts/linux/verify-package-hardening.sh build-release`. `test-verify-package-hardening.sh`
-builds synthetic packages with each property removed.
+does not check CET or IBT notes, static linking, the other bundled libraries or the Flatpak.
+
+### The Flatpak
+
+`ci-release.sh` installs the finished Flatpak with the hub's `verify-flatpak-install.sh`. It starts
+`AccelerANTgine --version`, then `--gst_check`, then the demo on the packaged model, and removes the app again.
 
 ### Warning census
 
@@ -173,7 +179,7 @@ alike. It also times SmolLM2-135M's first token and decode rate through the C++ 
 PR-scoped mode, so it stays off tier 1. It and `code-quality-report.yml` keep their push and PR triggers
 for the hub's consumer-lanes gate; on a PR and a push to `develop` the job is skipped and takes no runner. It calls the hub's `mutation-gates.yml` over
 `scripts/linux/tests/lane-mutations.json`. The recipes cover the skip gate, the coverage floors, the
-chain-only ORT proof (`accelerantgine_assert_ort_chain_build`), the static-analysis gates and
+chain-only GenAI proof (`accelerantgine_find_chain_genai`), the static-analysis gates and
 the one version (`test-version-single-source.sh`).
 Each runs through fixture inputs and stub tools on a hosted runner, and it builds no C++.
 
@@ -181,7 +187,8 @@ Each runs through fixture inputs and stub tools on a hosted runner, and it build
 on dispatch it builds the clang Debug tree once. It then proves each recipe in place on an incremental
 rebuild (`scripts/linux/cxx-mutation-test.sh <ctest regex>`). On a small host run one recipe with `--only`.
 
-`fuzz.yml` fuzzes every FuzzTest target in fuzzing mode (`linux-fuzz-clang`, `scripts/linux/ci-fuzz.sh`).
+`fuzz.yml` fuzzes every FuzzTest target in fuzzing mode (`linux-fuzz-clang`, through the hub's `fuzz.yml` and
+`third_party/ANTfrastructure/linux/scripts/fuzztest-run.sh`).
 Each target keeps a corpus in the Actions cache. It runs by hand, as a job `release.yml` waits for, so a
 finding stops the release. It also runs on Tuesdays and Fridays at 5 minutes a target, which keeps the cache
 entry inside its 7 unused days. A finding's reproducers are uploaded.
@@ -212,31 +219,45 @@ The rest is in the hub's
 Both Windows lanes call the hub's reusable `container-ci-windows.yml`.
 
 `windows-x64.yml` runs `Build-Windows.ps1 -WorkspaceDir C:\ws -BuildTargets
-clangcl-debug,clangcl-profile,clangcl-release -StageTests` in the family image, on the hub's bind mount
+clangcl-debug,clangcl-profile,clangcl-release -StageTests -Coverage` in the family image, on the hub's bind mount
 (`D:\ws` to `C:\ws`). The tar-pipe of `Invoke-ContainerBuild.ps1` stays the local entry point. Its
 `host-command` runs `Start-Windows.ps1` for each configuration on the runner host, which has the desktop
 the container lacks. `-Config Release` runs the suites `-StageTests` built in Release, from
 `dist\windows-x64-tests`, through the `Invoke-StagedTests.ps1` the arm64 run job uses. It fails on a failed
-or an empty verdict. `dist/windows-x64` then uploads as `AccelerANTgine-windows-x64`.
+or an empty verdict. The hub then
+[installs the MSI, the MSIX and the setup](https://github.com/Kataglyphis/ANTfrastructure/blob/develop/docs/windows-installed-package-check.md)
+on the runner. In each, `AccelerANTgine_demo.exe --onnx-only` must load the packaged ONNX Runtime.
+`dist/windows-x64` uploads as `AccelerANTgine-windows-x64`.
+
+clangcl-release reads a PGO profile. `windows-pgo.yml` trains it: `Build-Windows.ps1 -PgoTrain` builds
+clangcl-release instrumented (the `Pgo` section of `Build-Windows.config.psd1`) and runs
+`perfTestSuite.exe --benchmark_min_time=0.2s`. It merges the profiles into `pgo\AccelerANTgine.profdata`, which
+uploads as `AccelerANTgine-pgo-profile` and is kept 30 days. The training runs in the nightly round, on
+`[ci windows-pgo]`, `[ci pgo]` or `[ci windows]`, and by hand. The first job of `windows-x64.yml` finds `develop`'s
+newest unexpired profile through the Actions API and uploads it into its own run as `pgo-profile-input`. A profile
+from another branch or a fork is never read, since any run can upload an artifact of that name. The build job
+unpacks it into `pgo\` before the container starts. Without one, the build warns and builds without PGO. The
+arm64 cross build reads none, since the profile records the host's x64 code. The rest is in the hub's
+[`cmake-product-build.md`](https://github.com/Kataglyphis/ANTfrastructure/blob/develop/docs/cmake-product-build.md#pgo).
 
 `windows-arm64-cross.yml` is one `uses:` onto the same workflow. It runs `Build-Windows.ps1 -TargetArch
 arm64 -BuildTargets clangcl-release,clangcl-debug -SkipFormat` in the family image's arm64 bundle. The
 format steps are the x64 lane's, since they read the source, not the target. The hub's arch gate then
-grades `dist/windows-arm64`, and `windows-11-arm` runs `AccelerANTgine.exe` from the bundle. The image's runtime
-bundle as a whole is not this lane's to gate: the hub proves it in its own `windows-arm64.yml`.
+grades `dist/windows-arm64`, and `windows-11-arm` runs `AccelerANTgine.exe` from the bundle and from the installed
+MSI, MSIX and setup. The image's runtime bundle as a whole is not this lane's to gate: the hub proves it in its own `windows-arm64.yml`.
 
 On a cross build `Build-Windows.ps1`:
 
 - refuses every target but clangcl-release and clangcl-debug, before the log opens. The hub's
-  `Sanitizers.cmake` picks Debug's aarch64 ASan runtime by `CMAKE_SYSTEM_PROCESSOR`. Profile runs
-  benchmarks and PGO, which stay host-only;
+  `Sanitizers.cmake` picks Debug's aarch64 ASan runtime by `CMAKE_SYSTEM_PROCESSOR`. Profile's
+  benchmarks stay host-only;
 - stages the Debug (ASan) suite as `commitTestSuite-debug.exe` with Microsoft's aarch64 ASan runtime
-  beside it. The runner supplies the /MDd debug CRT and ucrtbased.dll from its own VS and SDK, since
-  neither is redistributable;
+  beside it. Its `tests.json` entry names `debug_crt`, so `Invoke-StagedTests.ps1` puts the runner's /MDd
+  debug CRT and ucrtbased.dll on `PATH`; neither is redistributable;
 - configures with the hub's `Get-CrossConfigureArgs -Corrosion` and builds into
   `build-clangcl-release-arm64`;
-- ships the `aarch64` MSI and ZIP and the arm64 MSIX, whose manifest takes `__ARCH__`. There is no NSIS
-  installer, because its stub is x86;
+- ships the `aarch64` MSI, ZIP and NSIS setup and the arm64 MSIX, whose manifest takes `__ARCH__`. The
+  setup's own stub is x86, which Windows on Arm emulates;
 - with `-StageTests`, which the lane passes, builds the commit, compile, fuzz and perf suites in Release
   (`KATAGLYPHIS_RELEASE_TESTS`). It stages them with their DLL closure, the hub's
   `Invoke-StagedTests.ps1` and a `tests.json` in `dist\windows-arm64-tests`. The three gtest binaries count
@@ -252,10 +273,10 @@ Both arches ship the same product. clangcl-release configures `KATAGLYPHIS_PACKA
 runtime. The CPack installers and the portable bundle in `dist/windows-<x64|arm64>/bundle` carry that
 closure, and G6 proves the ORT in each. The bundle is the hub's `New-PortableBundle
 -RequireCompleteInstall`: a DLL its closure has to add to the install tree fails the build, because every
-installer packs that tree. The MSIX ships the bundle's `bin\` whole. On x64 the NSIS installer joins the MSI
-and ZIP in `dist/windows-x64/packages`. The MSIX is signed through the hub's `Invoke-MsixPackage -Sign
--SigningRoot` with the first `*.pfx` at the repository root and `MSIX_PFX_PASSWORD`. With no `.pfx` there
-the step warns and the package stays unsigned.
+installer packs that tree. The MSIX ships the bundle's `bin\` whole. Its manifest names both programs, since
+Windows starts no other, and gives each an alias for any shell. The MSIX is signed through the hub's
+`Invoke-MsixPackage -Sign -SigningRoot` with the first `*.pfx` at the repository root and
+`MSIX_PFX_PASSWORD`. With no `.pfx` there the step warns and the package stays unsigned.
 
 ## The riscv64 lane in detail
 
@@ -285,4 +306,4 @@ These scripts are wrappers, not implementations: change behaviour upstream, not 
 | `scripts/linux/ci-release.sh` | `third_party/ANTfrastructure/linux/scripts/lib/cmake-build.sh` + `third_party/ANTfrastructure/linux/scripts/lib/app-packaging.sh`; `load_project_metadata` and `ensure_flatpak_tools` stay local |
 | `scripts/linux/ci-finalize.sh` | `third_party/ANTfrastructure/linux/scripts/01-core/bind-mount-ownership.sh`'s `fix_bind_mount_ownership` |
 | `scripts/linux/run-in-container.sh` | `third_party/ANTfrastructure/linux/scripts/run-in-ci-image.sh`, with named Cargo and sccache volumes |
-| `scripts/linux/run-lint-gates.sh` | `third_party/ANTfrastructure/linux/scripts/run-lint-gates.sh` over this repo's root, always with `--ratchets` as CI passes it |
+| `scripts/linux/run-lint-gates.sh` | `third_party/ANTfrastructure/linux/scripts/run-lint-gates.sh` over this repo's root |

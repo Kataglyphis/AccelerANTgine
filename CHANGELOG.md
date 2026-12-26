@@ -11,12 +11,368 @@ every push to `main` releases `v<that version>` once every lane is green
 `## [<version>]` section as the notes. So before a merge, raise the version and
 turn `## [Unreleased]` into that section.
 
-A change here surfaces in OmniAccelerANT only once its
-`third_party/AccelerANTgine` pin is bumped (and thus in the in-tree
-`packages/kataglyphis_native_inference`), so anything that moves the C ABI
-belongs in the **Changed** list below with that consequence spelled out.
+Anything that moves the C ABI belongs in the **Changed** list below, with what
+an embedder has to change.
 
 ## [Unreleased]
+
+## [0.0.6] - 2026-12-26
+
+### Fixed (2026-12-25, CUDA is a plugin in the NVIDIA images)
+
+- ANTfrastructure's NVIDIA images build ONNX Runtime's CUDA provider as a plugin since 2026-11-28, and the call the
+  engine used fails with it. The engine now registers `libonnxruntime_providers_cuda.so`, or
+  `onnxruntime_providers_cuda.dll` on Windows, as it does AMD's module, by the names and rules of the hub's
+  `ort_plugin_eps.hpp`.
+- `provider_available(Cuda)` says whether that file lies beside the loaded ONNX Runtime. A missing module, a failed
+  registration and a card that is not there are `ProviderUnavailable` with the reason in `provider_error()`. A failed
+  registration was `SessionCreationFailed` without a reason.
+- A card without a CUDA kernel is named again. The plugin's error no longer holds the name
+  `cudaErrorNoKernelImageForDevice` that the probe looked for, so the texts now come from the hub's `lacks_cuda_kernel`.
+- `device_id` still is the card's number in CUDA, although the plugin lists the cards in the system's order.
+- The text generator registers the plugin before GenAI loads a model with `Cuda`. Unregistered, GenAI asks the module for
+  the entry it no longer has. Without the module `initialize` is `ProviderUnavailable` and `last_error()` names the file.
+- `check-clean-host-inference.sh` asks an NVIDIA package for `cuda` as it asks an AMD package for `migraphx`: without the
+  vendor's runtime the request must fail on the packaged module.
+- No NVIDIA card has run this yet (`BACKLOG.md`).
+
+### Changed (2026-12-25, a GPU package ships only after a run on a GPU)
+
+- A release took every GPU package that started on a runner without a GPU. It now ships one only with two receipts for
+  its exact bytes: the clean runner's, and one from the owner's machine, where ANTfrastructure's `gpu_hand_run.py` runs
+  the check. `release.yml` waits for the owner's approval and fails without them. The Linux arm64 packages for NVIDIA
+  no longer ship, because nobody has a machine to check them on, and a release no longer builds them.
+- `.github/gpu-packages.json` names the packages and their checks once, and `gpu-receipt.yml` files a receipt. The jobs
+  for self-hosted runners are gone, with the inputs `verify-gpu`, `promote-verified` and `amd-device-index` and our
+  scripts for the matrix, the producer's proof and the promotion. ANTfrastructure's workflows and scripts replace them.
+- `Test-GpuPackage.ps1` checks the finished Windows ZIP for both receipts. Those steps stood in the workflow, and
+  ANTfrastructure's `WindowsGpuPackageCheck.Common` has the ones that every repository needs. The clean runner now
+  starts the program from the ZIP, not from the build's folder.
+- `ci-gpu-candidate.sh` reads `GPU_VENDOR` instead of `GPU_VARIANT`, and checks the image with ANTfrastructure's
+  `check-gpu-image-runtime.sh`. That one also wants the ONNX Runtime headers, and for AMD the plugin's texts.
+- The build job now runs the clean host's commands with stand-ins before it pulls the image, and fails when one checks
+  nothing. ANTfrastructure's `gpu_packages.py` asks in the first job whether the pinned hub has what we call. CMake
+  asks it too, and the list is in `.github/gpu-packages.json`. `cmake/VerifyGpuPackagingHub.cmake` is gone.
+- A Windows GPU build uploads the folder `source-offer` beside its candidate, and the release collects it. A candidate
+  holds packages only, so FFmpeg's sources would otherwise stay behind. The build fails when the folder is missing.
+
+### Changed (2026-12-25, the hub puts GStreamer into the packages)
+
+- Linux: `CPackOptions.cmake` still names the plugins, and the hub's `gstreamer-bundle.sh` copies them, the plugin scanner
+  and the NSS modules. The packages hold the same GStreamer files. New: packing stops when an NSS module is missing.
+  Before, such a package was made, and its WebRTC streams carried no media.
+- The hub's launcher now unsets the host's GStreamer variables itself, so `isolate-package-gstreamer.sh`, which rewrote the
+  finished launcher, is gone.
+- The GPU packages take glibc's library names from the hub's list. It adds `libmvec` and the `libnss_*` modules, which must
+  come from the same glibc as the rest.
+- Windows: the build finds the image's plugins and scanner through the hub, and names an optional plugin that is missing.
+
+### Added (2026-12-25, the packages say where the source of their libraries is)
+
+- `THIRD-PARTY-NOTICES.txt` names, for each library under a GNU or Mozilla licence, the source of exactly the shipped
+  version and the patches of the image build. It gave the project's repository or homepage before. Libraries of Ubuntu
+  are listed with their source package. The install stops when an address is missing.
+- The Windows GPU packages carry the image's source offer for FFmpeg, x264 and x265 in `licenses/ffmpeg-source/`, and
+  the release carries the source archives. This needs an image that holds the offer; with an older one the workflow stops.
+
+### Changed (2026-12-25, the licences of the native libraries come from the hub)
+
+- `packaging/third-party/components.json` keeps only the file names of 23 libraries. Name, licence, addresses and texts
+  come from ANTfrastructure's licence catalogue, which took them from the upstream files of the shipped versions. The
+  16 texts under `packaging/third-party/texts/` are gone.
+- The notices change where those files say something else. GStreamer also has parts under LGPL-2.1, BSD and MIT, and the
+  list now says which. `intl-8.dll` is proxy-libintl under LGPL-2.0-or-later, not GNU gettext. AMD's plugin module names
+  the licences of the code linked into it.
+- DirectML's licence and third-party notices now travel along. The packages only linked to them before.
+- ONNX Runtime and OpenVINO also get the texts of pthreadpool, FXdiv, FP16, TernOCL and others, which their own notices
+  leave out.
+
+### Removed (2026-12-25, the placeholder licence text and the sponsor file's copy)
+
+- `LICENSE.rtf` held one sentence and no licence, and nothing read it. The MSI makes its RTF from `LICENSE`.
+- `.github/FUNDING.yml` is gone. GitHub shows the one in the account's public `.github` repository.
+
+### Changed (2026-12-25, the benchmark's load comes from the hub)
+
+- `quality-report.sh --perf-host` takes the prompt, the reply's length, the follow-up questions and the run counts from
+  ANTfrastructure's `perf-host.json`, as the other repositories do. The values are the same, so the baselines stay.
+
+### Changed (2026-12-25, one proof for the chain's ONNX Runtime)
+
+- The configure asks ANTfrastructure's `ChainOnnxRuntime.cmake` whether ONNX Runtime and GenAI are the family's own
+  build, and where AMD's plugin module is. `accelerantgine_assert_ort_chain_build` and
+  `accelerantgine_amdgpu_ep_module` are gone, and so are the suites and recipes that moved with them.
+- The proof is now a whole source path in the library, not only the folder. The image's libraries hold one.
+
+### Changed (2026-12-25, more comes from ANTfrastructure)
+
+- The eight shared C++ headers are read from the submodule through the hub's target `kataglyphis_native_headers`. Their
+  copies in `Src/` and `Test/common/` are gone.
+- `bundled_gstreamer.cpp` finds the library's folder with the hub's `module_directory`, in one loop for Linux and
+  Windows. `--gst_check` compares the plugin folders through the hub's `path_from_utf8`.
+- GCC builds no longer pass `-MMD`. It kept the submodule's headers out of the dependency files, so a changed header
+  would not have rebuilt the library. CMake writes these files itself.
+- The flags of the lint gates stand once, in the `[lint-gates]` table of `quality-report.toml`.
+- The Pester suites run on Linux in the hub's `cmake-product-pester.yml`, without the image.
+
+### Changed (2026-12-25, the GPU packaging follows the hub)
+
+- Three steps of `linux-gpu-candidate.yml` called ANTfrastructure's GPU actions at a commit of 31 October and missed
+  every later fix. They now call them at `develop`, as all other steps do.
+
+### Added (2026-12-25, the Windows GPU packages compare detections)
+
+- `scripts/windows/check_gpu_detector_parity.py` runs the demo of an unpacked Windows ZIP on one photo, on the CPU and
+  twice on the GPU, with ANTfrastructure's `check_detector_parity.py`. The Windows GPU job read only which provider ran,
+  so wrong detections would have passed. It now ends with this check, which also works by hand.
+- The AMD package of 3 November (0.0.3) passes it on an RX 9070 XT with DirectML.
+
+### Fixed (2026-12-25, a TOML config path that is a device or a folder)
+
+- `load_inference_config`, which reads the demo's `--config`, opened whatever existed. A folder was a `ParseError`, and
+  a terminal or another endless device could block it. Folders, devices, pipes and files that cannot be opened are now
+  `FileNotFound`, as `load_webrtc_config` has it.
+- Both loaders take the file check and `first_error` from the internal module `kataglyphis.config_file`.
+
+### Fixed (2026-12-25, the packages name spdlog and fmt)
+
+- Every package and the wheel link spdlog and the fmt it bundles, but the notices named neither. Both licence texts now
+  travel along.
+- The configure stops when linked code has no row in `packaging/third-party/components.json`, and names its licence
+  file. Until now only shipped files were checked, so such a gap went unnoticed.
+
+### Removed (2026-12-25, the configure no longer installs cxxbridge)
+
+- Without a `cxxbridge` on the host, the configure ran `cargo install cxxbridge-cmd` into the user's cargo folder, and
+  Corrosion used it. Now Corrosion builds the version `Src/rusty_code/Cargo.lock` names in each fresh build folder, as it
+  already did next to another version. The CMake variable `CXXBRIDGE_CMD_VERSION` is gone.
+
+### Removed (2026-12-25, GSL, which nothing used)
+
+- Every configure fetched Microsoft's GSL, and the library and three test suites linked it. No source includes a header
+  of it, so the fetch and the links are gone.
+
+### Fixed (2026-12-23, the riscv64 build finds the C++ standard module)
+
+- With the new CI image, CMake stopped at its first compiler check: `Cannot find source file: .../bits/std.cc`. The
+  map of the standard library's modules pointed nowhere. The ANTfrastructure pin moves to the commit that repairs it.
+
+### Fixed (2026-12-23, the x64 packages carry OpenVINO)
+
+- The amd64 CI image of 23 December links FFmpeg's `libavfilter` against OpenVINO, so packing stopped at the missing
+  `libopenvino_c.so`. The packages now bundle it, and the notices list OpenVINO with its licence texts.
+
+### Fixed (2026-12-23, the weekly link check has a start page)
+
+- `docs-linkcheck.yml` writes `docs/source/index.md` from the README first, as `ci-docs.sh` does. The page is no longer
+  tracked, so the check of 21 December ended at "unable to load the master document".
+- `ci-run-all.sh` loses `--release-appimage-out-dir`. It passed a flag `ci-release.sh` refuses, and no lane used it.
+
+### Fixed (2026-12-23, the PGO training finds its DLLs)
+
+- The first nightly training stopped with `0xC0000135`: `perfTestSuite.exe` lies beside `bin\`, which holds the engine,
+  ONNX Runtime and GStreamer. The hub's driver now puts that folder first on the path of each training run.
+
+### Changed (2026-12-23, two tests use the hub's stand-ins)
+
+- `test-static-analysis-gates.sh` runs `run-static-analysis-format.sh` over the hub's stand-in tools instead of its own.
+  It now also checks which folders clang-format, clang-tidy and IWYU read.
+- `WindowsGpuImagePreflight.Tests.ps1` takes its GPU image from the hub's fixture and tests only what
+  `Test-WindowsGpuImage.ps1` decides itself. The hub tests the comparison with the wheel.
+
+### Changed (2026-12-23, the Doxygen settings come from the hub)
+
+- `Doxyfile.in` names only this project's own settings, 9 lines instead of 2,883. The rest comes from the hub's
+  `Doxyfile.base`, which BeschleunigerBallett uses too. The API pages and all 1,777 graphs stay the same.
+- The documentation's version is the project's own. It said 1.3.
+- A debug build no longer runs Doxygen. `ci-docs.sh` does, or `cmake --build build --target doc_doxygen`.
+
+### Changed (2026-12-23, the hub checks the finished Linux GPU packages)
+
+- `verify-gpu-packages.sh` names the places of our files, and the hub's command of that name opens and checks the
+  packages. CPack's AppImage hook calls the same command, so an AMD AppImage without the plugin's texts now stops there.
+- A DEB for another architecture is refused.
+
+### Changed (2026-12-23, one check for the finished Windows GPU packages)
+
+- `Test-WindowsGpuPackages.ps1` lists each file of a package once. The hub's `Assert-PackagePayload` compares the ZIP,
+  the MSI and the MSIX with that list and refuses any other ONNX Runtime DLL.
+
+### Changed (2026-12-23, the finished Linux packages are checked by the hub)
+
+- The hub's hardening gate now looks into the packages itself, so our own script for it is gone. It also reads the
+  AppImage, which nothing checked before.
+- The release build installs the finished Flatpak and starts the program, its GStreamer check and the demo. Until now
+  nothing ever started it.
+
+### Changed (2026-12-23, the script suites run through the hub)
+
+- The lint workflow and the push hook run the script suites through the hub's shared runner, side by side, each with its
+  own temp folder and a time limit. A job and a loop of our own are gone.
+
+### Changed (2026-12-23, environment variables and test files come from the hub)
+
+- The log level and the suites' settings are read through the hub's `shared/native/environment.hpp` (asset
+  `environment-native`), an exact copy like the other shared headers.
+- Every test file and folder comes from the hub's `shared/native/temp_files.hpp` (asset `temp-files-native`), under a
+  name of its own. Three tests used a fixed folder, so two runs on one host shared it.
+- The test that every lane script refuses a host run starts each script now, through the hub's
+  `t_assert_container_only`. Before, it searched most of them for the call.
+
+### Fixed (2026-12-22, the MSIX carries every license text)
+
+- The MSIX lacked the notice of the Visual C++ runtime it ships. It now takes the bundle's whole `licenses` folder.
+- The Windows build compares every license text of the bundle with the ZIP, the MSI, the MSIX and, for the first time,
+  the NSIS setup. Before, it looked for the notice list and the two ONNX Runtime texts only, and never opened the setup.
+  ANTfrastructure's build driver does this now, so the check left this repository.
+
+### Changed (2026-12-22, the release check compares every license text)
+
+- `ci-release.sh` compares each text below the install tree's `share/licenses` with every DEB, tarball, Flatpak and
+  AppImage, 178 texts at the moment. Before, it compared four. An AppImage unpacks itself once for all of them, through
+  ANTfrastructure's `verify-package-licenses.sh`.
+
+### Fixed (2026-12-22, the demo starts from the MSIX)
+
+- Windows refused to start `AccelerANTgine_demo.exe` from the installed MSIX, because the manifest did not name it.
+  Now it does, and both programs have an alias: `AccelerANTgine` and `AccelerANTgine_demo` run from any shell.
+
+### Changed (2026-12-22, CI installs every Windows installer)
+
+- `windows-x64.yml` and `windows-arm64-cross.yml` install the MSI, the MSIX and the NSIS setup on a runner without the
+  build image, through ANTfrastructure's shared check. The demo must load the packaged ONNX Runtime there. Only the
+  arm64 setup was installed before.
+
+### Changed (2026-12-22, the GPU package checks run on the hub's functions)
+
+- `verify-gpu-packages.sh`, `profile-gpu-candidate.sh`, the detector parity check and `gpu-promotion-metadata.py` use
+  ANTfrastructure's checks for finished packages. An AMD package's ONNX Runtime is now proved against the image's wheel
+  in all three formats; the tarball and the DEB were compared with the image's CPU build before.
+- A packaged program sees no inherited `KATAGLYPHIS_*`, `ORT_*`, `MIGRAPHX_*` or `GST_*` setting at all. Before, lists
+  named the ones to clear.
+- `Test-WindowsGpuImage.ps1` and `Test-WindowsGpuPackages.ps1` use the hub's `Assert-ChainOrtGpuRuntime`. It covers the
+  DNNL provider that the images now have, and holds a bundle's ONNX Runtime licence texts to the wheel's.
+  `WindowsGpuCandidate.Common.psm1` is gone, and so is the preflight's `-ScratchRoot`.
+- `lint-gates.yml` runs the push hook's `pre-push-checks.sh` on each pull request: every suite in
+  `scripts/linux/tests/` but the one that needs a built demo. It had listed 18 of the 36 by name, and the suites of
+  the GPU scripts ran only in lanes that start by hand.
+- The staged Windows suites get ONNX Runtime GenAI through the hub's `Copy-ChainGenAiBeside`. This repository's own
+  function had the same name to PowerShell and is gone.
+- Fixed: with `promote-verified`, the clean-host job of `linux-gpu-candidate.yml` always failed. It then downloaded an
+  artifact that only a run without promotion uploads.
+
+### Changed (2026-12-22, build policy and analysis gates come from the hub)
+
+- `cmake/ProjectOptions.cmake` calls the hub's `myproject_set_exceptions` and `myproject_require_cpp_modules`, and the
+  hub names the clang-cl Debug runtime. What compiles stays the same in every Linux preset. The options
+  `myproject_ENABLE_GLOBAL_HARDENING` and `WINDOWS_CI`, which nothing set, are gone.
+- `kataglyphis_add_test_suites` picks the test suites of each build type, and the log level reaches spdlog through the
+  hub's `log_level.hpp`.
+- `run-static-analysis-format.sh` runs the hub's whole gates; `scan-build-cxx.sh` and its recipes moved there with them.
+  `--direct-analyze` is gone: it ran `clang++ --analyze` without the build's flags.
+  With `--build-dir`, the script now also writes a missing compile database there; it went to the preset's own folder,
+  and clang-tidy and IWYU then found none.
+- The AMD plugin's stand-ins are gone. The hub's AppImage step already leaves `libmigraphx-ep.so` alone, and its
+  `verify_plugin_ep_notices` compares the packaged licence texts with the image's.
+- `Start-Windows.ps1` leaves it to the hub to name the DLL a program could not find.
+
+### Changed (2026-12-22, PGO, coverage and the shared scripts come from the hub)
+
+- Release builds read a PGO profile again, and this time something writes it. `windows-pgo.yml` runs
+  `Build-Windows.ps1 -PgoTrain`, which builds clangcl-release instrumented (the new `Pgo` section), runs the perf suite
+  and uploads the merged `pgo\AccelerANTgine.profdata` as `AccelerANTgine-pgo-profile`. It runs in the nightly round,
+  on `[ci windows-pgo]` or `[ci pgo]`, and by hand. `windows-x64.yml` hands `develop`'s newest unexpired profile to its
+  build, never one from another branch or a fork. Without one, Release warns and builds without PGO.
+  `cmake/ProjectOptions.cmake` applies the hub's `myproject_apply_pgo`, which is OFF unless the driver sets it.
+- `windows-x64.yml` passes `-Coverage`: Debug is instrumented and its tests' line cover lands in `logs\coverage`
+  (the new `Coverage` section). The coverage step the port dropped on 2026-12-21 found no profile; this one does.
+- `-ContinueOnError` is back. It is the hub driver's: one local run lists every failed step and still exits 1.
+- `scripts/linux/run-in-container.sh` is the hub's `run-in-container-sh` template, declared in the manifest. Only its
+  `RUN_IN_CONTAINER_ARGS` line is this repository's.
+- `perf-host.sh` reads its text metrics' medians through the hub's `perf_text_median`.
+- The third-party notices come from the hub's tree reader (`third_party_notices_core.py`).
+  `scripts/packaging/third_party_notices.py` and its four lane recipes are gone.
+- `submodule-pins.yml` stops pinning Pester 6.2.0; the hub reads `PESTER_VERSION` from its `versions.env`. The
+  Windows Pester job is the hub's `cmake-product-pester.yml`, so its suites run at the hub's pin too, instead of a
+  copied 6.2.0. So does the Linux lane's Pester step.
+
+### Changed (the GPU package fixture's MSI comes from the hub)
+
+- `WindowsGpuPackageFixture.ps1` builds its MSI through ANTfrastructure's `WindowsMsiDatabase.Fixture.psm1`, which
+  OrchestrANT's DirectML test uses too. The hub pin moves to `2a12891f`, the first commit that has it.
+
+### Changed
+
+- The CI-image guard `require_container_run` is ANTfrastructure's `linux/scripts/lib/container-guard.sh`;
+  this repository's copy is gone. The hub pin moves to `8077d38`, the first commit that has it.
+
+### Changed (2026-12-21, the Windows build is the hub's driver)
+
+- `Build-Windows.ps1` hands its parameters to ANTfrastructure's `Invoke-CmakeProductBuild.ps1`, which reads
+  `Build-Windows.config.psd1`. The GStreamer, ONNX Runtime, GenAI and MSIX steps only this repo needs are hooks in
+  `scripts/windows/modules/Accelerant.BuildHooks.psm1`; `-OrtVariant` becomes the driver's variant. The hub moves to `ae4146f`.
+- The coverage step, which found no profile since the Debug preset leaves coverage off, and the PGO step, whose profile
+  nothing read, are gone, with `-SkipPGO`. So are `-SkipStaticAnalysis`, `-SkipScanBuild`, `-ContinueOnError` and
+  `-StopOnError`, which no step read.
+- The arm64 ASan suite's `tests.json` entry names `debug_crt`, so the hub's runner finds the debug CRT itself.
+- The MSIX input checks and the critical MSIX step are the driver's now; the Pester suites read the hooks, the settings
+  and the driver's plan instead of the script's text.
+
+### Changed (2026-12-21, the skip gate is the hub's report verifier)
+
+- `ci-run-all.sh --part skips` and `ci-build-and-test.sh` call the hub's `verify-test-reports.py --no-skips`, which
+  grades every JUnit report of the leg and fails on any skipped, disabled or not-run case. `check-junit-skips.py`
+  and its five recipes are gone; `test-junit-skip-gate.sh` feeds its fixtures to the hub's script and checks the
+  wiring, with three new recipes. The verifier also fails a report with a failed case or none that passed.
+- The hub moves to `f3f2f04`, which also lets `kataglyphis_crash_dump` be called from a sibling directory.
+
+### Changed (2026-12-21, the fetched dependencies are pinned in the hub)
+
+- Abseil, googletest, GSL and Corrosion come from the hub's `cmake/FamilyDependencies.cmake`. googletest is now its release
+  archive, whose digest GitHub publishes. The hub moves to `3c88216`.
+
+### Changed (2026-12-21, the CMake presets come from the hub)
+
+- `CMakePresets.json` inherits ANTfrastructure's hidden base presets; every other resolved value stays the same. Renamed
+  with the hub's spelling: `linux-debug-clang-tsan` is `linux-debug-tsan-clang` in `build-tsan-clang/`, and the test presets are
+  `test-<configure preset>`. `linux-release-clang` builds in `build/` unless `--build-dir` says otherwise.
+- The Windows lane runs the hub's `CMakePresets.Integrity.Tests.ps1`.
+
+### Fixed (2026-12-21, the static lane is green again)
+
+- `Test/fuzz/CMakeLists.txt` matches cmake-format again; the nightly static part had failed on it since 2026-12-18.
+
+### Changed (2026-12-21, the compiler flags come from the hub)
+
+- `cmake/ProjectOptions.cmake` calls ANTfrastructure's `myproject_apply_compiler_build_flags`, as BeschleunigerBallett does,
+  instead of its own copy. clang-cl builds now carry the hub's `-fms-compatibility-version` pin and drop `/RTC1` from Debug.
+- Coverage flags come once, from the hub's `Tests.cmake` through `myproject_options`. The second, tree-wide block in
+  `CMakeLists.txt` goes, so abseil, FuzzTest, googletest and the other dependencies are no longer instrumented.
+
+### Changed (2026-12-21, the Windows lane keeps its compiler cache)
+
+- `windows-x64.yml` passes `compiler-cache-key: x64-windows` and `Build-Windows.ps1` restores and saves the sccache directory,
+  so a nightly run on `develop` leaves its objects for the next run. Before, every Windows run compiled everything again.
+
+### Fixed
+
+- `AGENTS.md` sets `core.hooksPath` by absolute path, `"$(git rev-parse --show-toplevel)/…"`: the hub's lint gates warn that a relative one runs no hook in a linked worktree.
+- `test-ort-chain-proof.sh` folds CMake's wrapped error text before it matches a phrase, so the temp dir's length
+  no longer decides whether `is missing, so` straddles a line break and fails the run.
+
+### Changed (2026-12-17, FuzzTest comes from the hub)
+
+- FuzzTest, its options and the fuzz suite come from ANTfrastructure's `cmake/KataglyphisFuzzTest.cmake`,
+  which BeschleunigerBallett uses too. It fails the configure when the abseil pin is below FuzzTest's
+  `absl_TAG`. `cmake/fuzztest_compat/` goes: FuzzTest builds against abseil `20260817.0` without it. The
+  fuzzing tree's `-O1` comes from the hub, so `cmake/ProjectOptions.cmake` keeps `-O0` alone.
+- `fuzz.yml` calls the hub's reusable fuzz lane, and `scripts/linux/ci-fuzz.sh` gives way to the hub's
+  `linux/scripts/fuzztest-run.sh`; the kept corpus, its cache key, the schedule and the release gate stay.
+- Under clang-cl ASan, abseil and FuzzTest now build with the tree's ASan, like the fuzz suite, instead of
+  the suite dropping ASan to match them.
+- FuzzTest moves from `704efb3` (`release_2026-06-29`) to `9a8a033` on `main`, which `.gitmodules` now
+  tracks. The release reads an empty `std::vector<uint8_t>` corpus entry past its buffer, which
+  `PreprocessFuzz.NeverReadsOutsideTheBuffer` could store; upstream fixed it in `39e5d58`.
 
 ## [0.0.5] - 2026-12-16
 

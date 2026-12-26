@@ -2,7 +2,7 @@
 # Centralizes AST selections so absent or ambiguous build wiring fails each suite.
 Set-StrictMode -Version Latest
 Import-Module (Join-Path $PSScriptRoot '..\..\..\third_party\ANTfrastructure\windows\scripts\tests\TestHarness.psm1') `
-  -Function Get-TestAstCommands, Get-TestScriptAst, Get-TestCommandArguments -ErrorAction Stop
+  -Function Get-TestAstCommands, Get-TestScriptAst -ErrorAction Stop
 
 function Get-UniqueBuildAstNode {
   [CmdletBinding(DefaultParameterSetName = 'Filter')]
@@ -30,8 +30,9 @@ function Get-BuildFunctionBlock([string]$Name) {
   return [scriptblock]::Create((Get-BuildFunctionSource -Ast (Get-BuildScriptAst) -Name $Name))
 }
 
+# The hook module: Build-Windows.ps1 only hands its parameters to the hub's driver.
 function Get-BuildScriptAst {
-  param([string]$Path = (Join-Path $PSScriptRoot '..\Build-Windows.ps1'))
+  param([string]$Path = (Join-Path $PSScriptRoot '..\modules\Accelerant.BuildHooks.psm1'))
   return Get-TestScriptAst -ScriptPath $Path
 }
 
@@ -39,21 +40,6 @@ function Get-BuildScriptParameter($Ast, [string]$Name) {
   $parameters = @($Ast.ParamBlock.Parameters | Where-Object { $_.Name.VariablePath.UserPath -eq $Name })
   if ($parameters.Count -ne 1) { throw "Expected one script parameter '$Name', found $($parameters.Count)" }
   return $parameters[0]
-}
-
-function Get-SingleCommandArguments {
-  param([object[]]$Commands = @(), [Parameter(Mandatory)][string]$Failure)
-  if ($Commands.Count -ne 1) { throw $Failure }
-  return Get-TestCommandArguments -Command $Commands[0]
-}
-
-# Usage: one call among Commands whose named arguments equal Expected, or the matching failure.
-function Assert-SingleCommandArguments {
-  param([object[]]$Commands = @(), [Parameter(Mandatory)][hashtable]$Expected, [Parameter(Mandatory)][string]$CountFailure, [Parameter(Mandatory)][string]$ValueFailure)
-  $arguments = Get-SingleCommandArguments -Commands $Commands -Failure $CountFailure
-  foreach ($name in $Expected.Keys) {
-    if ($arguments.$name -ne $Expected[$name]) { throw $ValueFailure }
-  }
 }
 
 # Throws unless every marker occurs in Text, in the given order.
@@ -68,4 +54,4 @@ function Assert-TextOrder {
 }
 
 Export-ModuleMember -Function Get-UniqueBuildAstNode, Get-BuildFunctionSource, Get-BuildFunctionBlock, Get-BuildScriptAst,
-  Get-BuildScriptParameter, Get-SingleCommandArguments, Assert-SingleCommandArguments, Assert-TextOrder, Get-TestAstCommands
+  Get-BuildScriptParameter, Assert-TextOrder, Get-TestAstCommands

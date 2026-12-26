@@ -5,10 +5,9 @@ Build inside the Windows container, which synchronizes the artifacts back to the
 then run the built application and tests on the Windows host with PowerShell.
 
 The package build selects ONNX Runtime's original license and notices from the image wheel
-whose DLL matches the chain runtime byte for byte. The install tree, CPack ZIP and MSIX are
-checked for both texts. Every other component of the DLL closure is listed, with its license
-text, in ``THIRD-PARTY-NOTICES.txt`` under ``licenses/``, which the ZIP, MSI and MSIX are checked for;
-NSIS packs the same install tree but is not opened (:doc:`third_party_licenses`).
+whose DLL matches the chain runtime byte for byte. Every other component of the DLL closure is
+listed, with its license text, in ``THIRD-PARTY-NOTICES.txt`` under ``licenses/``. The ZIP, the MSI,
+the NSIS setup and the MSIX are each checked for every text of that folder (:doc:`third_party_licenses`).
 
 Build In The Container
 ----------------------
@@ -116,7 +115,9 @@ the commit suite, none in the compile and fuzz suites). Without staged suites it
 Build Script Responsibilities
 -----------------------------
 
-``scripts/windows/Build-Windows.ps1`` does more than compile:
+``scripts/windows/Build-Windows.ps1`` hands its parameters to ANTfrastructure's
+``Invoke-CmakeProductBuild.ps1``, which runs the steps ``Build-Windows.config.psd1`` lists. The steps only
+this repo needs are hooks in ``scripts/windows/modules/Accelerant.BuildHooks.psm1``. The build:
 
 - formats the CMake and C++ sources in place (``-SkipFormat`` skips both)
 - configures preset-driven builds
@@ -124,9 +125,6 @@ Build Script Responsibilities
   ANTfrastructure's G6 census) and the toolset's VC++ runtime beside each
   configuration's binaries
 - runs debug tests with ``ctest``
-- has an LLVM coverage step over ``Test\compile\default.profraw``, which finds
-  nothing today: the ``x64-ClangCL-Windows-Debug`` preset leaves
-  ``myproject_ENABLE_COVERAGE`` off
 - runs ``clang-tidy`` as a report, without ``-fix``
 - builds the Profile configuration, whose benchmarks run on the host: the container has no model
 - builds release packages and the portable bundle in ``dist\windows-x64``

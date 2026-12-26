@@ -53,8 +53,8 @@ library itself; ``Test/python`` tests the Python bindings.
        ``kataglyphis.output`` metadata behind ``Auto``, labels from the config,
        ``InvalidOutputShape``, the cut to the frame, and every decode case of
        ModelANT's contract through ``decode_detections``); the ORT thread count from the TOML config to the
-       session options; XNNPACK and DNNL running or ``ProviderUnavailable``; the MIGraphX plugin's module search,
-       registration guard and error paths, with a stand-in module in place of AMD's; GStreamer frames from ``videotestsrc`` and
+       session options; XNNPACK and DNNL running or ``ProviderUnavailable``; the CUDA and MIGraphX plugins' module
+       search, registration guard, card choice and error paths, with one stand-in for both modules; GStreamer frames from ``videotestsrc`` and
        ``fakesrc`` through ``appsink``, callbacks and state; the WebRTC stream
        config, its validation and a start against a refusing signalling server;
        both exports of the Rust crate, through cxx and ``extern "C"``
@@ -98,7 +98,7 @@ the GStreamer tests use ``videotestsrc`` and ``fakesrc``. A test that needs a
 GStreamer element the install lacks skips and names it; the WebRTC ones need
 ``webrtcsink`` (gst-plugins-rs), which the Linux image has and the Windows image
 has not. On Windows the staged suites allow exactly those six skips and the
-bundled scanner's case (``allowed_skips`` in ``Build-Windows.ps1``): any other
+bundled scanner's case (``AllowedSkips`` in ``Build-Windows.config.psd1``): any other
 skip, or a listed test that runs, fails the lane.
 
 Top-level CMake selects the suites by build type. Debug builds commit, compile and fuzz, plus
@@ -152,7 +152,7 @@ In the family image:
 **Coverage-guided fuzzing** is its own tree, ``linux-fuzz-clang`` (``build-fuzz/``):
 ``KATAGLYPHIS_FUZZING_MODE`` turns on FuzzTest's fuzzing mode, whose ASan and coverage flags then
 cover every target, so the preset turns the project's own sanitizers and coverage off (both together
-recursed in ASan on arm64, cab3934). ``bash scripts/linux/ci-fuzz.sh [3m] [logs/fuzz-corpus]``
+recursed in ASan on arm64, cab3934). ``bash third_party/ANTfrastructure/linux/scripts/fuzztest-run.sh --duration 3m``
 builds it and fuzzes each target for the given time, reading and growing one corpus directory per
 target (``FUZZTEST_TESTSUITE_IN_DIR`` and ``_OUT_DIR``), and fails when any target fails. After each
 target it minimises that directory (``FUZZTEST_MINIMIZE_TESTSUITE_DIR``), which keeps only the inputs that add
@@ -170,8 +170,8 @@ bindings, finalization and the full chain share the value-option parser in ``ci-
 It calls ANTfrastructure's ``parse_cli_value_options`` and keeps each script's own accepted
 options and defaults. Repeated options still use the last value, unknown options still fail,
 and a missing value now names its
-flag instead of producing Bash's ``shift`` error. The standalone regression runs before builds
-in the Linux lint workflow and writes its CI log under ignored ``logs/test-results/``:
+flag instead of producing Bash's ``shift`` error. Its suite runs on every pull request, with the
+other script suites. After a change to one of these scripts, you can also run it alone:
 
 .. code-block:: bash
 
@@ -188,7 +188,7 @@ in ``docs/coverage/``. ``check-coverage-floor.py`` then fails the lane below
 ``coverage floor: lines <n>% (minimum <floor>%), branches ...``. GCC also counts the
 demo program, so ``Test/commit`` runs its command-line refusal paths (``Demo.*``).
 
-``ci-run-all.sh`` runs ``check-junit-skips.py`` over every JUnit report of the leg:
+``ci-run-all.sh`` runs the hub's ``verify-test-reports.py --no-skips`` over every JUnit report of the leg:
 the ctest report, and on clang also the TSan report and the four pytest reports (wheel
 tests and text contract, GIL and free-threaded). A skipped
 or not-run testcase, a missing report or one without testcases fails the lane.
@@ -326,7 +326,7 @@ Choose the smallest validation path that still proves the change: a debug build 
 and fuzz targets, a profile build for benchmarks, a release build for packaging validation.
 
 - Linux debug correctness: ``cmake --preset linux-debug-clang``
-- Linux TSan validation: ``cmake --preset linux-debug-clang-tsan``
+- Linux TSan validation: ``cmake --preset linux-debug-tsan-clang``
 - Linux profile benchmarks: ``cmake --preset linux-profile-clang``
 - Windows debug/profile/release container builds: ``.\scripts\windows\Invoke-ContainerBuild.ps1``
 - Windows host execution:
@@ -360,21 +360,18 @@ malformed build script before checking its build steps.
 
 - **What runs:** cmake-format and clang-format everywhere, plus clang-tidy and ``scan-build`` on
   the Linux clang lane and clang-tidy in the Windows ``clangcl-debug`` build, over the files the
-  project actually compiles (``.ixx``, ``.cppm`` and ``.mxx`` included). ``clang++ --analyze``
-  runs only when asked for (``--direct-analyze``).
+  project actually compiles (``.ixx``, ``.cppm`` and ``.mxx`` included).
 - **Pinned formatter:** both platforms use ANTfrastructure's ``third_party/ANTfrastructure/quality/cmake-format/uv.lock``.
 - **Report, never fix:** clang-tidy runs without ``-fix`` on both platforms; the Linux
   findings go to ``logs/code-quality/clang-tidy.txt``. The script's last gate,
   ``sources-unchanged``, runs ``git diff --exit-code -- Src Test``.
-- **scan-build on a fresh tree:** it configures ``build-scan-build/`` uncached through
-  ``scripts/linux/scan-build-cxx.sh``, which restores the module ``@modmap`` files and
-  ``-pthread`` that ccc-analyzer drops, builds the library with ``--status-bugs`` and prints
+- **scan-build on a fresh tree:** the hub's ``code_quality_gate_scan_build`` configures
+  ``build-scan-build/`` uncached, builds the library and prints
   ``scan-build: <n> translation unit(s) analysed``. A finding, a unit the analyzer could not
   parse, or 0 units fails the lane.
-- **Rewrite or check:** cmake-format rewrites in place, and so does clang-format on Windows. On
-  Linux clang-format checks and does not rewrite: it covers every C/C++ file under ``Src/``,
-  ``Test/``, ``Bindings/`` and ``cmake/``, and fails the lane when one of them deviates from
-  ``.clang-format``.
+- **Rewrite or check:** on Windows cmake-format and clang-format rewrite in place. On Linux both
+  only check, and a file that deviates fails the lane; clang-format covers every C/C++ file under
+  ``Src/``, ``Test/``, ``Bindings/`` and ``cmake/``.
 - **One clang-format release:** the Linux gate grades with the clang-format of the hub's
   ``LLVM_RELEASE``, because each release formats differently. The hub's
   ``code_quality_require_pinned_clang_format`` looks in ``/usr/local/llvm-target/bin``, then on
@@ -382,7 +379,7 @@ malformed build script before checking its build steps.
   ``clang-format -i`` the gate's error names; the image's ``clang-format`` is that release.
 - **Every tool is a gate:** a tool that is not installed fails the lane rather than being
   skipped.
-- **Configs:** ``.clang-format`` and ``.cmake-format.yaml`` here are **shared** configs, and
+- **Configs:** ``.clang-format`` and ``.cmake-format.yaml`` here are shared configs, and
   ``scripts/linux/run-lint-gates.sh`` checks them against ANTfrastructure's copies (the rows of
   ``.antfrastructure-shared.manifest``): edit them upstream, not here. ``.clang-tidy``,
   ``gcovr.cfg`` and ``.pre-commit-config.yaml`` are this project's own on purpose; the

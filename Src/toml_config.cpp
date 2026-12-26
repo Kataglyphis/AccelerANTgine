@@ -3,11 +3,9 @@ module;
 #include <cstdint>
 #include <expected>
 #include <filesystem>
-#include <initializer_list>
 #include <limits>
 #include <string>
 #include <string_view>
-#include <system_error>
 #include <type_traits>
 #include <utility>
 #include <vector>
@@ -15,6 +13,7 @@ module;
 module kataglyphis.toml_config;
 
 import tomlplusplus;
+import kataglyphis.config_file;
 import kataglyphis.log;
 
 namespace kataglyphis::config {
@@ -88,16 +87,6 @@ namespace {
         return {};
     }
 
-    // The first refusal in field order; every key is still checked, so one run names the first problem.
-    auto first_error(std::initializer_list<std::expected<void, ConfigError>> results)
-      -> std::expected<void, ConfigError>
-    {
-        for (const auto &result : results) {
-            if (!result) { return std::unexpected(result.error()); }
-        }
-        return {};
-    }
-
     auto populate_model(const toml::table &model, ModelConfig &config) -> std::expected<void, ConfigError>
     {
         return first_error({
@@ -154,22 +143,9 @@ auto parse_inference_config(const std::string &toml_content) -> std::expected<In
 
 auto load_inference_config(const std::filesystem::path &config_path) -> std::expected<InferenceConfig, ConfigError>
 {
-    // The throwing overload aborts without exceptions; a path the system refuses (ENAMETOOLONG, EACCES) is not found.
-    std::error_code unreadable;
-    if (!std::filesystem::exists(config_path, unreadable)) {
-        if (unreadable) {
-            log::warning("config: {} cannot be read: {}", log::path_text(config_path), unreadable.message());
-        }
-        return std::unexpected(ConfigError::FileNotFound);
-    }
-
-    // toml++ reads a narrow path as UTF-8, and string() is the ANSI code page on Windows.
-    auto result = toml::parse_file(config_path.u8string());
-    if (!result) { return std::unexpected(ConfigError::ParseError); }
-
-    InferenceConfig config;
-    if (auto populated = populate_config(result, config); !populated) { return std::unexpected(populated.error()); }
-    return config;
+    const auto text = read_config_text(config_path);
+    if (!text) { return std::unexpected(text.error()); }
+    return parse_inference_config(*text);
 }
 
 }// namespace kataglyphis::config

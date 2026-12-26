@@ -27,6 +27,6 @@ for pair in 'cpu-1 migraphx-1' 'cpu-2 migraphx-2'; do
   if ! detector_evidence_compare "$left" "$right"; then status=1; fi
 done
 echo 'Comparing migraphx-1 with migraphx-2'
-if ! detector_evidence_compare migraphx-1 migraphx-2 --pairwise; then status=1; fi
+if ! detector_evidence_compare --pairwise migraphx-1 migraphx-2; then status=1; fi
 [[ $status -eq 0 ]] || exit "$status"
 echo "Diagnostic $mode passed; this does not establish release verification"

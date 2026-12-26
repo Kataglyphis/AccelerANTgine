@@ -13,7 +13,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 SPEC = importlib.util.spec_from_file_location(
-    "third_party_notices", ROOT / "scripts/packaging/third_party_notices.py"
+    "third_party_notices", ROOT / "third_party/ANTfrastructure/linux/scripts/06-packaging/third_party_notices_tree.py"
 )
 assert SPEC and SPEC.loader
 NOTICES = importlib.util.module_from_spec(SPEC)
@@ -89,7 +89,7 @@ class ModelNotices(unittest.TestCase):
         )
         command = [
             sys.executable,
-            str(ROOT / "scripts/packaging/third_party_notices.py"),
+            str(ROOT / "third_party/ANTfrastructure/linux/scripts/06-packaging/third_party_notices_tree.py"),
             "--manifest",
             str(manifest),
             "--root",
@@ -100,6 +100,8 @@ class ModelNotices(unittest.TestCase):
             "windows",
             "--repo",
             str(ROOT),
+            "--project",
+            "AccelerANTgine",
             "--project-license",
             "LICENSE",
         ]

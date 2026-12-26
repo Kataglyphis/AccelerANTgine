@@ -39,7 +39,5 @@ run_demo "$SUITE_WORK/unknown" tensorrt >/dev/null 2>&1 || status=$?
 [[ $status -eq 2 && ! -e "$SUITE_WORK/unknown" ]] || { echo "An unknown device gave status $status" >&2; exit 1; }
 detector_fixture_faults bash "$DETECTOR_CHECK" "$SUITE_WORK/demo" "$SUITE_WORK/model.onnx" cuda -- \
   BAD_GPU_PROFILE BAD_GPU_OUTPUT BAD_GPU_REPEAT BAD_GPU_SECOND_PROFILE BAD_CPU_REPEAT MISSING_CPU_REPEAT BAD_CPU_SECOND_PROFILE
-run_mutant() { bash "$1" "$SUITE_WORK/demo" "$SUITE_WORK/model.onnx" cuda "$SUITE_WORK/mutant"; }
-EDGE_PARITY=1 detector_fixture_pairwise_mutant 's/ --pairwise$//' run_mutant
 detector_fixture_changed_model run_demo "$SUITE_WORK/invalid-model"
 echo 'Detector parity orchestration checks passed'

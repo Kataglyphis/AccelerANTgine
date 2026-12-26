@@ -10,18 +10,15 @@ import pathlib
 import statistics
 import sys
 
-PROMPT = "Tell a short story about two cats on a sofa."
-TOKENS = 48
-TIMED_REPLIES = 5
-# A fixed five-turn chat: each turn sends every earlier message again, as TextGenerator.generate takes them.
-CHAT_TURNS = (
-    PROMPT,
-    "Give the grey cat a name.",
-    "What does the black cat do when the grey one sleeps?",
-    "Where do they go when it rains?",
-    "End the story in one sentence.",
-)
-CHAT_REPEATS = 3
+# The load every repository of the family times: third_party/ANTfrastructure/docs/fleet-health.md, "The shared load".
+LOAD_FILE = pathlib.Path(__file__).resolve().parents[2] / "third_party/ANTfrastructure/shared/contracts/perf-host.json"
+LOAD = json.loads(LOAD_FILE.read_text(encoding="utf-8"))["text"]
+PROMPT = LOAD["prompt"]
+TOKENS = LOAD["max_new_tokens"]
+TIMED_REPLIES = LOAD["timed_replies"]
+# Each turn sends every earlier message again, as TextGenerator.generate takes them.
+CHAT_TURNS = (PROMPT, *LOAD["follow_ups"])
+CHAT_REPEATS = LOAD["timed_chats"]
 
 
 def run(model: str) -> dict[str, float]:
@@ -67,20 +64,12 @@ def chat(model: str) -> dict[str, float]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Print the shared prompt or budget, or one run's figures as the last stdout line."""
+    """Print one run's figures as the last stdout line."""
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--model", help="a GenAI model directory")
-    ap.add_argument("--print-prompt", action="store_true")
-    ap.add_argument("--print-tokens", action="store_true")
+    ap.add_argument("--model", required=True, help="a GenAI model directory")
     ap.add_argument("--chat", action="store_true", help="replay CHAT_TURNS and time the first and the last turn")
     args = ap.parse_args(argv)
-    if args.print_prompt:
-        answer = PROMPT
-    elif args.print_tokens:
-        answer = str(TOKENS)
-    else:
-        answer = json.dumps(chat(args.model) if args.chat else run(args.model))
-    sys.stdout.write(answer + "\n")
+    sys.stdout.write(json.dumps(chat(args.model) if args.chat else run(args.model)) + "\n")
     return 0
 
 

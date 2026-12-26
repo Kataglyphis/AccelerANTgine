@@ -92,10 +92,10 @@ Cloned without submodules:
 Available Build Presets
 -----------------------
 
-``CMakePresets.json`` defines them per platform:
+They inherit the hub's hidden bases. ``CMakePresets.json`` defines them per platform:
 
 - Linux debug: ``linux-debug-clang``, ``linux-debug-GNU``
-- Linux thread sanitizer: ``linux-debug-clang-tsan``
+- Linux thread sanitizer: ``linux-debug-tsan-clang``
 - Linux fuzzing: ``linux-fuzz-clang``
 - Linux profile: ``linux-profile-clang``, ``linux-profile-GNU``
 - Linux RelWithDebInfo: ``linux-RelWithDebInfo-clang``, ``linux-RelWithDebInfo-GNU``
@@ -106,8 +106,8 @@ Available Build Presets
 - Windows RelWithDebInfo: ``x64-ClangCL-Windows-RelWithDebInfo``
 - Windows release: ``x64-ClangCL-Windows-Release``
 
-Most Linux presets share ``build/``; ``linux-debug-clang-tsan``, ``linux-fuzz-clang``,
-``linux-release-clang``, ``linux-riscv64-cross`` and every Windows preset have their own
+Most Linux presets share ``build/``; ``linux-debug-tsan-clang``, ``linux-fuzz-clang``,
+``linux-riscv64-cross`` and every Windows preset have their own
 (``binaryDir`` in ``CMakePresets.json``). When you switch compilers in ``build/``, configure with
 ``cmake --preset <name> --fresh``. From the directory you cloned the repo into:
 

@@ -15,21 +15,24 @@ set -euo pipefail
 [[ ( $# -eq 3 || $# -eq 5 ) && ( $1 == --onnx-only || $1 == --video-check ) ]]
 device=${!#}
 if [[ $# -eq 5 ]]; then [[ $2 == --model && $4 == --device ]]; else [[ $2 == --device ]]; fi
-[[ -z ${LD_LIBRARY_PATH+x} && -z ${ORT_AMDGPU_EP_ROOT+x} ]]
-if [[ $device == migraphx ]]; then
-  module="$(realpath -e "$(dirname "$0")/../lib/accelerantgine/libmigraphx-ep.so")"
+for name in LD_LIBRARY_PATH LD_PRELOAD LD_AUDIT ORT_DYLIB_PATH ORT_AMDGPU_EP_ROOT KATAGLYPHIS_ONNX_MODEL KATAGLYPHIS_ONNX_BACKEND; do [[ ! -v $name ]]; done
+if [[ $device != cpu ]]; then
+  case "$device" in
+    migraphx) provider=MIGraphX name=libmigraphx-ep.so ;;
+    cuda) provider=CUDAExecutionProvider name=libonnxruntime_providers_cuda.so ;;
+  esac
+  module="$(realpath -e "$(dirname "$0")/../lib/accelerantgine/$name")"
   [[ $1 == --onnx-only ]]
-  printf '%s migraphx\n' "${KATAGLYPHIS_BUNDLED_GLIBC:-host}" >>"$PROOF_DIR/modes"
+  printf '%s %s\n' "${KATAGLYPHIS_BUNDLED_GLIBC:-host}" "$device" >>"$PROOF_DIR/modes"
   case "${BAD_PLUGIN:-}" in
     cpu) echo 'Output 0 shape: [1, 300, 6] (1800 elements)'; exit 0 ;;
-    fallback) echo "[accelerantgine:error] MIGraphX from $module cannot run: no card" >&2; exit 0 ;;
-    image) echo '[accelerantgine:error] MIGraphX from /image/lib/libmigraphx-ep.so cannot run: no card' >&2 ;;
+    fallback) echo "[accelerantgine:error] $provider from $module cannot run: no card" >&2; exit 0 ;;
+    image) echo "[accelerantgine:error] $provider from /image/lib/$name cannot run: no card" >&2 ;;
     silent) ;;
-    *) echo "[accelerantgine:error] MIGraphX from $module cannot run: Failed to load library $module with error: libmigraphx_c.so.3: cannot open shared object file" >&2 ;;
+    *) echo "[accelerantgine:error] $provider from $module cannot run: Failed to load library $module with error: vendor.so: cannot open shared object file" >&2 ;;
   esac
   exit 1
 fi
-[[ $device == cpu ]]
 printf '%s %s\n' "${KATAGLYPHIS_BUNDLED_GLIBC:-host}" "$1" >>"$PROOF_DIR/modes"
 if [[ $1 == --onnx-only ]]; then
   if [[ ${BAD_OUTPUT:-0} == 1 ]]; then echo 'bad shape'; else echo 'Output 0 shape: [1, 300, 6] (1800 elements)'; fi
@@ -54,6 +57,7 @@ STUB
 chmod +x "$work/usr/bin/AccelerANTgine_demo" "$work/bin/ldd" "$work/fake.AppImage"
 export PATH="$work/bin:$PATH"
 export LD_LIBRARY_PATH=/untrusted KATAGLYPHIS_BUNDLED_GLIBC=unexpected
+export LD_PRELOAD='' LD_AUDIT='' ORT_DYLIB_PATH=/untrusted KATAGLYPHIS_ONNX_MODEL=/untrusted KATAGLYPHIS_ONNX_BACKEND=unexpected
 bash "$check" --demo "$work/usr/bin/AccelerANTgine_demo" "$work/model.onnx"
 bash "$check" --appimage "$work/fake.AppImage" "$work/model.onnx"
 [[ "$(cat "$work/modes")" == $'host --onnx-only\nhost --video-check\n1 --onnx-only\n1 --video-check\nhost --onnx-only\nhost --video-check\n1 --onnx-only\n1 --video-check' ]]
@@ -81,17 +85,24 @@ if bash "$check" --demo "$work/usr/bin/AccelerANTgine_demo" "$work/missing.onnx"
   echo 'A missing model unexpectedly passed' >&2
   exit 1
 fi
-# An AMD package: without the AMD runtime the named device must fail on the package's own module, on both loaders.
-touch "$work/usr/lib/accelerantgine/libmigraphx-ep.so"
+# A GPU package: without the vendor's runtime the named device must fail on the package's own module, on both loaders.
 export ORT_AMDGPU_EP_ROOT=/image
-rm "$work/modes"
-bash "$check" --demo "$work/usr/bin/AccelerANTgine_demo" "$work/model.onnx"
-bash "$check" --appimage "$work/fake.AppImage"
-[[ "$(cat "$work/modes")" == $'host --onnx-only\nhost --video-check\nhost migraphx\n1 --onnx-only\n1 --video-check\n1 migraphx\nhost --onnx-only\nhost --video-check\nhost migraphx\n1 --onnx-only\n1 --video-check\n1 migraphx' ]]
-for fault in cpu fallback image silent; do
-  if BAD_PLUGIN=$fault bash "$check" --demo "$work/usr/bin/AccelerANTgine_demo" "$work/model.onnx" >/dev/null 2>&1; then
-    echo "A migraphx request answered as '$fault' unexpectedly passed" >&2
-    exit 1
-  fi
+for package in migraphx:libmigraphx-ep.so cuda:libonnxruntime_providers_cuda.so; do
+  device="${package%%:*}" module="$work/usr/lib/accelerantgine/${package#*:}"
+  touch "$module"
+  rm "$work/modes"
+  bash "$check" --demo "$work/usr/bin/AccelerANTgine_demo" "$work/model.onnx"
+  bash "$check" --appimage "$work/fake.AppImage"
+  for _ in demo appimage; do
+    for loader in host 1; do printf '%s\n' "$loader --onnx-only" "$loader --video-check" "$loader $device"; done
+  done >"$work/expected"
+  cmp "$work/expected" "$work/modes"
+  for fault in cpu fallback image silent; do
+    if BAD_PLUGIN=$fault bash "$check" --demo "$work/usr/bin/AccelerANTgine_demo" "$work/model.onnx" >/dev/null 2>&1; then
+      echo "A $device request answered as '$fault' unexpectedly passed" >&2
+      exit 1
+    fi
+  done
+  rm "$module"
 done
 echo 'Clean-host inference checks passed.'

@@ -19,8 +19,8 @@ BUILD_DIR="build"
 BUILD_TYPE="Debug"
 GCC_DEBUG_PRESET="linux-debug-GNU"
 CLANG_DEBUG_PRESET="linux-debug-clang"
-CLANG_TSAN_PRESET="linux-debug-clang-tsan"
-TSAN_BUILD_DIR="build_tsan"
+CLANG_TSAN_PRESET="linux-debug-tsan-clang"
+TSAN_BUILD_DIR="build-tsan-clang"
 # Empty means <build-dir>/profraw; ci-coverage.sh must read the same directory.
 PROFRAW_DIR=""
 
@@ -86,7 +86,7 @@ ctest_with_junit() {
 }
 ctest_with_junit "${BUILD_DIR}" "${WORKSPACE_DIR}/docs/test_results.xml"
 # The image carries every Linux dependency, so a skip here means one went missing; ctest marks gtest's [  SKIPPED ].
-python3 "${_SCRIPT_DIR}/check-junit-skips.py" "${WORKSPACE_DIR}/docs/test_results.xml" \
+python3 -I "$(antfrastructure_path linux/scripts/02-toolchain/python/verify-test-reports.py)" --no-skips --junit "${WORKSPACE_DIR}/docs/test_results.xml" \
   || die "A test skipped on Linux (listed above): a dependency the image should carry is missing."
 
 if [[ "${COMPILER}" == "clang" ]]; then

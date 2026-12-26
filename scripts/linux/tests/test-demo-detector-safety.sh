@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 # Check that the detector diagnostic preserves existing image and profile paths.
+
+# suite-runner: Test/golden/CMakeLists.txt
 set -euo pipefail
 # shellcheck source=../lib/detector-evidence.sh
 source "$(dirname "${BASH_SOURCE[0]}")/../lib/detector-evidence.sh"

@@ -47,7 +47,6 @@ target_link_libraries(
          myproject_options
   PRIVATE gtest_main
           gtest
-          GSL
           spdlog
           ${PROJECT_NAME})
 

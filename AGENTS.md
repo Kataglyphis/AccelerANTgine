@@ -9,16 +9,13 @@ the result. Its surfaces are a C API, Python bindings and a CLI. Most sources ar
 
 | Path | What lives there |
 | --- | --- |
-| `Src/` | The library. Modules: `onnx_inference_engine`, `yolo_detector`, `gstreamer_pipeline`, `gstreamer_runtime`, `webrtc_streamer`, `toml_config`, `config_loader`, `inference_lib`, `text_generation`, `execution_provider`, `config_error`, `log`, `kataglyphis_c_api`. The Rust crate `Src/rusty_code/`. The CLI (`cli_main.cpp`) and the demo (`inference_demo.cpp`) build only at top level |
+| `Src/` | The library. Modules: `onnx_inference_engine`, `yolo_detector`, `gstreamer_pipeline`, `gstreamer_runtime`, `webrtc_streamer`, `toml_config`, `config_loader`, `inference_lib`, `text_generation`, `execution_provider`, `config_error`, `config_file`, `log`, `kataglyphis_c_api`. The Rust crate `Src/rusty_code/`. The CLI (`cli_main.cpp`) and the demo (`inference_demo.cpp`) build only at top level |
 | `Bindings/python/` | The nanobind module `kataglyphis_inference`; its tests are in `Test/python/` |
 | `Test/` | The C++ suites `commit`, `compile`, `fuzz`, `golden` and `perf`; `common/` generates their ONNX models; `contract/` holds the text contract sources |
 | `cmake/` | This project's CMake policy only; every other module resolves from the hub |
 | `scripts/linux/`, `scripts/windows/` | Thin wrappers over hub drivers, and this project's payload |
-| `third_party/ANTfrastructure/` | The hub submodule: every reusable script, module and doc |
+| `third_party/ANTfrastructure/` | The hub submodule: every reusable script, module and doc, and the shared C++ headers (`shared/native/`) |
 | `third_party/ModelANT/` | The pinned, data-only inference contract the C++ tests read |
-
-OmniAccelerANT's plugin `packages/kataglyphis_native_inference` adds this checkout with
-`add_subdirectory()`; its apps see a change only after its pin bump.
 
 ## 2. What ANTfrastructure owns — links only
 
@@ -48,11 +45,12 @@ Builds are supported only against the recorded submodule gitlinks.
 update the gitlink and fix the fallout in the same change. `submodule-pins.yml` checks the pins, not
 the couplings below.
 
-- Keep the abseil `FetchContent` pin in `third_party/CMakeLists.txt` at or above the `absl_TAG` of
-  `third_party/FUZZTEST/cmake/BuildDependencies.cmake`. This declaration wins, and an older Abseil lacks
-  `absl::random_mocking_access`, which FuzzTest links. Re-check `cmake/fuzztest_compat/` on every move.
+- The hub's `FamilyDependencies.cmake` pins Abseil; keep it at or above the `absl_TAG` of
+  `third_party/FUZZTEST/cmake/BuildDependencies.cmake`. The hub's declaration wins, and an older Abseil lacks
+  `absl::random_mocking_access`, which FuzzTest links. `KataglyphisFuzzTest.cmake` fails the configure below it.
 - Move a FetchContent URL and its `URL_HASH SHA256=` together by hand; Renovate skips hashed archives.
   A stale hash fails configure with `does not match expected value`.
+- Bump the hub's clang-cl `-fms-compatibility-version` pin with the image's VC Tools.
 - Initialise submodules with `--recursive`: the docs theme comes from the hub's nested DocumANTation.
 - A ModelANT contract bump keeps the preprocessing and decode replays. Never regenerate expected tensors or boxes from the code under test.
 
@@ -66,9 +64,9 @@ Each rule's why: [`engineering_notes.md`](docs/source/engineering_notes.md), unl
 - Append new error enum values, and export them in the Python bindings.
 - Keep asynchronous errors observable: `last_error()`, `set_error_callback`, `has_ended()`, `stream_error()`.
 - The C API (`Src/kataglyphis_c_api.h`, `kataglyphis_export.h`) is the ABI. Append to `kataglyphis_text_options`, guard by `struct_size`, update the `Test/compile` asserts ([text generation](docs/source/text_generation.rst)).
-- Note every C ABI change in `CHANGELOG.md`; it breaks OmniAccelerANT, which no build here sees.
+- Note every C ABI change in `CHANGELOG.md`.
 - A missing execution provider is `ProviderUnavailable`, never a silent CPU session.
-- Never edit `Src/ort_plugin_eps.hpp`: it is the hub's MIGraphX policy. Register MIGraphX once, never unregister it.
+- `third_party/ANTfrastructure/shared/native/ort_plugin_eps.hpp` is the plugin policy, CUDA and MIGraphX. Register each once, never unregister it.
 - Edit the COCO names in the hub. Quote every pipeline path with `quote_pipeline_value`.
 - Log from `Src/` through `kataglyphis::log`; never `g_print`, `printf` or `std::cout`.
 - ONNX Runtime is required and must be the family's chain build; never add a fallback or a download hint.
@@ -93,7 +91,7 @@ Each rule's why: [`engineering_notes.md`](docs/source/engineering_notes.md), unl
 - A new pipeline element goes into `locate_elements()`, `_gst_plugins` in `cmake/CPackOptions.cmake` and `Get-ImageGStreamerPackagePlugins`.
 - Never set `GST_REGISTRY_FORK=no` for a package with plugins.
 - Stage Windows media DLLs only through `Copy-BuildMediaRuntime`; never add a second copier.
-- Keep the DEB, tarball and AppImage checks of the Linux GPU profile required.
+- The Linux GPU check covers the DEB, tarball and AppImage. No GPU package ships without its receipts.
 - Track no model and no LFS; models come through `models/models.lock`. `images/Engine_logo.bmp` is the one binary.
 - Refactor a PowerShell function over the `powershell-quality.yml` limits; never raise a limit ([development workflow](docs/source/development_workflow.rst)).
 
@@ -113,7 +111,8 @@ Each rule's why: [`engineering_notes.md`](docs/source/engineering_notes.md), unl
 | Windows build | `pwsh -NoProfile -File .\scripts\windows\Invoke-ContainerBuild.ps1` | Windows host |
 | Windows host run | `pwsh -NoProfile -File .\scripts\windows\Start-Windows.ps1 -Config Debug` | Windows host |
 
-- Set the hooks once per clone: `git config core.hooksPath third_party/ANTfrastructure/shared/linux/templates/git-hooks`.
+- Hooks, once per clone:
+  `git config core.hooksPath "$(git rev-parse --show-toplevel)/third_party/ANTfrastructure/shared/linux/templates/git-hooks"`.
 - Run `.pre-commit-config.yaml` by hand; pre-commit cannot install beside `core.hooksPath`.
 - Fix a regressed quality verdict on `develop`, or record it in `BACKLOG.md`, before feature work.
 - Run `quality-report.sh --perf-host` as a `systemd-run --user` unit; it refuses a busy host.
@@ -123,15 +122,15 @@ Each rule's why: [`engineering_notes.md`](docs/source/engineering_notes.md), unl
 
 Programs: `AccelerANTgine_cli` and `AccelerANTgine_demo`. Workflows, each described in
 [`ci.md`](docs/source/ci.md): `linux-x64.yml`, `linux-arm64.yml`, `reusable-linux.yml`,
-`linux-riscv64.yml`, `windows-x64.yml`, `windows-arm64-cross.yml`, `lint-gates.yml`,
+`linux-riscv64.yml`, `windows-x64.yml`, `windows-pgo.yml`, `windows-arm64-cross.yml`, `lint-gates.yml`,
 `submodule-pins.yml`, `powershell-quality.yml`, `on-request.yml`, `nightly.yml`, `release.yml`,
 `codeql.yml`, `mutations.yml`, `cxx-mutations.yml`, `fuzz.yml`, `docs-linkcheck.yml`, `retry-disk-refusal.yml`,
 `code-quality-report.yml`, `security-audit.yml`, `python-static.yml`, `python-refactor.yml`,
-`renovate-entrypoint.yml`, `linux-gpu-candidate.yml`, `windows-gpu-candidates.yml`.
+`renovate-entrypoint.yml`, `linux-gpu-candidate.yml`, `windows-gpu-candidates.yml`, `gpu-receipt.yml`.
 
 ## 6. Docs owned by this repo
 
-`run-lint-gates.sh --agents-drift` holds this file to the tree: fix a finding by naming the thing.
+`run-lint-gates.sh` holds this file to the tree: fix a finding by naming the thing.
 Update the docs in the same PR as the behaviour.
 
 | Page | Topic |

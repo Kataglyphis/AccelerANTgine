@@ -361,7 +361,8 @@ struct TextGenerator::Impl
     // Read without the mutex: a caller asking during a generation, from its own callback even, must not wait for it.
     std::atomic<bool> ready{ false };
 
-    auto load(const std::filesystem::path &model_dir, const char *name) -> std::expected<void, TextGenError>;
+    auto load(const std::filesystem::path &model_dir, ExecutionProvider provider, const char *name)
+      -> std::expected<void, TextGenError>;
     auto run(const std::vector<ChatMessage> &messages, const GenerationOptions &options, const TextCallback &on_text)
       -> std::expected<GenerationResult, TextGenError>;
     auto prompt_tokens(const std::vector<ChatMessage> &messages) const -> std::expected<Sequences, TextGenError>;
@@ -587,7 +588,7 @@ auto TextGenerator::initialize(const std::filesystem::path &model_dir, Execution
     if (!name) { return std::unexpected(name.error()); }
     const std::unique_lock lock(impl_->mutex);
     last_genai_failure().clear();
-    auto loaded = impl_->load(model_dir, *name);
+    auto loaded = impl_->load(model_dir, provider, *name);
     impl_->state.failure = loaded ? std::string{} : std::exchange(last_genai_failure(), {});
     return loaded;
 }
@@ -603,7 +604,7 @@ KATAGLYPHIS_CPP_API auto text_intra_op_threads(const std::filesystem::path &mode
     return std::clamp(inference::shipped_ort_threads() / 2, 1, kMaxTextThreads);
 }
 
-auto TextGenerator::Impl::load(const std::filesystem::path &model_dir, const char *name)
+auto TextGenerator::Impl::load(const std::filesystem::path &model_dir, ExecutionProvider provider, const char *name)
   -> std::expected<void, TextGenError>
 {
     const GenaiApi *genai = load_api();
@@ -615,6 +616,12 @@ auto TextGenerator::Impl::load(const std::filesystem::path &model_dir, const cha
         return std::unexpected(TextGenError::ModelLoadFailed);
     }
     const Config config{ raw_config, { genai } };
+    // GenAI's "cuda" takes ONNX Runtime's registered plugin; unregistered, it asks the module for an entry it lacks.
+    if (auto registered = inference::register_plugin(provider); !registered) {
+        log::error("ONNX Runtime GenAI: {}", registered.error());
+        last_genai_failure() = std::move(registered.error());
+        return std::unexpected(TextGenError::ProviderUnavailable);
+    }
     if (!succeeded(*genai, genai->ConfigClearProviders(config.get()), "providers")
         || (name != nullptr && !succeeded(*genai, genai->ConfigAppendProvider(config.get(), name), name))) {
         return std::unexpected(TextGenError::ProviderUnavailable);

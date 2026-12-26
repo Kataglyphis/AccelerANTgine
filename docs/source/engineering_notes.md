@@ -22,8 +22,8 @@ the demo's `--detector-image` wrote. `ci-build-and-test.sh` fetches `models/mode
 native Linux Debug lanes, and a missing model fails. A channel-swapped `preprocess_frame` drops a cat and
 fails it.
 
-The C API's `kataglyphis_add` reaches the Windows plugin through the header and the Linux plugin through
-`import kataglyphis.c_api;`, beside the text generator. `quote_pipeline_value` (`gstreamer_pipeline.ixx`) wraps
+The C API's `kataglyphis_add` reaches an embedder through the header or through `import kataglyphis.c_api;`,
+beside the text generator. `quote_pipeline_value` (`gstreamer_pipeline.ixx`) wraps
 each source, device and model value. The description functions beside each `create_*` builder let a test see
 the text a `" ! "` path produces, on a host without the elements.
 
@@ -31,32 +31,38 @@ Every non-CPU provider request checks `provider_available()` first. A listed CPU
 register, such as DNNL without `libdnnl.so.3`, is `ProviderUnavailable` too, with ORT's reason in
 `provider_error()`.
 
-## MIGraphX
+## The plugin providers: CUDA and MIGraphX
 
-The hub's `Src/ort_plugin_eps.hpp` holds the path and registration policy. `Src/ort_plugin.hpp` only maps a
-provider to its hub row. `MigraphX` is the only row, and CUDA keeps its in-tree loading until the hub
-publishes its new NVIDIA image.
+The hub's `ort_plugin_eps.hpp` holds each plugin's names and the path and registration policy.
+`Src/ort_plugin.hpp` only maps a provider to its hub row.
 
-- The module is `$ORT_AMDGPU_EP_ROOT/lib/libmigraphx-ep.so` when that variable is not empty. A root without
+- CUDA's module is ONNX Runtime's own `libonnxruntime_providers_cuda.so` or `onnxruntime_providers_cuda.dll`. No
+  variable names a place for it: it lies beside the loaded ONNX Runtime file. The NVIDIA images build it without
+  `GetProvider`, so `SessionOptionsAppendExecutionProvider_CUDA` fails with it. Never go back to that call.
+- AMD's module is `$ORT_AMDGPU_EP_ROOT/lib/libmigraphx-ep.so` when that variable is not empty. A root without
   it is an error, never a fallback. With the variable empty it is beside the loaded ONNX Runtime file,
   resolved through links such as `/opt/opencv5/lib`, where a package carries it. Every image but
   `:latest-rocm` sets the variable to nothing, so test the value, never whether it is set.
 - AMD's module takes the name `MIGraphX` as its own, so devices, sessions and ONNX Runtime profiles say
-  `MIGraphX`, no longer `MIGraphXExecutionProvider`. A registration ends with the process's last `Ort::Env`.
-  The engine keeps one reference for good after the first one, and that reference owns the one
-  `PluginRegistry`. A name another library of the process registered first is used as it is
-  (`reuse_existing`). One loaded ONNX Runtime has one environment for all of them, and it refuses a name a
-  second time.
-- The plugin fails on an option it does not list (`migraphx_mem_limit` is gone). It also fails on an `ep.*`
+  `MIGraphX`, no longer `MIGraphXExecutionProvider`. CUDA's stays `CUDAExecutionProvider`.
+- A registration ends with the process's last `Ort::Env`. The engine keeps one reference for good after the
+  first one, and that reference owns the one `PluginRegistry`. A name another library of the process registered
+  first is used as it is (`reuse_existing`). One loaded ONNX Runtime has one environment for all of them, and it
+  refuses a name a second time.
+- AMD's plugin fails on an option it does not list (`migraphx_mem_limit` is gone). It also fails on an `ep.*`
   entry that a failed by-name append leaves behind.
-- `GetAvailableProviders` never lists a plugin. `provider_available()` answers with the module on disk,
-  which says nothing about a card. A missing module, a failed registration and a device that is not offered
-  are each `ProviderUnavailable`, with what was looked for in `provider_error()`.
-- `Test/common/plugin_ep_stub.cpp` is a stand-in module, not AMD's. It proves the engine's calls against the
-  real ONNX Runtime on every Linux lane and nothing about a card.
+- CUDA's plugin lists the cards in the system's order, which need not be CUDA's. The hub's registry therefore
+  takes the device whose `cuda_device_id` is the requested index.
+- `GetAvailableProviders` never lists AMD's plugin, and it lists CUDA's even without the module.
+  `provider_available()` answers with the module on disk, which says nothing about a card. A missing module, a
+  failed registration and a device that is not offered are each `ProviderUnavailable`, with what was looked for
+  in `provider_error()`.
+- `Test/common/plugin_ep_stub.cpp` stands in for both modules. It proves the engine's calls against the real
+  ONNX Runtime on every Linux lane and nothing about a card. CUDA's tests start the program anew with a copy of
+  the runtime that has the stand-in beside it, the only place the module is looked for.
 - Package checks unset `ORT_AMDGPU_EP_ROOT`, since inside the rocm image they would otherwise load the
-  image's module. On a clean host `check-clean-host-inference.sh` requires `--device migraphx` to fail on
-  the packaged module.
+  image's module. On a clean host `check-clean-host-inference.sh` requires a GPU package's own device to fail
+  on the packaged module.
 
 ## ONNX Runtime's one source
 
@@ -75,24 +81,19 @@ goes through the hub's G6 census, through `Assert-ChainOrtTree` in `WindowsOrtPa
 
 The census wants every ORT binary to be the image's chain build, byte for byte, with `onnxruntime.dll`
 beside the exe or in the package's `_libs`. It allows no ORT-family DLL that the chain ORT or GenAI install
-has not got. `Build-Windows.ps1` and `Build-PythonBindings.ps1` stop, naming the hub commit, while the pinned
-hub predates that module.
+has not got. `Build-PythonBindings.ps1` stops, naming the hub commit, while the pinned hub predates that module.
 
 ## Static analysis
 
 clang-tidy runs without `-fix` on Linux and in `Build-Windows.ps1` and writes
 `logs/code-quality/clang-tidy.txt`, the quality report's clang-tidy metric.
-`run-static-analysis-format.sh` ends with `git diff --exit-code -- Src Test` on both compilers. scan-build
-configures a fresh, uncached `build-scan-build/` through `scan-build-cxx.sh`, since ccc-analyzer drops
-CMake's module `@modmap` files and `-pthread`. It runs with `--status-bugs` and fails on a unit it could not
-analyse or on 0 analysed units. Run it on a clean worktree: an unstaged edit under `Src/` or `Test/` fails
-the last gate.
+`run-static-analysis-format.sh` ends with `git diff --exit-code -- Src Test` on both compilers, so run it on a
+clean worktree. The format checks, clang-tidy, IWYU and scan-build are the hub's `code_quality_gate_*`
+([whole gates](https://github.com/Kataglyphis/ANTfrastructure/blob/develop/docs/cpp-and-python-tooling.md#whole-gates-for-a-project)),
+which BeschleunigerBallett runs too. scan-build analyses the library in a fresh `build-scan-build/`.
 
 A GCC-generated `compile_commands.json` carries C++ module flags clang-tidy cannot parse. Re-enabling
-clang-tidy for GCC produces a wall of parse errors, not findings. Two analyses stay local rather than going
-upstream: `scan-build` (the pinned LLVM's), which the clang lane runs, and `clang++ --analyze`, which runs
-only under `--direct-analyze`. No other hub consumer runs them, and one consumer does not justify moving code
-upstream.
+clang-tidy for GCC produces a wall of parse errors, not findings.
 
 ## LLVM tools
 
@@ -127,7 +128,7 @@ into the `.so` without a word. clang is not affected.
 ## Coverage
 
 `myproject_ENABLE_COVERAGE` defaults OFF, so `linux-debug-clang` sets it ON, and so does
-`linux-debug-GNU` for gcovr. `linux-debug-clang-tsan` inherits `linux-clang`, not that preset, and stays
+`linux-debug-GNU` for gcovr. `linux-debug-tsan-clang` does not inherit `kataglyphis-coverage` and stays
 uninstrumented. `gtest_discover_tests` runs every test case as its own process. `ci-build-and-test.sh`
 therefore points `LLVM_PROFILE_FILE` at `<build>/profraw/%p.profraw`, emptied first, for the ctest and fuzz
 runs. `ci-coverage.sh` merges every file there into one indexed profile before the hub's
@@ -162,7 +163,7 @@ has.
 
 ctest counts a gtest `[  SKIPPED ]` as passed in its "100% tests passed" line. `ci-build-and-test.sh` thus
 fails the lane on any `<skipped>` in its JUnit file and names the tests: the image carries every element, so
-a skip there means one went missing. `ci-run-all.sh` then runs `check-junit-skips.py` over every report of
+a skip there means one went missing. `ci-run-all.sh` then runs the hub's `verify-test-reports.py --no-skips` over every report of
 the leg (`ci_junit_reports`). That is ctest, and on clang also the TSan ctest and all four pytest reports,
 the wheel tests and the text contract per ABI. A skipped, not-run or missing report fails. On Windows the
 staged manifest lists the six `webrtcsink` tests and the bundled scanner case as the commit suite's
@@ -210,9 +211,8 @@ hub's `Invoke-RepoContainerBuild.ps1`, which owns the plumbing. The default is a
 per-lane build container at `C:\ws`; `-UseBindMount` opts into a bind mount, `-FreshContainer` resets, and
 `-WhatIf` prints the in-container command without building. Build output goes to the console and `logs/`.
 Mounting over an image directory fails at CreateComputeSystem on host and image OS-build skew. `Build-Windows.ps1` exits 1 on an error outside every build step.
-`scripts/windows/modules/` holds only `WindowsGpuCandidate.Common`, the GPU candidate checks' shared steps.
-A copied check carries it beside the script and still resolves the hub modules, so
-`Test-WindowsGpuCleanHost.ps1` needs the submodule its workflow steps already check out.
+`scripts/windows/modules/` holds `Accelerant.BuildHooks`, the hooks `Build-Windows.ps1` gives the hub's driver.
+`Test-WindowsGpuCleanHost.ps1` loads hub modules, so it needs the submodule its workflow steps already check out.
 
 ## Profiling
 
@@ -254,7 +254,7 @@ The hub hands ty its quality environment (`pytest`) and the pinned docs theme (`
 
 ## Packages
 
-`cmake/ThirdPartyNotices.cmake` runs `scripts/packaging/third_party_notices.py` as the last install step:
+`cmake/ThirdPartyNotices.cmake` runs `third_party/ANTfrastructure/linux/scripts/06-packaging/third_party_notices_tree.py` as the last install step:
 Linux after the ELF closure, Windows only when `KATAGLYPHIS_PACKAGE_DLL_DIR` is set, the wheel for its
 `python_bindings` component. A Linux library a Debian package owns is listed with its `copyright` file,
 searched in the closure's order with the compiler's runtime directory first. Everything else needs an
@@ -269,14 +269,16 @@ names with `accelerantgine_add_notice_text_root`.
 
 The Linux packages carry the image's own GStreamer, by the mechanism of the hub's
 [`linux-build-basics.md`](https://github.com/Kataglyphis/ANTfrastructure/blob/develop/docs/linux-build-basics.md#gstreamer-loads-from-the-package-alone).
-`cmake/CPackOptions.cmake` installs the plugins the pipelines and `webrtcsink` load into
-`gstreamer-1.0` under `lib/accelerantgine`. openh264 and libcamerasrc join when the image has them, and NSS's
-softokn and freebl sit beside `libnss3`. The `.deb` depends on glibc and EGL alone, which the arm64
+`cmake/CPackOptions.cmake` names the plugins the pipelines and `webrtcsink` load, and the hub's
+`gstreamer-bundle.sh` copies them into `gstreamer-1.0` under `lib/accelerantgine` while a package is made. The configure
+only checks that the image has them, because a pull request makes no package. openh264 and libcamerasrc join when the
+image has them. NSS's softokn and freebl sit beside `libnss3`, and packing stops when one is missing. The
+installed launchers unset the host's GStreamer variables (`UNSET_ENV`). The `.deb` depends on glibc and EGL alone, which the arm64
 libcamera plugin links. `Src/bundled_gstreamer.cpp` sets the environment at load. It looks beside the
 library (embedded) and in `accelerantgine/` under it (this package, whose `libAccelerANTgine.so` sits in
 `lib/`). `AccelerANTgine --gst_check` prints each element's plugin file and fails on a missing one, or in a
-package on one loaded from outside it. The clean-host jobs run it on a bare Ubuntu. Embedded in
-OmniAccelerANT's plugin, none of this installs: that bundle carries its own.
+package on one loaded from outside it. The clean-host jobs run it on a bare Ubuntu. As a subproject, none of
+this installs.
 
 An in-process scan of a fresh registry can register webrtcsink before its encoders, and the stream then dies
 with `No codec available` on a filesystem that lists that plugin first. Linux installs the image's scanner
@@ -308,7 +310,8 @@ docutils gives its labels (lowercase, no dots).
 
 Renovate: the default run checks every direct `.gitmodules` entry against its remote default branch.
 `--apply` initializes missing direct checkouts and moves their gitlinks to those exact tips, even when
-`branch =` names another line. FUZZTEST's release branch remains for the separate branch-sync command. The
+`branch =` names another line. FUZZTEST tracks `main` too: its `release_2026-06-29` line lacks the empty
+byte-vector fix, and the Renovate App follows `branch =`. The
 wrapper initializes an absent hub submodule only for a real `--apply`; report and dry-run need it checked
 out already. The CMake pins come from the hub preset's `custom.regex` managers and are detected by the
 default run. This repo has no `.github/dependabot.yml`.

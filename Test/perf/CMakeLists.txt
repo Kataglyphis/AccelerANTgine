@@ -33,7 +33,4 @@ target_link_libraries(
          Threads::Threads
          myproject_options
          myproject_warnings
-  PRIVATE benchmark::benchmark
-          GSL
-          spdlog
-          ${PROJECT_NAME})
+  PRIVATE benchmark::benchmark spdlog ${PROJECT_NAME})

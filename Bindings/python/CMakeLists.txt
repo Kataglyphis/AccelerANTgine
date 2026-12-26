@@ -75,6 +75,7 @@ if(KATAGLYPHIS_PYTHON_STUBS)
     COMPONENT python_bindings)
 endif()
 include(ThirdPartyNotices)
+accelerantgine_check_linked_notices(wheel AccelerANTgine kataglyphis_python)
 accelerantgine_install_wheel_notices(python_bindings)
 
 # --- CTest hook (only active in configurations that enable testing) ----------

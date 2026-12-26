@@ -1,49 +1,19 @@
 #requires -Version 7.0
 BeforeAll {
-    # This checks where the notices are installed and verified, not a completed Windows package.
+    # This checks where the notices are installed; PackageTexts.Tests.ps1 looks for them in the packages.
     Import-Module (Join-Path $PSScriptRoot '..\..\..\third_party\ANTfrastructure\windows\scripts\tests\TestHarness.psm1') `
-      -Function ConvertTo-TestScriptAst, Get-TestAstCommands, Get-TestCommandArguments, Assert-Throws -ErrorAction Stop
-    Import-Module (Join-Path $PSScriptRoot 'BuildAstFixture.psm1') -ErrorAction Stop
-    function Get-StepCommand([System.Management.Automation.Language.Ast]$Ast, [string]$StepName, [string]$Name) {
-      $step = Get-UniqueBuildAstNode -Ast $Ast -StepName $StepName
-      return @(Get-TestAstCommands -Ast $step -Name $Name)
+      -Function Assert-Throws -ErrorAction Stop
+    function Assert-LinkedCodeCheck([string]$CPack, [string]$Wheel) {
+      if ($CPack -notmatch 'accelerantgine_check_linked_notices\(\s*native\s') { throw 'No check of the code linked into the packages' }
+      if ($Wheel -notmatch 'accelerantgine_check_linked_notices\(\s*wheel\s') { throw 'No check of the code linked into the binding' }
     }
-    function Get-InstallerNoticeCommands([System.Management.Automation.Language.Ast]$Ast) {
-      $function = ConvertTo-TestScriptAst -Text (Get-BuildFunctionSource -Ast $Ast -Name 'Assert-InstallerNotice')
-      return [pscustomobject]@{
-        Zip = @(Get-TestAstCommands -Ast $function -Name 'Assert-PackageLicense')
-        Msi = @(Get-TestAstCommands -Ast $function -Name 'Assert-MsiPackageLicense')
-        Kinds = @(Get-TestAstCommands -Ast $function -Name 'Get-InstallerPackagePath')
-      }
-    }
-    function Assert-InstallerRefusal([System.Management.Automation.Language.Ast]$Ast, [object[]]$Kinds, [string]$Source) {
-      $failure = 'A run without a ZIP or an MSI must fail the notice check'
-      foreach ($like in "'*.zip'", "'*.msi'") {
-        Assert-SingleCommandArguments -Commands @($Kinds | Where-Object { (Get-TestCommandArguments -Command $_).Like -eq $like }) -Expected @{ Failure = '$refusal' } `
-          -CountFailure $failure -ValueFailure $failure
-      }
-      if (-not $Source.Contains("`$refusal = 'CPack produced no ZIP or no MSI for third-party notice verification'")) { throw $failure }
-      . ([scriptblock]::Create((Get-BuildFunctionSource -Ast $Ast -Name 'Get-InstallerPackagePath')))
-      $message = try { $null = Get-InstallerPackagePath -PackageDir 'packages' -Installer @('app.zip') -Like '*.msi' -Failure 'no msi'; '' } catch { $_.Exception.Message }
-      if ($message -ne 'no msi') { throw $failure }
-    }
-    function Assert-WindowsNoticeWiring([string]$Source) {
-      $ast = ConvertTo-TestScriptAst -Text $Source
-      $bundleFailure = 'Expected one installer notice check over the bundle'
-      Assert-SingleCommandArguments -Commands @(Get-StepCommand $ast 'Portable Bundle ($TargetArch)' 'Assert-InstallerNotice') -Expected @{ Bundle = '$portable.Bundle' } `
-        -CountFailure $bundleFailure -ValueFailure $bundleFailure
-      $installer = Get-InstallerNoticeCommands $ast
-      Assert-SingleCommandArguments -Commands $installer.Zip -Expected @{ Pattern = "'*/licenses/THIRD-PARTY-NOTICES.txt'"; LicensePath = '$notices' } `
-        -CountFailure 'Expected one notice check over the ZIP packages' -ValueFailure 'The ZIP notice check reads the wrong member or reference'
-      $msiFailure = 'Expected one notice check over the MSI packages'
-      Assert-SingleCommandArguments -Commands $installer.Msi -Expected @{ FileName = "'THIRD-PARTY-NOTICES.txt'" } -CountFailure $msiFailure -ValueFailure $msiFailure
-      Assert-InstallerRefusal -Ast $ast -Kinds $installer.Kinds -Source $Source
-      Assert-SingleCommandArguments -Commands @(Get-StepCommand $ast 'MSIX Packaging' 'Assert-PackageLicense') -Expected @{ Path = '$msixFile'; Pattern = "'licenses/THIRD-PARTY-NOTICES.txt'" } `
-        -CountFailure 'Expected one notice check over the MSIX' -ValueFailure 'The MSIX notice check reads the wrong package or member'
-      $copies = @(Get-StepCommand $ast 'MSIX Packaging' 'Copy-Item' | Where-Object { $_.Extent.Text.Contains('$bundleLicenses') })
-      if ($copies.Count -ne 1 -or -not $copies[0].Extent.Text.Contains("'third-party'")) {
-        throw 'The MSIX payload must carry the bundle notices and their texts'
-      }
+    # Only the build image has the closure's DLLs, so this reads the order: closure, offer, install.
+    function Assert-SourceOfferWiring([string]$Hooks, [string]$Dependencies, [string]$Release) {
+      $body = $Hooks.Substring([Math]::Max(0, $Hooks.IndexOf('function Complete-AccelerantReleaseBuild')))
+      $closure = $body.IndexOf('Copy-PeImportClosure'); $offer = $body.IndexOf('Copy-NativeSourceOffer @ffmpegOffer'); $install = $body.IndexOf('"--install"')
+      if ($closure -lt 0 -or $offer -le $closure -or $install -le $offer) { throw 'The source offer must follow the closure and precede the install' }
+      if (-not $Dependencies.Contains('install(DIRECTORY "${KATAGLYPHIS_PACKAGE_DLL_DIR}/licenses/" DESTINATION "licenses")')) { throw 'The install leaves the source offer out' }
+      if ($Release -notmatch '(?m)^\s+--include \*/source-offer/\*\s*$') { throw 'The release leaves the sources out' }
     }
     function Assert-CmakeNoticeWiring([string]$CPack, [string]$Wheel) {
       $closure = $CPack.IndexOf('kataglyphis_install_linux_closure(')
@@ -59,32 +29,8 @@ BeforeAll {
 
 Describe 'Third-party notice wiring' {
   BeforeAll {
-      $buildPath = Join-Path $PSScriptRoot '..\Build-Windows.ps1'
-      $script:source = Get-Content -LiteralPath $buildPath -Raw
       $script:cpack = Get-Content -LiteralPath (Join-Path $PSScriptRoot '..\..\..\cmake\CPackOptions.cmake') -Raw
       $script:wheel = Get-Content -LiteralPath (Join-Path $PSScriptRoot '..\..\..\Bindings\python\CMakeLists.txt') -Raw
-  }
-
-  It 'verifies the notices in every ZIP, MSI and MSIX' { Assert-WindowsNoticeWiring $script:source }
-
-  It 'rejects removing any notice check or the MSIX copy' {
-    $ast = ConvertTo-TestScriptAst -Text $script:source
-    $installer = Get-InstallerNoticeCommands $ast
-    $calls = @(Get-StepCommand $ast 'Portable Bundle ($TargetArch)' 'Assert-InstallerNotice') + $installer.Zip + $installer.Msi + $installer.Kinds +
-      @(Get-StepCommand $ast 'MSIX Packaging' 'Assert-PackageLicense') +
-      @(Get-StepCommand $ast 'MSIX Packaging' 'Copy-Item' | Where-Object { $_.Extent.Text.Contains('$bundleLicenses') })
-    $calls.Count | Should -Be 7
-    foreach ($call in $calls) {
-      $mutant = $script:source.Replace($call.Extent.Text, "Write-Output 'removed'")
-      $mutant | Should -Not -Be $script:source
-      Assert-Throws -Body { Assert-WindowsNoticeWiring $mutant } -MessagePattern 'notice'
-    }
-    $lenient = $script:source.Replace('if ($names.Count -eq 0) { throw $Failure }', "if (`$names.Count -eq 0) { Write-Output 'no MSI' }")
-    $lenient | Should -Not -Be $script:source
-    Assert-Throws -Body { Assert-WindowsNoticeWiring $lenient } -MessagePattern 'MSI'
-    $reworded = $script:source.Replace("`$refusal = 'CPack produced no ZIP or no MSI for third-party notice verification'", "`$refusal = 'no installers'")
-    $reworded | Should -Not -Be $script:source
-    Assert-Throws -Body { Assert-WindowsNoticeWiring $reworded } -MessagePattern 'MSI'
   }
 
   It 'installs the notices after the closure, before CPack, and into the wheel' {
@@ -93,5 +39,25 @@ Describe 'Third-party notice wiring' {
     $early = $early.Replace('include(ThirdPartyNotices)', "include(ThirdPartyNotices)`naccelerantgine_install_linux_notices(SEARCH `${_closure_search})")
     Assert-Throws -Body { Assert-CmakeNoticeWiring -CPack $early -Wheel $script:wheel } -MessagePattern 'after the closure'
     Assert-Throws -Body { Assert-CmakeNoticeWiring -CPack $script:cpack -Wheel '' } -MessagePattern 'wheel'
+  }
+
+  It 'carries the source offer of the image''s FFmpeg from the closure into the packages and the release' {
+    $repo = Join-Path $PSScriptRoot '..\..\..'
+    $wiring = @{}
+    $files = @{ Hooks = 'scripts\windows\modules\Accelerant.BuildHooks.psm1'; Dependencies = 'cmake\SystemLibDependencies.cmake'; Release = '.github\workflows\release.yml' }
+    foreach ($name in $files.Keys) { $wiring[$name] = Get-Content -LiteralPath (Join-Path $repo $files[$name]) -Raw }
+    Assert-SourceOfferWiring @wiring
+    $lost = @{ Hooks = 'Copy-NativeSourceOffer @ffmpegOffer', 'must follow the closure'; Dependencies = '/licenses/" DESTINATION', 'install leaves'
+      Release = '--include */source-offer/*', 'release leaves' }
+    foreach ($name in $lost.Keys) {
+      $mutant = $wiring.Clone(); $mutant[$name] = $mutant[$name].Replace($lost[$name][0], '')
+      Assert-Throws -Body { Assert-SourceOfferWiring @mutant } -MessagePattern $lost[$name][1]
+    }
+  }
+
+  It 'checks the code linked into the packages and into the binding' {
+    Assert-LinkedCodeCheck -CPack $script:cpack -Wheel $script:wheel
+    Assert-Throws -Body { Assert-LinkedCodeCheck -CPack '' -Wheel $script:wheel } -MessagePattern 'into the packages'
+    Assert-Throws -Body { Assert-LinkedCodeCheck -CPack $script:cpack -Wheel '' } -MessagePattern 'into the binding'
   }
 }

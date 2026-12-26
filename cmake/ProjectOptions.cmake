@@ -4,15 +4,15 @@ include(CMakeDependentOption)
 include(CheckCXXCompilerFlag)
 
 include(SanitizerSupport)
-
+include(CompilerBuildFlags)
 include(ProjectOptionsCommon)
 
 # Catches a stale same-named file in cmake/, which shadows the module and leaves its macros undefined.
 if(NOT COMMAND myproject_define_core_options
    OR NOT DEFINED MYPROJECT_PROJECT_OPTIONS_COMMON_VERSION
-   OR MYPROJECT_PROJECT_OPTIONS_COMMON_VERSION LESS 1)
+   OR MYPROJECT_PROJECT_OPTIONS_COMMON_VERSION LESS 2)
   message(FATAL_ERROR "ProjectOptionsCommon resolved to a file that does not provide "
-                      "myproject_define_core_options (version >= 1). CMAKE_MODULE_PATH is: ${CMAKE_MODULE_PATH}")
+                      "myproject_define_core_options (version >= 2). CMAKE_MODULE_PATH is: ${CMAKE_MODULE_PATH}")
 endif()
 
 macro(myproject_setup_options)
@@ -20,13 +20,6 @@ macro(myproject_setup_options)
   option(myproject_ENABLE_COVERAGE "Enable coverage reporting" OFF)
   option(myproject_DISABLE_EXCEPTIONS "Disable C++ exceptions" ON)
   option(myproject_ENABLE_GPROF "Enable profiling with gprof (adds -pg flags)" OFF)
-  # Global hardening stays off: not every dependency (FUZZTEST) supports it.
-  option(myproject_ENABLE_GLOBAL_HARDENING "Enable global hardening for all dependencies" OFF)
-  if(myproject_ENABLE_GLOBAL_HARDENING)
-    message(WARNING "Global hardening is enabled, but it is not supported by all dependencies.")
-  else()
-    message(STATUS "Global hardening is disabled")
-  endif()
 
   myproject_supports_sanitizers()
   myproject_default_debug_sanitizers()
@@ -41,7 +34,7 @@ macro(myproject_setup_options)
     set(DEFAULT_TSAN OFF)
   endif()
 
-  # cppcheck OFF is this project's own call; BeschleunigerBallett keeps it ON.
+  # cppcheck OFF: the image carries no binary, so ON would be skipped without a word.
   myproject_define_core_options(
     ASAN_DEFAULT
     ${DEFAULT_ASAN}
@@ -77,7 +70,6 @@ macro(myproject_global_options)
   set(CMAKE_C_STANDARD 17)
   set(CMAKE_C_STANDARD_REQUIRED True)
 
-  # C++ modules configuration (mirrors BeschleunigerBallett)
   set(myproject_CXX_SCAN_FOR_MODULES ON)
   if(CMAKE_CXX_COMPILER_ID STREQUAL "Clang" AND MSVC)
     set(myproject_CXX_SCAN_FOR_MODULES OFF)
@@ -90,102 +82,21 @@ macro(myproject_global_options)
       ${myproject_CXX_SCAN_FOR_MODULES}
       CACHE INTERNAL "Global C++ module scan switch for project targets")
 
-  myproject_cpp_modules_supported()
+  myproject_require_cpp_modules()
 
-  # No header-based fallback exists, so an unsupported toolchain is a hard stop.
-  if(NOT myproject_CPP_MODULES_SUPPORTED)
-    message(
-      FATAL_ERROR
-        "This project is configured for C++ modules. Use a module-capable toolchain (Clang >= 17, GCC >= 14, or MSVC >= 19.34 with CMake >= 3.28)."
-    )
-  endif()
-
-  set(myproject_USE_CPP_MODULES ON)
-  set(MYPROJECT_USE_CPP_MODULES
-      ${myproject_USE_CPP_MODULES}
-      CACHE INTERNAL "Global C++ modules enable switch")
-  message(STATUS "C++ modules are enabled for compiler '${CMAKE_CXX_COMPILER_ID} ${CMAKE_CXX_COMPILER_VERSION}'.")
-
-  # set build type specific flags
-  if(MSVC AND NOT (CMAKE_CXX_COMPILER_ID STREQUAL "Clang"))
-    set(CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG} /DEBUG /Od /std:c++23preview")
-    set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} /O2 /GL /std:c++23preview")
-    set(CMAKE_CXX_FLAGS_RELWITHDEBINFO "${CMAKE_CXX_FLAGS_RELWITHDEBINFO} /O2 /std:c++23preview")
-  elseif(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+  # Under GCC only the targets that set CXX_SCAN_FOR_MODULES themselves are scanned.
+  if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
     set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
-    set(CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG} -g -O0 -ggdb")
-    set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} -O3 -DNDEBUG")
-    set(CMAKE_CXX_FLAGS_RELWITHDEBINFO "${CMAKE_CXX_FLAGS_RELWITHDEBINFO} -O3 -DNDEBUG")
-  elseif(CMAKE_CXX_COMPILER_ID STREQUAL "Clang" AND MSVC)
-    # Keeps GCC-only -W flags that dependencies inject from breaking the clang-cl build.
-    set(_CLANG_CL_SAFE_WARNINGS
-        "-fcolor-diagnostics -Wno-error=unused-command-line-argument -Wno-error=character-conversion -Wno-unknown-warning-option -Wno-error=unknown-warning-option"
-    )
-    # Apply to both C and C++ flags (some deps add to C flags)
-    set(CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG} /Od ${_CLANG_CL_SAFE_WARNINGS}")
-    set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} /O2 -DNDEBUG ${_CLANG_CL_SAFE_WARNINGS}")
-    set(CMAKE_CXX_FLAGS_RELWITHDEBINFO "${CMAKE_CXX_FLAGS_RELWITHDEBINFO} /O2 -DNDEBUG ${_CLANG_CL_SAFE_WARNINGS}")
-    # https://clang.llvm.org/docs/ClangCommandLineReference.html
-  elseif(CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
-    # Fuzzing at -O0 recursed: FuzzTest's trace-cmp hook calls an uninlined std::atomic load that is itself instrumented.
-    if(KATAGLYPHIS_FUZZING_MODE)
-      set(_kataglyphis_debug_opt -O1)
-    else()
-      set(_kataglyphis_debug_opt -O0)
-    endif()
-    set(CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG} ${_kataglyphis_debug_opt} -g -ggdb -fcolor-diagnostics")
-    set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} -O3 -DNDEBUG -fcolor-diagnostics")
-    set(CMAKE_CXX_FLAGS_RELWITHDEBINFO "${CMAKE_CXX_FLAGS_RELWITHDEBINFO} -O3 -DNDEBUG -fcolor-diagnostics")
   endif()
+
+  # Build type flags, the clang-cl MSVC compatibility pin and the ASan runtime come from the hub.
+  myproject_apply_compiler_build_flags(${myproject_ENABLE_SANITIZER_ADDRESS})
 
   myproject_set_output_directories()
-
-  if(CMAKE_CXX_COMPILER_ID STREQUAL "Clang"
-     AND MSVC
-     AND CMAKE_BUILD_TYPE STREQUAL "Debug"
-     AND myproject_ENABLE_SANITIZER_ADDRESS)
-    set(CMAKE_MSVC_RUNTIME_LIBRARY
-        "MultiThreadedDLL"
-        CACHE STRING "MSVC runtime library" FORCE)
-  elseif(
-    (CMAKE_CXX_COMPILER_ID STREQUAL "Clang"
-     AND MSVC
-     AND myproject_ENABLE_SANITIZER_ADDRESS)
-    OR (MSVC
-        AND NOT
-            CMAKE_CXX_COMPILER_ID
-            STREQUAL
-            "Clang"
-        AND CMAKE_BUILD_TYPE STREQUAL "Debug"
-       ))
-    set(CMAKE_MSVC_RUNTIME_LIBRARY
-        "MultiThreadedDLL"
-        CACHE STRING "MSVC runtime library" FORCE)
-  elseif(CMAKE_BUILD_TYPE STREQUAL "Debug")
-    set(CMAKE_MSVC_RUNTIME_LIBRARY
-        "MultiThreadedDebugDLL"
-        CACHE STRING "MSVC runtime library" FORCE)
-  endif()
 
   myproject_configure_lwyu_and_ipo()
 
   myproject_supports_sanitizers()
-
-  if(myproject_ENABLE_HARDENING AND myproject_ENABLE_GLOBAL_HARDENING)
-    include(Hardening)
-    if(NOT SUPPORTS_UBSAN
-       OR myproject_ENABLE_SANITIZER_UNDEFINED
-       OR myproject_ENABLE_SANITIZER_ADDRESS
-       OR myproject_ENABLE_SANITIZER_THREAD
-       OR myproject_ENABLE_SANITIZER_LEAK
-       OR CMAKE_SYSTEM_PROCESSOR MATCHES "aarch64|ARM64")
-      set(ENABLE_UBSAN_MINIMAL_RUNTIME FALSE)
-    else()
-      set(ENABLE_UBSAN_MINIMAL_RUNTIME FALSE)
-    endif()
-    message("${myproject_ENABLE_HARDENING} ${ENABLE_UBSAN_MINIMAL_RUNTIME} ${myproject_ENABLE_SANITIZER_UNDEFINED}")
-    myproject_enable_hardening(myproject_options ON ${ENABLE_UBSAN_MINIMAL_RUNTIME})
-  endif()
 endmacro()
 
 # The hub's Hardening module gives PIE and -z relro -z now since CON294; the dependency flags stay this repo's own.
@@ -203,26 +114,9 @@ macro(myproject_local_options)
   myproject_enable_profiling(myproject_options)
 
   if(myproject_DISABLE_EXCEPTIONS)
-    if(MSVC AND NOT (CMAKE_CXX_COMPILER_ID STREQUAL "Clang"))
-      target_compile_options(myproject_options INTERFACE /EHs-) # Disable exceptions
-    elseif(CMAKE_CXX_COMPILER_ID STREQUAL "Clang" AND MSVC)
-      message(STATUS "Using clang-cl and disable exceptions with /GX-")
-      target_compile_options(myproject_options INTERFACE /EHs-) # Disable exceptions
-    elseif(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
-      target_compile_options(myproject_options INTERFACE -fno-exceptions)
-    else()
-      message(WARNING "Disabling exceptions is not supported for this compiler.")
-    endif()
+    myproject_set_exceptions(myproject_options OFF)
   else()
-    if(MSVC AND NOT (CMAKE_CXX_COMPILER_ID STREQUAL "Clang"))
-      target_compile_options(myproject_options INTERFACE /EHs) # Enable exceptions
-    elseif(CMAKE_CXX_COMPILER_ID STREQUAL "Clang" AND MSVC)
-      target_compile_options(myproject_options INTERFACE /EHs) # Enable exceptions
-    elseif(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
-      target_compile_options(myproject_options INTERFACE -fexceptions)
-    else()
-      message(WARNING "Enabling exceptions is not supported for this compiler.")
-    endif()
+    myproject_set_exceptions(myproject_options ON)
   endif()
 
   if(NOT
@@ -234,6 +128,9 @@ macro(myproject_local_options)
 
   myproject_apply_unity_pch_cache(myproject_options)
 
+  # KATAGLYPHIS_PGO comes from the Windows driver's Pgo section; it is OFF everywhere else.
+  myproject_apply_pgo(myproject_options)
+
   if(CMAKE_BUILD_TYPE STREQUAL "Debug")
     # Scopes the clang-tidy build gate to this repo's sources.
     myproject_apply_static_analysis(myproject_options "Src/.*")
@@ -241,21 +138,9 @@ macro(myproject_local_options)
 
   myproject_apply_warnings_as_errors_linker_check()
 
-  if(myproject_ENABLE_HARDENING AND NOT myproject_ENABLE_GLOBAL_HARDENING)
-    include(Hardening)
-    if(NOT SUPPORTS_UBSAN
-       OR myproject_ENABLE_SANITIZER_UNDEFINED
-       OR myproject_ENABLE_SANITIZER_ADDRESS
-       OR myproject_ENABLE_SANITIZER_THREAD
-       OR myproject_ENABLE_SANITIZER_LEAK
-       OR CMAKE_SYSTEM_PROCESSOR MATCHES "aarch64|ARM64")
-      set(ENABLE_UBSAN_MINIMAL_RUNTIME FALSE)
-    else()
-      set(ENABLE_UBSAN_MINIMAL_RUNTIME FALSE)
-    endif()
-    myproject_enable_hardening(myproject_options OFF ${ENABLE_UBSAN_MINIMAL_RUNTIME})
-  endif()
   if(myproject_ENABLE_HARDENING)
+    include(Hardening)
+    myproject_enable_hardening(myproject_options OFF FALSE)
     myproject_enable_linux_release_hardening(myproject_options)
   endif()
 

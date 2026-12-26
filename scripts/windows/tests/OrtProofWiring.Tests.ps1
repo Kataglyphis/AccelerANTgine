@@ -1,6 +1,6 @@
 #requires -Version 7.0
 
-# This checks G6 build wiring and parse failures, not a running Windows build.
+# This checks G6 wiring in the hooks and the hub driver's order, and parse failures, not a running Windows build.
 
 Describe 'ONNX Runtime proof wiring' {
     BeforeAll {
@@ -9,6 +9,8 @@ Describe 'ONNX Runtime proof wiring' {
         function Get-BuildStep([string]$StepName, [hashtable]$Source = @{}) {
             return Get-UniqueBuildAstNode -Ast (Get-BuildScriptAst @Source) -StepName $StepName
         }
+        $script:settings = Import-PowerShellDataFile -LiteralPath (Join-Path $PSScriptRoot '..\Build-Windows.config.psd1')
+        $script:driver = Get-BuildScriptAst -Path (Join-Path $PSScriptRoot '..\..\..\third_party\ANTfrastructure\windows\scripts\modules\WindowsCMakeProduct.Common.psm1')
     }
 
     It 'rejects a malformed build script before accepting its step (mutation)' {
@@ -19,18 +21,21 @@ Describe 'ONNX Runtime proof wiring' {
         $message | Should -Match 'parse errors'
     }
 
-    It 'proves the install tree CPack packs, after --install and before --target package (mutation)' {
-        $text = (Get-BuildStep 'ClangCL Release Build').Extent.Text
-        Assert-TextOrder -Text $text -Marker '"--install", $fastBuildReleaseDirFull', 'Assert-ChainOrtTree -Root $installProof -OrtDirectory', '"--target", "package"'
+    It 'proves the install tree CPack packs, after --install and before the driver packages (mutation)' {
+        $text = Get-BuildFunctionSource -Ast (Get-BuildScriptAst) -Name 'Complete-AccelerantReleaseBuild'
+        Assert-TextOrder -Text $text -Marker '"--install", $release', 'Assert-ChainOrtTree -Root $installProof -OrtDirectory'
+        $script:settings.Hooks.PostBuild['clangcl-release'] | Should -Be 'Complete-AccelerantReleaseBuild'
+        $rowBuild = Get-BuildFunctionSource -Ast $script:driver -Name 'Invoke-CmakeProductRowBuild'
+        Assert-TextOrder -Text $rowBuild -Marker "-Point 'PostBuild'", 'Invoke-CmakeProductPackage -Product'
     }
 
     It 'proves the portable bundle after New-PortableBundle made it, which refuses an incomplete install tree (mutation)' {
-        $step = Get-BuildStep 'Portable Bundle ('
-        Assert-TextOrder -Text $step.Extent.Text -Marker 'New-PortableBundle ', 'Assert-ChainOrtTree -Root $portable.Bundle'
-        $call = @(Get-TestAstCommands -Ast $step -Name 'New-PortableBundle')
-        $switches = @($call | ForEach-Object { $_.CommandElements } | Where-Object { $_ -is [System.Management.Automation.Language.CommandParameterAst] } |
-                ForEach-Object ParameterName)
-        ($switches -contains 'RequireCompleteInstall') | Should -Be $true
+        $text = Get-BuildFunctionSource -Ast (Get-BuildScriptAst) -Name 'Assert-AccelerantBundle'
+        $text | Should -Match ([regex]::Escape('Assert-ChainOrtTree -Root $portable.Bundle'))
+        $script:settings.Hooks.PostBundle | Should -Be 'Assert-AccelerantBundle'
+        $script:settings.Bundle.RequireCompleteInstall | Should -Be $true
+        $bundle = Get-BuildFunctionSource -Ast $script:driver -Name 'Invoke-CmakeProductBundle'
+        Assert-TextOrder -Text $bundle -Marker 'New-PortableBundle ', "-RequireCompleteInstall:([bool]`$bundle['RequireCompleteInstall'])", "-Point 'PostBundle'"
     }
 
     It 'takes the proof from the hub, which this repo no longer carries a copy of' {

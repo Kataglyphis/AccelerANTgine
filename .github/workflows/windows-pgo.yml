@@ -1,0 +1,56 @@
+# Trains the Release PGO profile: clangcl-release, instrumented, runs the perf suite in the family image.
+name: Windows PGO · train the x64 Release profile
+
+# No push trigger (https://github.com/Kataglyphis/ANTfrastructure/blob/develop/docs/branch-and-release-strategy.md): nightly.yml, on-request.yml or by hand.
+on:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-pgo-${{ github.ref }}-${{ github.workflow }}
+  cancel-in-progress: ${{ github.ref != format('refs/heads/{0}', github.event.repository.default_branch) }}
+
+jobs:
+  # windows-x64.yml reads develop's newest AccelerANTgine-pgo-profile; without one, Release builds without PGO and says so.
+  train:
+    name: Train the Release profile (x64)
+    uses: Kataglyphis/ANTfrastructure/.github/workflows/container-ci-windows.yml@develop
+    with:
+      target-arch: amd64
+      submodules: 'true'
+      build-script: scripts/windows/Build-Windows.ps1
+      build-args: |
+        -WorkspaceDir
+        C:\ws
+        -PgoTrain
+      container-env: |
+        SCCACHE_CACHE_SIZE=1500M
+      # Instrumented objects never match windows-x64's, so they keep their own cache.
+      compiler-cache-key: x64-windows-pgo
+      artifact-name: AccelerANTgine-pgo-profile
+      artifact-dir: pgo
+      # Longer than a nightly gap, so a quiet develop keeps a profile to read.
+      artifact-retention-days: 30
+      timeout-minutes: 240
+    secrets:
+      GHCR_PAT: ${{ secrets.GHCR_PAT }}
+
+  # container-ci-windows.yml may not delete the entries older runs saved, so this job does.
+  prune-compiler-cache:
+    name: Prune the compiler cache
+    needs: train
+    if: >-
+      ${{ always() && (github.event_name == 'push' || github.event_name == 'schedule')
+      && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Delete the x64-windows-pgo entries of older runs
+        uses: Kataglyphis/ANTfrastructure/.github/actions/compiler-cache-prune@develop
+        with:
+          key: x64-windows-pgo

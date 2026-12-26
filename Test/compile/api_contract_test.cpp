@@ -45,7 +45,7 @@ TEST(CApiContract, TheHeaderCompilesAsCAndLinks) { EXPECT_EQ(kataglyphis_c_heade
 
 TEST(CApiContract, TheModuleExportsTheSameFunction)
 {
-    // The Linux plugin reaches the C API through `import kataglyphis.c_api;`, the Windows one through the header.
+    // An embedder reaches the C API through `import kataglyphis.c_api;` or through the header.
     EXPECT_EQ(kataglyphis_add(20, 22), kataglyphis_c_header_consumer_add(20, 22));
 }
 

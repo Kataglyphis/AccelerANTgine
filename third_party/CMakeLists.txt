@@ -1,7 +1,8 @@
 set(CMAKE_CXX_CLANG_TIDY "")
 set(CMAKE_C_CLANG_TIDY "")
 
-include(FetchContent)
+# The pins of Abseil, googletest and Corrosion are the hub's.
+include(FamilyDependencies)
 
 # Directory options, not CMAKE_CXX_FLAGS: try_compile checks run unoptimised, where _FORTIFY_SOURCE warns.
 if(TARGET myproject_dependency_hardening)
@@ -11,20 +12,7 @@ if(TARGET myproject_dependency_hardening)
   add_compile_definitions(${_dependency_hardening_definitions})
 endif()
 
-# SYSTEM for GCC and clang (its pedantic and conversion warnings are not ours); clang-cl misparses function_ref.h so.
-if(CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC")
-  set(_absl_system "")
-else()
-  set(_absl_system SYSTEM)
-endif()
-FetchContent_Declare(
-  abseil-cpp
-  GIT_REPOSITORY https://github.com/abseil/abseil-cpp.git
-  # Must stay >= the absl_TAG in FUZZTEST/cmake/BuildDependencies.cmake: this
-  # declaration wins, and an older Abseil lacks e.g. absl::random_mocking_access.
-  # renovate: datasource=github-tags depName=abseil/abseil-cpp versioning=loose
-  GIT_TAG 20260817.0
-  ${_absl_system})
+kataglyphis_declare_dependencies(abseil-cpp)
 
 set(ABSL_USE_CXX_EXCEPTIONS
     OFF
@@ -42,11 +30,7 @@ FetchContent_MakeAvailable(abseil-cpp)
 
 # include google test to project
 if(BUILD_TESTING)
-  # A googletest bump moves the URL and its hash together; Renovate refuses to move a hashed archive alone.
-  FetchContent_Declare(
-    googletest
-    URL https://github.com/google/googletest/archive/refs/tags/v1.18.0.zip
-    URL_HASH SHA256=63b9c77751a5b8f492486005f67533fdc58682b67476fcb91650be5958d5195a)
+  kataglyphis_declare_dependencies(googletest)
   set(gtest_force_shared_crt
       ON
       CACHE BOOL "" FORCE)
@@ -85,91 +69,10 @@ endif()
 
 add_subdirectory(GOOGLE_BENCHMARK)
 
-# Release too under KATAGLYPHIS_RELEASE_TESTS: the arm64 cross lane runs the fuzz suite in unit mode on windows-11-arm.
-if(BUILD_TESTING
-   AND (CMAKE_BUILD_TYPE STREQUAL "Debug" OR KATAGLYPHIS_RELEASE_TESTS)
-   AND CMAKE_CXX_COMPILER_ID MATCHES ".*Clang"
-   AND (CMAKE_SYSTEM_NAME STREQUAL "Linux" OR WIN32))
-  message(STATUS "Adding FuzzTest")
-
-  # Off except in the KATAGLYPHIS_FUZZING_MODE tree: beside the project's own ASan it recursed on arm64 (cab3934).
-  set(FUZZTEST_FUZZING_MODE
-      ${KATAGLYPHIS_FUZZING_MODE}
-      CACHE BOOL "" FORCE)
-  set(RE2_INSTALL
-      OFF
-      CACHE BOOL "Disable RE2 install rules for the vendored FuzzTest dependency graph" FORCE)
-  if(WIN32)
-    set(FUZZTEST_BUILD_GRAMMAR_TOOLS
-        OFF
-        CACHE BOOL "Disable optional FuzzTest grammar/codegen tools on Windows" FORCE)
-    # Newer FUZZTEST fetches the ANTLR runtime unconditionally. ANTLR's
-    # WITH_STATIC_CRT defaults ON, which flips CMAKE_MSVC_RUNTIME_LIBRARY to the
-    # static (Debug) CRT and poisons its objects vs our /MD world — keep it on
-    # the dynamic CRT and skip its own gtest-based test executable entirely.
-    set(WITH_STATIC_CRT
-        OFF
-        CACHE BOOL "Use the dynamic CRT for the vendored ANTLR runtime" FORCE)
-    set(ANTLR_BUILD_CPP_TESTS
-        OFF
-        CACHE BOOL "Skip ANTLR runtime's own tests" FORCE)
-    set(ANTLR_BUILD_SHARED
-        OFF
-        CACHE BOOL "Static-only vendored ANTLR runtime (no shared lib to build or install)" FORCE)
-  endif()
-
-  # FUZZTEST currently expects older Abseil headers/token annotations that are
-  # no longer provided by the pinned top-level Abseil snapshot. Keep the
-  # compatibility layer project-owned instead of editing the submodule.
-  set(_fuzztest_absl_compat_dir "${CMAKE_SOURCE_DIR}/cmake/fuzztest_compat")
-  get_directory_property(_saved_external_include_dirs INCLUDE_DIRECTORIES)
-  include_directories(BEFORE "${_fuzztest_absl_compat_dir}")
-  # EXCLUDE_FROM_ALL also drops its install rules (ANTLR's names a runtime nobody builds) from the packaged Release tree.
-  add_subdirectory(FUZZTEST EXCLUDE_FROM_ALL)
-  set_directory_properties(PROPERTIES INCLUDE_DIRECTORIES "${_saved_external_include_dirs}")
-
-  # Newer FUZZTEST adds its grammar-codegen tooling unconditionally (the former
-  # FUZZTEST_BUILD_GRAMMAR_TOOLS switch is gone), dragging in an ANTLR runtime
-  # that does not compile under clang-cl. Our fuzz targets do not use grammar
-  # domains, so keep those targets out of the default/install build graph.
-  # json_grammar runs the generator at build time, which a cross build cannot execute; only FuzzTest's own tests use it.
-  if(TARGET json_grammar)
-    set_target_properties(json_grammar PROPERTIES EXCLUDE_FROM_ALL TRUE)
-  endif()
-  foreach(_grammar_target antlr4_static antlr4_shared grammar_domain_code_generator)
-    if(TARGET ${_grammar_target})
-      set_target_properties(${_grammar_target} PROPERTIES EXCLUDE_FROM_ALL TRUE)
-      if(MSVC)
-        # ANTLR's ProfilingATNSimulator.cpp relies on <chrono> arriving
-        # transitively; make it explicit so clang-cl builds are deterministic.
-        target_compile_options(${_grammar_target} PRIVATE /FIchrono)
-      endif()
-    endif()
-  endforeach()
-
-  # ANTLR's install rule references LICENSE.txt two directory levels above its
-  # source (a monorepo-layout assumption) which resolves to the build root when
-  # fetched standalone — stage the file where the install script looks for it.
-  if(EXISTS "${CMAKE_BINARY_DIR}/_deps/antlr_cpp-src/LICENSE.txt" AND NOT EXISTS "${CMAKE_BINARY_DIR}/LICENSE.txt")
-    file(COPY_FILE "${CMAKE_BINARY_DIR}/_deps/antlr_cpp-src/LICENSE.txt" "${CMAKE_BINARY_DIR}/LICENSE.txt")
-  endif()
-
-  # FuzzTest public headers still rely on the compatibility overlay, so expose
-  # it to external consumers like our own first_fuzz_test target as well.
-  if(TARGET fuzztest_fuzztest)
-    target_include_directories(fuzztest_fuzztest INTERFACE "${_fuzztest_absl_compat_dir}")
-  endif()
-  if(TARGET fuzztest_fuzztest_core)
-    target_include_directories(fuzztest_fuzztest_core INTERFACE "${_fuzztest_absl_compat_dir}")
-  endif()
+kataglyphis_fuzztest_enabled(_kataglyphis_fuzz)
+if(_kataglyphis_fuzz)
+  kataglyphis_add_fuzztest("${CMAKE_CURRENT_SOURCE_DIR}/FUZZTEST")
 endif()
-
-FetchContent_Declare(
-  GSL
-  GIT_REPOSITORY "https://github.com/microsoft/GSL"
-  # renovate: datasource=github-tags depName=microsoft/GSL
-  GIT_TAG "v5.0.1")
-FetchContent_MakeAvailable(GSL)
 
 if(myproject_DISABLE_EXCEPTIONS)
   set(SPDLOG_NO_EXCEPTIONS
@@ -287,30 +190,8 @@ if(KATAGLYPHIS_BUILD_PYTHON_BINDINGS)
   add_subdirectory(nanobind)
 endif()
 
-# A lower bound, not a pin: `cargo install --version` reads 1.0.205 as ^1.0.205; Src/rusty_code's and OxidANT's Cargo.lock hold the cxx it must match.
-set(CXXBRIDGE_CMD_VERSION
-    # renovate: datasource=crate depName=cxxbridge-cmd versioning=semver
-    "1.0.206"
-    CACHE STRING "Lower bound for cxxbridge-cmd; cargo install resolves it as a caret range")
-
-# A commit, not v0.6.1: that tag lacks the CARGO_HOME and cxxbridge-cmd fixes; move to the first tag after it.
-FetchContent_Declare(
-  Corrosion
-  GIT_REPOSITORY https://github.com/corrosion-rs/corrosion.git
-  GIT_TAG c4786e7ae2d5ade784aca29448df362c874ed04e)
+kataglyphis_declare_dependencies(Corrosion)
 FetchContent_MakeAvailable(Corrosion)
-
-find_program(CXXBRIDGE cxxbridge PATHS "$ENV{HOME}/.cargo/bin/")
-if(CXXBRIDGE STREQUAL "CXXBRIDGE-NOTFOUND")
-  message(
-    "Could not find cxxbridge, trying to install with `cargo install cxxbridge-cmd --version ${CXXBRIDGE_CMD_VERSION}`")
-  find_program(CARGO cargo PATHS "$ENV{HOME}/.cargo/bin/")
-  if(CARGO STREQUAL "CARGO-NOTFOUND")
-    message(FATAL_ERROR "Requires cargo available in path, install via rustup https://rustup.rs/")
-  endif()
-  execute_process(COMMAND ${CARGO} install cxxbridge-cmd --version ${CXXBRIDGE_CMD_VERSION} --locked)
-  find_program(CXXBRIDGE cxxbridge PATHS "$ENV{HOME}/.cargo/bin/")
-endif()
 
 # One MSVC runtime for every dependency above (abseil pins its own otherwise);
 # the root CMakeLists checks the whole build after this (the hub's cmake/MsvcRuntime.cmake).

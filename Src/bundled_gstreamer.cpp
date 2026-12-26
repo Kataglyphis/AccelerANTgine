@@ -1,44 +1,49 @@
-// A Linux package carries the image's own GStreamer and plugins; see AGENTS.md.
-#if defined(__linux__)
+// A package carries the image's own GStreamer and plugins; see AGENTS.md.
+#if defined(__linux__) || defined(_WIN32)
 #include "bundled_gstreamer.hpp"
 #include "install_paths.hpp"
+#include "utf8_path.hpp"
 
-#include <dlfcn.h>
-#include <sys/stat.h>
-#include <unistd.h>
-
-#include <cstdlib>
 #include <filesystem>
-#include <functional>
+#include <initializer_list>
+#include <optional>
 #include <string>
 #include <system_error>
 
 namespace kataglyphis::bundled_gstreamer {
-
 namespace {
     const char anchor = 0;
-}
+
+    auto library_dir() -> std::optional<std::filesystem::path>
+    { return antfrastructure::install_paths::module_directory(&anchor); }
+}// namespace
 
 auto plugin_dir() -> std::string
 {
-    Dl_info info{};
-    if (::dladdr(&anchor, &info) == 0 || info.dli_fname == nullptr) { return {}; }
-    const std::string library = info.dli_fname;
-    const std::size_t slash = library.find_last_of('/');
-    if (slash == std::string::npos) { return {}; }
+    const auto library = library_dir();
+    if (!library.has_value()) { return {}; }
+#if defined(_WIN32)
+    const auto places = { "gstreamer-1.0", "lib/gstreamer-1.0", "../lib/gstreamer-1.0" };
+#else
     // Beside the library when another package embeds it, under CPackOptions.cmake's PRIVATE_DIR in its own.
-    for (const char *sub : { "/gstreamer-1.0", "/accelerantgine/gstreamer-1.0" }) {
-        const std::string dir = library.substr(0, slash) + sub;
-        struct stat status{};
-        if (::stat(dir.c_str(), &status) != 0 || !S_ISDIR(status.st_mode)) { continue; }
+    const auto places = { "gstreamer-1.0", "accelerantgine/gstreamer-1.0" };
+#endif
+    for (const char *place : places) {
         std::error_code error;
-        const std::filesystem::path canonical = std::filesystem::canonical(dir, error);
-        return error ? dir : canonical.string();
+        const auto dir = std::filesystem::canonical(*library / place, error);
+        if (error || !std::filesystem::is_directory(dir, error) || error) { continue; }
+        return antfrastructure::utf8_paths::generic_utf8_text(dir);
     }
     return {};
 }
-
 }// namespace kataglyphis::bundled_gstreamer
+#endif
+
+#if defined(__linux__)
+#include <unistd.h>
+
+#include <cstdlib>
+#include <functional>
 
 namespace {
 
@@ -81,49 +86,10 @@ __attribute__((constructor)) void use_bundled_gstreamer()
 #endif
 
 #if defined(_WIN32)
-#include "bundled_gstreamer.hpp"
-#include "utf8_path.hpp"
-#include <filesystem>
 #include <gst/gst.h>
 #include <mutex>
-#include <string>
-#include <system_error>
-#include <vector>
-#include <windows.h>
 
 namespace kataglyphis::bundled_gstreamer {
-namespace {
-    const char anchor = 0;
-
-    auto module_dir() -> std::filesystem::path
-    {
-        HMODULE module = nullptr;
-        if (!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
-              reinterpret_cast<LPCWSTR>(&anchor),
-              &module)) {
-            return {};
-        }
-        std::vector<wchar_t> name(32768);
-        const DWORD length = GetModuleFileNameW(module, name.data(), static_cast<DWORD>(name.size()));
-        if (length == 0 || length >= name.size()) { return {}; }
-        return std::filesystem::path(std::wstring(name.data(), length)).parent_path();
-    }
-}// namespace
-
-auto plugin_dir() -> std::string
-{
-    const auto base = module_dir();
-    if (base.empty()) { return {}; }
-    for (const auto &candidate :
-      { base / "gstreamer-1.0", base / "lib/gstreamer-1.0", base / "../lib/gstreamer-1.0" }) {
-        std::error_code error;
-        const auto path = std::filesystem::canonical(candidate, error);
-        if (error || !std::filesystem::is_directory(path, error) || error) { continue; }
-        return antfrastructure::utf8_paths::generic_utf8_text(path);
-    }
-    return {};
-}
-
 void configure()
 {
     static std::once_flag once;
@@ -133,7 +99,7 @@ void configure()
         g_setenv("GST_PLUGIN_PATH_1_0", plugins.c_str(), FALSE);
         g_setenv("GST_PLUGIN_SYSTEM_PATH_1_0", "", FALSE);
         // Beside the DLLs, whose folder resolves the scanner's imports.
-        const auto scanner = module_dir() / "gst-plugin-scanner.exe";
+        const auto scanner = library_dir().value_or(std::filesystem::path{}) / "gst-plugin-scanner.exe";
         std::error_code error;
         if (std::filesystem::is_regular_file(scanner, error) && !error) {
             const std::string path = antfrastructure::utf8_paths::generic_utf8_text(scanner);

@@ -1,37 +1,10 @@
 include_guard(GLOBAL)
 
-# Refuses any ORT without the chain build's embedded source path; it cannot tell two chain builds apart.
-function(
-  accelerantgine_assert_ort_chain_build
-  runtime
-  marker
-  root)
-  # An optional fourth argument names the library in the messages; GenAI's proof passes its own name.
-  set(_what "ONNX Runtime")
-  if(ARGC GREATER 3)
-    set(_what "${ARGV3}")
-  endif()
-  if(NOT EXISTS "${runtime}")
-    message(FATAL_ERROR "${_what}: ${runtime} is missing, so ${root} cannot be proved to be the chain build.")
-  endif()
-  file(
-    STRINGS "${runtime}" _ort_chain_hit
-    LIMIT_COUNT 1
-    REGEX "${marker}")
-  if(NOT _ort_chain_hit)
-    message(
-      FATAL_ERROR
-        "${_what}: ${runtime} is not the family's chain build (no '${marker}' source path in it). A downloaded, distro or vendor build is not allowed."
-    )
-  endif()
-endfunction()
+# By path: the GPU preflight and the suites run this file without the project's module path.
+include("${CMAKE_CURRENT_LIST_DIR}/../third_party/ANTfrastructure/cmake/ChainOnnxRuntime.cmake")
 
 # GenAI's header dir under root, and the chain proof ORT has for the library text_generation.cpp loads at run time.
-function(
-  accelerantgine_find_chain_genai
-  root
-  system_name
-  out_include_dir)
+function(accelerantgine_find_chain_genai root out_include_dir)
   unset(_genai_include CACHE)
   find_path(
     _genai_include
@@ -44,22 +17,14 @@ function(
         "ONNX Runtime GenAI: no ort_genai_c.h under ${root}. Only the family image's chain build is allowed; nothing else is searched."
     )
   endif()
-  if(system_name STREQUAL "Windows")
-    find_file(
-      _genai_runtime
-      NAMES onnxruntime-genai.dll
-      PATHS "${root}/bin" "${root}/lib"
-      NO_DEFAULT_PATH NO_CACHE)
-    set(_genai_marker "temp.onnx-genai-src.")
-  else()
-    set(_genai_runtime "${root}/lib/libonnxruntime-genai.so")
-    set(_genai_marker "/opt/onnxruntime-genai/")
+  set(_genai_runtime "${root}/lib/libonnxruntime-genai.so")
+  if(CMAKE_SYSTEM_NAME STREQUAL "Windows")
+    set(_genai_runtime "${root}/bin/onnxruntime-genai.dll")
+    if(NOT EXISTS "${_genai_runtime}")
+      set(_genai_runtime "${root}/lib/onnxruntime-genai.dll")
+    endif()
   endif()
-  accelerantgine_assert_ort_chain_build(
-    "${_genai_runtime}"
-    "${_genai_marker}"
-    "${root}"
-    "ONNX Runtime GenAI")
+  kataglyphis_assert_chain_genai("${_genai_runtime}")
   set(${out_include_dir}
       "${_genai_include}"
       PARENT_SCOPE)
@@ -156,60 +121,24 @@ function(
   endif()
 endfunction()
 
-function(accelerantgine_require_gpu_packaging_hub hub_dir out_helper)
-  set(_helper "${hub_dir}/linux/scripts/06-packaging/ort-runtime-bundle.sh")
-  set(_cpack "${hub_dir}/cmake/CPackCommon.cmake")
-  set(_appimage_verifier "${hub_dir}/linux/scripts/06-packaging/verify-ort-appimage-payload.sh")
-  set(_wheel_verifier "${hub_dir}/linux/scripts/06-packaging/stage-ort-wheel-licenses.py")
-  if(NOT EXISTS "${_helper}"
-     OR NOT EXISTS "${_cpack}"
-     OR NOT EXISTS "${_appimage_verifier}"
-     OR NOT EXISTS "${_wheel_verifier}")
-    message(FATAL_ERROR "GPU packaging needs ANTfrastructure's ORT staging and external-runtime closure APIs")
-  endif()
-  file(READ "${_helper}" _helper_source)
+# Asks the hub whether it has what .github/gpu-packages.json names; CI asks the same before it pulls an image.
+function(accelerantgine_require_gpu_packaging_hub source_dir out_helper)
+  set(_hub "${source_dir}/third_party/ANTfrastructure")
+  execute_process(
+    COMMAND "${CMAKE_COMMAND}" -E env --unset=GITHUB_OUTPUT python3 -I "${_hub}/shared/python/gpu_packages.py" matrix
+            all --platform linux --root "${source_dir}"
+    RESULT_VARIABLE _status
+    OUTPUT_QUIET
+    ERROR_VARIABLE _why)
   if(NOT
-     _helper_source
-     MATCHES
-     "ort_host_runtime_needed"
-     OR NOT
-        _helper_source
-        MATCHES
-        "ort_assert_no_bundled_host_runtime")
-    message(FATAL_ERROR "GPU packaging needs ANTfrastructure's host-runtime dependency and exclusion checks")
-  endif()
-  if(NOT
-     _helper_source
-     MATCHES
-     "ort_amdgpu_ep_dir"
-     OR NOT
-        _helper_source
-        MATCHES
-        "ort_assert_plugin_module")
-    message(FATAL_ERROR "GPU packaging needs ANTfrastructure's plugin MIGraphX module staging and proof")
-  endif()
-  file(READ "${_cpack}" _cpack_source)
-  file(READ "${_wheel_verifier}" _wheel_source)
-  if(NOT
-     _cpack_source
-     MATCHES
-     "EXTERNAL_LIBRARY_PATH"
-     OR NOT
-        _cpack_source
-        MATCHES
-        "NO_DEFAULT_SYSTEM"
-     OR NOT
-        _cpack_source
-        MATCHES
-        "PRESERVE_ORT_IN_APPIMAGE"
-     OR NOT
-        _wheel_source
-        MATCHES
-        "--require-unstripped")
-    message(FATAL_ERROR "GPU packaging needs ANTfrastructure's ORT staging and external-runtime closure APIs")
+     _status
+     STREQUAL
+     "0")
+    # Indented, so that CMake does not wrap it.
+    message(FATAL_ERROR "GPU packaging needs another pin of ANTfrastructure:\n  ${_why}")
   endif()
   set(${out_helper}
-      "${_helper}"
+      "${_hub}/linux/scripts/06-packaging/ort-runtime-bundle.sh"
       PARENT_SCOPE)
 endfunction()
 
@@ -246,54 +175,6 @@ function(
   endforeach()
   set(${out_sonames}
       "${_sonames}"
-      PARENT_SCOPE)
-endfunction()
-
-# The image's plugin MIGraphX module, where the hub's staging helper takes it from.
-function(accelerantgine_amdgpu_ep_module helper out_module)
-  execute_process(
-    COMMAND bash -c [=[set -e; source "$1"; printf '%s/%s' "$(ort_amdgpu_ep_dir)" "${ORT_AMDGPU_EP_MODULE:?}"]=] _
-            "${helper}"
-    RESULT_VARIABLE _status
-    OUTPUT_VARIABLE _module)
-  if(NOT
-     _status
-     STREQUAL
-     "0"
-     OR NOT EXISTS "${_module}"
-     OR IS_DIRECTORY "${_module}")
-    message(FATAL_ERROR "amd package requires the image's plugin MIGraphX module, looked for at '${_module}'")
-  endif()
-  set(${out_module}
-      "${_module}"
-      PARENT_SCOPE)
-endfunction()
-
-# CPack's AppImage step patches every ELF and the hub's wrapper keeps glibc and libonnxruntime* only.
-function(accelerantgine_keep_module_in_appimage module_name patchelf_var)
-  set(_inner "${${patchelf_var}}")
-  if(NOT _inner)
-    message(FATAL_ERROR "The AppImage patchelf wrapper must be set before ${module_name} is kept out of it")
-  endif()
-  set(_wrapper "${PROJECT_BINARY_DIR}/tools/patchelf-keep-plugin-module.sh")
-  file(MAKE_DIRECTORY "${PROJECT_BINARY_DIR}/tools")
-  file(
-    WRITE "${_wrapper}"
-    "#!/usr/bin/env bash\nfor arg in \"$@\"; do [[ \"\${arg##*/}\" != \"${module_name}\" ]] || exit 0; done\nexec \"${_inner}\" \"$@\"\n"
-  )
-  file(
-    CHMOD
-    "${_wrapper}"
-    PERMISSIONS
-    OWNER_READ
-    OWNER_WRITE
-    OWNER_EXECUTE
-    GROUP_READ
-    GROUP_EXECUTE
-    WORLD_READ
-    WORLD_EXECUTE)
-  set(${patchelf_var}
-      "${_wrapper}"
       PARENT_SCOPE)
 endfunction()
 

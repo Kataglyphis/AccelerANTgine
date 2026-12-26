@@ -1,6 +1,12 @@
 # Lane outputs and repo metrics for the hub's quality-report.sh, which holds no repo specifics.
 schema_version = 1
 
+# The flags of run-lint-gates.sh, for the hooks, lint-gates.yml and a call by hand. Every action from outside the hub is pinned by SHA.
+[lint-gates]
+ratchets = true
+agents-drift = true
+workflow-conventions = ["sha-pin"]
+
 [docs]
 build_list = "README.md"
 source = "docs/source"
@@ -104,7 +110,7 @@ max = 0
 name = "throwing_filesystem_calls"
 kind = "pattern"
 unit = "lines"
-pattern = '(std::filesystem|\bfs)::((exists|absolute|canonical|weakly_canonical|proximate|relative|is_directory|is_regular_file|is_empty|is_symlink|create_directory|create_directories|file_size|hard_link_count|last_write_time|remove|remove_all|read_symlink|status|symlink_status|space|(recursive_)?directory_iterator(\s+\w+)?)\([^,()]*\)|(current_path|temp_directory_path)\(\s*\))'
+use = "cxx-throwing-filesystem"
 include = ["Src/*"]
 max = 0
 
@@ -114,23 +120,23 @@ setup = "bash scripts/linux/perf-host.sh setup"
 
 [[perf.command]]
 name = "detector_cpu"
-run = "build-perf/bin/AccelerANTgine_demo --model models/deim_dfine_n_coco.onnx --detector-image third_party/ModelANT/contracts/fixtures/two_cats.jpg --detector-latency-runs 30 --device cpu"
+run = "build-perf/bin/AccelerANTgine_demo --model models/deim_dfine_n_coco.onnx --detector-image third_party/ModelANT/contracts/fixtures/two_cats.jpg --detector-latency-runs $QUALITY_PERF_DETECTOR_RUNS --device cpu"
 metrics = [{ key = "p50_ms", unit = "ms", better = "lower" }, { key = "p95_ms", unit = "ms", better = "lower" }]
 
 # ONNX Runtime's own thread default beside the shipped usable-CPUs-but-one, in one run, so the rule stays weighed.
 [[perf.command]]
 name = "detector_cpu_ort_default"
-run = "build-perf/bin/AccelerANTgine_demo --model models/deim_dfine_n_coco.onnx --detector-image third_party/ModelANT/contracts/fixtures/two_cats.jpg --detector-latency-runs 30 --device cpu --threads 0"
+run = "build-perf/bin/AccelerANTgine_demo --model models/deim_dfine_n_coco.onnx --detector-image third_party/ModelANT/contracts/fixtures/two_cats.jpg --detector-latency-runs $QUALITY_PERF_DETECTOR_RUNS --device cpu --threads 0"
 metrics = [{ key = "p50_ms", unit = "ms", better = "lower" }, { key = "p95_ms", unit = "ms", better = "lower" }]
 
 [[perf.command]]
 name = "detector_xnnpack"
-run = "build-perf/bin/AccelerANTgine_demo --model models/deim_dfine_n_coco.onnx --detector-image third_party/ModelANT/contracts/fixtures/two_cats.jpg --detector-latency-runs 30 --device xnnpack"
+run = "build-perf/bin/AccelerANTgine_demo --model models/deim_dfine_n_coco.onnx --detector-image third_party/ModelANT/contracts/fixtures/two_cats.jpg --detector-latency-runs $QUALITY_PERF_DETECTOR_RUNS --device xnnpack"
 metrics = [{ key = "p50_ms", unit = "ms", better = "lower" }, { key = "p95_ms", unit = "ms", better = "lower" }]
 
 [[perf.command]]
 name = "detector_dnnl"
-run = "build-perf/bin/AccelerANTgine_demo --model models/deim_dfine_n_coco.onnx --detector-image third_party/ModelANT/contracts/fixtures/two_cats.jpg --detector-latency-runs 30 --device dnnl"
+run = "build-perf/bin/AccelerANTgine_demo --model models/deim_dfine_n_coco.onnx --detector-image third_party/ModelANT/contracts/fixtures/two_cats.jpg --detector-latency-runs $QUALITY_PERF_DETECTOR_RUNS --device dnnl"
 metrics = [{ key = "p50_ms", unit = "ms", better = "lower" }, { key = "p95_ms", unit = "ms", better = "lower" }]
 
 [[perf.command]]
