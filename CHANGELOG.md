@@ -18,6 +18,13 @@ an embedder has to change.
 
 ## [0.0.6] - 2026-12-26
 
+### Changed (2026-12-26, an AMD card can be checked under WSL)
+
+- `gpu_hand_run.py` checks the AMD packages for Linux under WSL too. It refused that before, because an AMD card hung
+  there. `--copy-cuda` fetches the libraries for a first NVIDIA run under WSL
+  ([how](docs/source/execution_providers.rst)).
+- `profile-gpu-candidate.sh` ends a demo that hangs after 45 minutes, or after `PROFILE_GPU_TIMEOUT` seconds.
+
 ### Fixed (2026-12-25, CUDA is a plugin in the NVIDIA images)
 
 - ANTfrastructure's NVIDIA images build ONNX Runtime's CUDA provider as a plugin since 2026-11-28, and the call the
