@@ -15,6 +15,11 @@ option(KATAGLYPHIS_TEST_MIGRAPHX "Include the real MIGraphX hardware regression 
 
 file(GLOB_RECURSE KataglyphisCppProject_COMMIT_TEST_FILTER CONFIGURE_DEPENDS "*.cpp")
 
+# A second crate copy in a Windows Debug suite imports AWS-LC calls that only a Debug DLL exports.
+if(WIN32)
+  list(FILTER KataglyphisCppProject_COMMIT_TEST_FILTER EXCLUDE REGEX "/oxidant_bridge_test\\.cpp$")
+endif()
+
 message("Commit test filter is: ${KataglyphisCppProject_COMMIT_TEST_FILTER}")
 
 add_executable(${COMMIT_TEST_SUITE})
@@ -35,9 +40,6 @@ if(KATAGLYPHIS_TEST_MIGRAPHX)
   target_compile_definitions(${COMMIT_TEST_SUITE} PRIVATE KATAGLYPHIS_TEST_MIGRAPHX=1)
 endif()
 
-# The library hides its Rust half; first, or a Debug suite takes crate symbols from a DLL whose Release build lacks them.
-add_dependencies(${COMMIT_TEST_SUITE} oxidant_bridge)
-target_link_libraries(${COMMIT_TEST_SUITE} PRIVATE kataglyphis_accel_bridge oxidant_bridge)
 target_link_libraries(
   ${COMMIT_TEST_SUITE}
   PUBLIC
@@ -49,6 +51,11 @@ target_link_libraries(
     myproject_options
   PRIVATE gtest gtest_main spdlog ${PROJECT_NAME}
 )
+# The library hides its Rust half, so the bridge's own tests link the crate once more.
+if(NOT WIN32)
+  add_dependencies(${COMMIT_TEST_SUITE} oxidant_bridge)
+  target_link_libraries(${COMMIT_TEST_SUITE} PRIVATE kataglyphis_accel_bridge oxidant_bridge)
+endif()
 
 # A stand-in under the plugin modules' names: it is neither of them, so it proves the engine's calls, not a card.
 if(NOT WIN32)
