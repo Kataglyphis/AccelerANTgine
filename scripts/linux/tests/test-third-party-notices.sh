@@ -389,19 +389,19 @@ if "--fail" in Path(args[args.index("--policy") + 1]).read_text():
 (output / "cxx@1.0.0" / "package").mkdir(parents=True)
 (output / "cxx@1.0.0" / "package" / "LICENSE-MIT").write_text("cxx mit\n")
 (output / "manifest.json").write_text(json.dumps({"packages": [
-    {"name": "rusty_code", "version": "0.1.0", "license": "MIT", "files": []},
+    {"name": "kataglyphis_accel_bridge", "version": "0.1.0", "license": "MIT", "files": []},
     {"name": "cxx", "version": "1.0.0", "license": "MIT OR Apache-2.0", "repository": "https://github.com/dtolnay/cxx",
      "files": [{"path": "cxx@1.0.0/package/LICENSE-MIT"}]},
 ]}))
 PY
 printf '{}' > "${tmp}/policy-ok.json"
 printf '{"--fail": 1}' > "${tmp}/policy-fail.json"
-cargo_args=(--cargo-stager "${tmp}/cargo-stager.py" --cargo-workspace "${tmp}" --cargo-root-package rusty_code
+cargo_args=(--cargo-stager "${tmp}/cargo-stager.py" --cargo-workspace "${tmp}" --cargo-root-package kataglyphis_accel_bridge
   --cargo-target x86_64-pc-windows-msvc)
 if expect_accepted "${tmp}/cargo.log" "the Cargo crates were refused" run_windows "${win}" "${cargo_args[@]}" --cargo-policy "${tmp}/policy-ok.json"; then
   expect_grep "${win}/licenses/THIRD-PARTY-NOTICES.txt" "cxx (Rust crate)"
   expect_grep "${win}/licenses/THIRD-PARTY-NOTICES.txt" "License text: licenses/third-party/crate-cxx/LICENSE-MIT"
-  expect_no_grep "${win}/licenses/THIRD-PARTY-NOTICES.txt" "rusty_code"
+  expect_no_grep "${win}/licenses/THIRD-PARTY-NOTICES.txt" "kataglyphis_accel_bridge"
 fi
 if run_windows "${win}" "${cargo_args[@]}" --cargo-policy "${tmp}/policy-fail.json" > "${tmp}/cargo-fail.log" 2>&1; then
   fail "a failing Cargo collector passed"
@@ -453,9 +453,6 @@ expect_grep "${tmp}/ort-foreign.log" "is not the chain build"
 # The hub's catalogue answers for the libraries it knows, so no row may give a license of its own for one of them.
 expect_accepted "${tmp}/catalogue.log" "the inventory repeats an answer of the hub's license catalogue" \
   "${python}" -I "${repo}/third_party/ANTfrastructure/linux/scripts/verify_native_licenses.py" "${manifest}" || true
-
-# The crate's license is the project's.
-cmp -s "${repo}/LICENSE" "${repo}/Src/rusty_code/LICENSE" || fail "Src/rusty_code/LICENSE differs from LICENSE"
 
 if [[ "${failures}" -ne 0 ]]; then
   printf '%d third-party notice check(s) failed\n' "${failures}" >&2

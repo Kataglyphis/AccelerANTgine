@@ -21,13 +21,13 @@ function(_accelerantgine_cargo_notice_args out_var)
     --cargo-stager
     "${_stager}"
     --cargo-workspace
-    "${_ACCELERANTGINE_ROOT}/Src/rusty_code"
+    "${_ACCELERANTGINE_ROOT}/third_party/OxidANT"
     --cargo-root-package
-    rusty_code
+    kataglyphis_accel_bridge
     --cargo-target
     "${Rust_CARGO_TARGET_CACHED}"
     --cargo-policy
-    "${_ACCELERANTGINE_ROOT}/packaging/third-party/cargo-license-policy.json"
+    "${_ACCELERANTGINE_ROOT}/third_party/OxidANT/packaging/cargo-license-policy.json"
     PARENT_SCOPE
   )
 endfunction()

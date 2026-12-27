@@ -71,6 +71,69 @@ Three options shape the reply:
 
 Not yet: images or audio as input.
 
+.. _text-engines:
+
+The two engines
+---------------
+
+The library holds two implementations of these calls: the C++ one and OxidANT's, in Rust
+(``third_party/OxidANT``). The environment variable ``KATAGLYPHIS_TEXT_ENGINE`` picks one for the whole
+process, and it is read once, at the first generator:
+
+- unset, empty or ``cpp``: the C++ engine
+- ``oxidant``: OxidANT's engine
+- anything else: a warning in the log, and the C++ engine
+
+The C++, C, Python and CLI calls are the same on both. ``Src/oxidant_text_engine.cpp`` pulls OxidANT's
+generation piece by piece on the calling thread. The C++ engine is frozen: new features go into OxidANT.
+
+``Test/commit/text_engine_test.cpp`` runs the same requests through both engines, each in its own
+process. Text, pieces, token ids, finish reasons, errors and ``last_error()`` must agree, except in
+these cases, which the test pins on both sides:
+
+.. list-table::
+   :header-rows: 1
+
+   * - Case
+     - C++
+     - OxidANT
+   * - A ``tool`` message
+     - accepted
+     - ``InvalidOptions``: the bridge cannot name the call it answers
+   * - A ``<think>`` block
+     - part of the text
+     - left out of the pieces and the text; the token ids keep it
+   * - ``</think>`` without its start
+     - part of the text
+     - the text drops everything before it, although the pieces already held it
+   * - A negative ``top_k`` in a greedy call
+     - ignored
+     - ``InvalidOptions``
+   * - An encoded surrogate or an overlong sequence of three or four bytes in a message
+     - accepted
+     - ``InvalidOptions``
+   * - A JSON schema nested deeper than 128
+     - ``GenerationFailed``, by GenAI
+     - ``InvalidOptions``
+   * - ``Xnnpack`` or ``Dnnl`` after a failed load
+     - ``last_error()`` still holds the failed load's words
+     - ``last_error()`` is empty
+   * - ``MigraphX``
+     - always ``ProviderUnavailable``, without words
+     - goes to GenAI; without the plugin ``ProviderUnavailable``, with words
+   * - ``Cuda`` without its plugin and without a model
+     - ``ModelLoadFailed``
+     - ``ProviderUnavailable``
+   * - A Linux model path that is not UTF-8
+     - loads
+     - ``ModelLoadFailed``
+   * - A negative ``intra_op_num_threads`` in ``genai_config.json``
+     - the engine's thread rule applies
+     - taken as the model's own setting
+
+One more difference has no test: the C++ engine finds GenAI by its bare name through the system loader,
+and OxidANT's loads it from fixed places and checks first that it is the chain build.
+
 C API
 -----
 

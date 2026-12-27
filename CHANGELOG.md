@@ -16,6 +16,15 @@ an embedder has to change.
 
 ## [Unreleased]
 
+### 2026-12-27 — OxidANT's text engine can be tried
+
+- `KATAGLYPHIS_TEXT_ENGINE=oxidant` runs text generation on OxidANT's engine, in Rust. Without it the C++ engine runs, as
+  before. The C++, C and Python interfaces do not change
+  ([what differs](docs/source/text_generation.rst)).
+- The library's Rust part is now one crate of OxidANT, a new submodule: run `git submodule update --init --recursive`.
+  It replaces the example crate `Src/rusty_code`.
+- The packages list the licenses of that crate's dependencies.
+
 ### 2026-12-27 — gersemi formats the CMake files
 
 - cmake-format is gone here: it has no maintainer, and the hub moved to gersemi. The CMake files are laid out anew and do the same.

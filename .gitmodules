@@ -30,3 +30,7 @@
 	path = third_party/ModelANT
 	url = https://github.com/Kataglyphis/ModelANT.git
 	branch = develop
+[submodule "third_party/OxidANT"]
+	path = third_party/OxidANT
+	url = https://github.com/Kataglyphis/OxidANT.git
+	branch = develop

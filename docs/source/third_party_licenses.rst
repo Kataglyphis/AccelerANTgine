@@ -85,9 +85,11 @@ the Flatpak and the Windows install proof get the list of exactly what they pack
   plugin root (``accelerantgine_add_notice_text_root``); a package with the module and no such tree fails.
   ANTfrastructure has no helper for these texts yet, so the copy and its check are this repository's.
 - **Rust crates:** ANTfrastructure's ``stage-cargo-licenses.py`` collects the original license files
-  of ``Src/rusty_code``'s Cargo graph offline; ``packaging/third-party/cargo-license-policy.json``
-  reviews the one crate with an ``AND`` expression. The graph includes the build-time ``cxx``
-  macro crates, so the list is conservative.
+  of ``kataglyphis_accel_bridge``'s Cargo graph offline. The reviewed policy is OxidANT's,
+  ``third_party/OxidANT/packaging/cargo-license-policy.json``. The graph includes the build-time ``cxx``
+  macro crates, so the list is conservative. Every build also runs the collector
+  (``cmake/CargoLicenses.cmake``). A GPU, window, async, media or ONNX crate fails it. So does a
+  graph over the reviewed budget.
 
 **The step fails the install** when a shipped binary matches neither the project, the inventory nor
 a Debian package, when a text is missing or empty, or when a version variable is undefined.

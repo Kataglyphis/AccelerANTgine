@@ -606,5 +606,21 @@
   "replace": "",
   "test": "bash scripts/linux/tests/test-release-licenses.sh",
   "why": "A build that wrote no package must not pass its license check."
+ },
+ {
+  "id": "oxidant-bridge.unwind",
+  "target": "cmake/OxidantBridge.cmake",
+  "find": " [[panic = \"unwind\"]])",
+  "replace": ")",
+  "test": "bash scripts/linux/tests/test-oxidant-bridge.sh",
+  "why": "With an aborting profile every build passes, and the first Rust panic ends the host process."
+ },
+ {
+  "id": "oxidant-bridge.profile-end",
+  "target": "cmake/OxidantBridge.cmake",
+  "find": "[^[]*\" _profile",
+  "replace": ".*\" _profile",
+  "test": "bash scripts/linux/tests/test-oxidant-bridge.sh",
+  "why": "A later profile that unwinds must not answer for the bridge's."
  }
 ]
