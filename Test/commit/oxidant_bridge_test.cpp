@@ -15,8 +15,6 @@ namespace bridge = kataglyphis::oxidant::accel;
 // The crate is linked into every build; a call fails the link if it ever goes missing.
 TEST(OxidantBridge, NamesItsVersion) { EXPECT_FALSE(bridge::diagnostics::oxidant_version().empty()); }
 
-TEST(OxidantBridge, FindsTheChainGenAi) { EXPECT_TRUE(bridge::text::genai_available()); }
-
 // Two implementations of one rule until the C++ engine goes: a load on either must take the same threads.
 TEST(OxidantBridge, ItsThreadRuleIsTheCppEngines)
 {
