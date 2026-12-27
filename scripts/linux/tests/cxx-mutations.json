@@ -150,5 +150,45 @@
   "replace": "std::expected<void, std::string> registered; !registered",
   "test": "bash scripts/linux/cxx-mutation-test.sh '^TextGenerationSetup\\.'",
   "why": "GenAI's cuda fails on the plugin module unless ONNX Runtime knows it already."
+ },
+ {
+  "id": "cxx.text-engine-unknown-value",
+  "target": "Src/oxidant_text_engine.cpp",
+  "find": "if (value == \"oxidant\") { return true; }",
+  "replace": "if (!value.empty() && value != \"cpp\") { return true; }",
+  "test": "bash scripts/linux/cxx-mutation-test.sh '^TextEngines\\.'",
+  "why": "A misspelt engine name must not switch the engine of a program."
+ },
+ {
+  "id": "cxx.oxidant-cancel-dropped",
+  "target": "Src/oxidant_text_engine.cpp",
+  "find": "{ impl_->cancel->cancel(); }",
+  "replace": "{}",
+  "test": "bash scripts/linux/cxx-mutation-test.sh '^TextEngines\\.'",
+  "why": "A cancel reaches OxidANT only through its own handle, not the lock a running generation holds."
+ },
+ {
+  "id": "cxx.oxidant-last-error-dropped",
+  "target": "Src/oxidant_text_engine.cpp",
+  "find": "    failure = std::string(failed.genai);\n",
+  "replace": "    failure.clear();\n",
+  "test": "bash scripts/linux/cxx-mutation-test.sh '^TextEngines\\.'",
+  "why": "last_error gives GenAI's own words on both engines."
+ },
+ {
+  "id": "cxx.oxidant-status-shifted",
+  "target": "Src/oxidant_text_engine.cpp",
+  "find": "static_cast<int>(status) - 1)",
+  "replace": "static_cast<int>(status))",
+  "test": "bash scripts/linux/cxx-mutation-test.sh '^TextEngines\\.'",
+  "why": "The bridge counts its statuses from the C ABI's success, one above the C++ enum."
+ },
+ {
+  "id": "cxx.oxidant-symbols-exported",
+  "target": "Src/CMakeLists.txt",
+  "find": "  target_link_options(${PROJECT_NAME} PRIVATE \"LINKER:--exclude-libs,ALL\")\n",
+  "replace": "",
+  "test": "bash scripts/linux/cxx-mutation-test.sh '^Library\\.HidesItsRustHalf$'",
+  "why": "A crate's exported C code would stand in for another library's copy in the host process."
  }
 ]

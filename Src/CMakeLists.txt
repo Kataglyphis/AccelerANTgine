@@ -14,6 +14,7 @@ set(
   ${CMAKE_CURRENT_SOURCE_DIR}/kataglyphis_c_api.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/log.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/onnx_inference_engine.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/oxidant_text_engine.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/text_generation.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/toml_config.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video_detector_pipeline.cpp
@@ -33,6 +34,7 @@ set(
   ${CMAKE_CURRENT_SOURCE_DIR}/kataglyphis_c_api.ixx
   ${CMAKE_CURRENT_SOURCE_DIR}/log.ixx
   ${CMAKE_CURRENT_SOURCE_DIR}/onnx_inference_engine.ixx
+  ${CMAKE_CURRENT_SOURCE_DIR}/oxidant_text_engine.ixx
   ${CMAKE_CURRENT_SOURCE_DIR}/text_generation.ixx
   ${CMAKE_CURRENT_SOURCE_DIR}/toml_config.ixx
   ${CMAKE_CURRENT_SOURCE_DIR}/webrtc_streamer.ixx

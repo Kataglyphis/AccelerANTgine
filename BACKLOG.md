@@ -76,8 +76,8 @@ says what each means). Effort S/M/L, impact ★ … ★★★.
   when its files exist (`failure() && hashFiles(...)`; on success an empty one still fails), the docs after the
   release, HTML only on pushes and the external link check weekly in `docs-linkcheck.yml` (D6), the wheel step named
   without a Python version. Left: a red run that still uploads its packages. (12) The GPU candidate lanes once after
-  11 (owner hardware). (13) With the first real bridge: an unwinding `[profile.bridge]` with a configure-time check
-  (D4), scoped cargo gates, the crate budget and forbid list, a parity suite as the deletion gate. (14), no
+  11 (owner hardware). (13) is done with the first real bridge
+  (2026-12-27) but for scoped cargo gates here; OxidANT's own lanes lint and test the crate. (14), no
   configure-time `cargo install cxxbridge-cmd`, is done (2026-12-25); without the tool in the image (hub CON145), each
   fresh build folder compiles it. Beyond the detector-math target the owner placed
   after the add demo (below), no new C++ fuzz targets or mutation recipes for `yolo_math.cpp`, which moves to OxidANT
@@ -94,13 +94,10 @@ says what each means). Effort S/M/L, impact ★ … ★★★.
   review found one subsystem OxidANT already does in full: `kataglyphis_text` matches `text_generation.cpp` call for
   call and checks more strictly, and no family program calls this text path. Until the pilot the C++ engine is
   frozen: new text features go into OxidANT only. Order: (1) is done, OmniAccelerANT dropped this submodule
-  (ce9f9db91, 2026-11-23). (2) `third_party/OxidANT` and a new bridge crate in OxidANT's workspace (one area per
-  file, every call one `guarded()`, errors as values, text as bytes, imported LOCKED with the bridge profile, as
-  BeschleunigerBallett does) replace `Src/rusty_code` in the same commit, so libAccelerANTgine holds one Rust
-  staticlib (D4); licenses come from OxidANT's policy with BB's forbid list and a package budget, the audit covers
-  OxidANT's lock, and every lane runs, ASan and TSan included. (3) A pull API (`next_piece()`) with lock-step cancel
-  behind a run-time switch read once from the environment, and a differential suite over `fixture.json` and
-  text-generation-v1. (4) The flip on evidence, then about 735 lines of `text_generation.cpp` go; the `.ixx`, the C ABI
+  (ce9f9db91, 2026-11-23). (2) and (3) are done (2026-12-27): `kataglyphis_accel_bridge` from
+  `third_party/OxidANT` replaced `Src/rusty_code`, `KATAGLYPHIS_TEXT_ENGINE=oxidant` picks its engine, and
+  `Test/commit/text_engine_test.cpp` compares both. (4) The flip on evidence. Before it, OxidANT must take a `tool`
+  message through the bridge, and the `<think>` rows of `text_generation.rst`'s table need a decision. Then about 735 lines of `text_generation.cpp` go; the `.ixx`, the C ABI
   and the nanobind wheel stay as adapters. The detector's decode and preprocessing stay here until OxidANT has a crate
   without ORT for them; ModelANT's raw-head cases replay here and NMS sorts stably (cedb886, D6).
 

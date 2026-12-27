@@ -9,12 +9,13 @@ the result. Its surfaces are a C API, Python bindings and a CLI. Most sources ar
 
 | Path | What lives there |
 | --- | --- |
-| `Src/` | The library. Modules: `onnx_inference_engine`, `yolo_detector`, `gstreamer_pipeline`, `gstreamer_runtime`, `webrtc_streamer`, `toml_config`, `config_loader`, `inference_lib`, `text_generation`, `execution_provider`, `config_error`, `config_file`, `log`, `kataglyphis_c_api`. The Rust crate `Src/rusty_code/`. The CLI (`cli_main.cpp`) and the demo (`inference_demo.cpp`) build only at top level |
+| `Src/` | The library. Modules: `onnx_inference_engine`, `yolo_detector`, `gstreamer_pipeline`, `gstreamer_runtime`, `webrtc_streamer`, `toml_config`, `config_loader`, `inference_lib`, `text_generation`, `oxidant_text_engine`, `execution_provider`, `config_error`, `config_file`, `log`, `kataglyphis_c_api`. The CLI (`cli_main.cpp`) and the demo (`inference_demo.cpp`) build only at top level |
 | `Bindings/python/` | The nanobind module `kataglyphis_inference`; its tests are in `Test/python/` |
 | `Test/` | The C++ suites `commit`, `compile`, `fuzz`, `golden` and `perf`; `common/` generates their ONNX models; `contract/` holds the text contract sources |
 | `cmake/` | This project's CMake policy only; every other module resolves from the hub |
 | `scripts/linux/`, `scripts/windows/` | Thin wrappers over hub drivers, and this project's payload |
 | `third_party/ANTfrastructure/` | The hub submodule: every reusable script, module and doc, and the shared C++ headers (`shared/native/`) |
+| `third_party/OxidANT/` | The Rust submodule, linked into the library |
 | `third_party/ModelANT/` | The pinned, data-only inference contract the C++ tests read |
 
 ## 2. What ANTfrastructure owns — links only
@@ -71,6 +72,7 @@ Each rule's why: [`engineering_notes.md`](docs/source/engineering_notes.md), unl
 - Log from `Src/` through `kataglyphis::log`; never `g_print`, `printf` or `std::cout`.
 - ONNX Runtime is required and must be the family's chain build; never add a fallback or a download hint.
 - Rust is in every build; never add a switch or a Rust-less preset.
+- The C++ text engine is frozen: text features go into OxidANT ([the two engines](docs/source/text_generation.rst)).
 - Treat `.ixx` files as C++ sources in every tool that globs sources.
 - Keep `nlohmann_json_modules` and `tomlplusplus_modules` PIC.
 - Use the compiler's own LLVM tools, such as the `clang-tidy.exe` beside `CMAKE_CXX_COMPILER`.

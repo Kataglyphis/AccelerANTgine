@@ -127,15 +127,19 @@ Every preset hardens. The flags, the Windows checks and the package gate are in
 The Rust Crate
 ^^^^^^^^^^^^^^
 
-``Src/rusty_code`` is built and linked into every build, on every platform and preset; the
-commit suite calls both of its exports. There is no switch. On Windows the crate must be MSVC ABI compatible, so its C++ is compiled
+``kataglyphis_accel_bridge`` of the ``third_party/OxidANT`` submodule is built and linked into every
+build, on every platform and preset; the commit suite calls it through cxx. There is no switch. It
+carries OxidANT's text engine (:ref:`text-engines`). Debug builds take Cargo's ``dev`` profile, the
+others OxidANT's ``bridge`` profile. Both unwind, so the bridge catches a Rust panic. The configure
+stops on a ``bridge`` profile that aborts (``cmake/OxidantBridge.cmake``).
+
+On Windows the crate must be MSVC ABI compatible, so its C++ is compiled
 with the compiler CMake was configured with: ``Src/CMakeLists.txt`` hands ``CC``/``CXX`` to
 cargo (``corrosion_set_env_vars``), which is clang-cl under the ClangCL presets.
-(``Src/rusty_code/.cargo/config.toml`` is empty.)
 
 ``cxxbridge`` needs no install by hand: ``corrosion_add_cxxbridge`` uses one on
 ``PATH`` only when its version equals the ``cxx`` version in
-``Src/rusty_code/Cargo.lock``, and otherwise builds that exact
+``third_party/OxidANT/Cargo.lock``, and otherwise builds that exact
 ``cxxbridge-cmd`` into the build tree.
 
 .. _linux-build-and-test:
