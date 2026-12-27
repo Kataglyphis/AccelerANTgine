@@ -55,8 +55,7 @@ DXGI adapter index for DirectML, the card's number in CUDA, or the N-th device M
 the generated JSON profile path. With ANTfrastructure checked out, confirm model operators ran
 on the requested provider using ``python3 -I third_party/ANTfrastructure/shared/python/verify_ort_profile.py
 <profile.json> --device cuda`` (use ``python`` on Windows). A MIGraphX profile names its provider
-``MIGraphX``, which the checker expects for ``--device migraphx``; no profile from a card has been
-checked with it (``BACKLOG.md``). The demo in a CPU package defaults
+``MIGraphX``, which the checker expects for ``--device migraphx``. The demo in a CPU package defaults
 to CPU; NVIDIA packages default to CUDA, Linux AMD packages to MIGraphX, and Windows AMD packages
 to DirectML. Pass ``--device cpu`` to override a GPU package's default. A requested provider that
 cannot initialize fails instead of silently switching to CPU. CUDA first runs one kernel on the card:
@@ -112,8 +111,7 @@ CUDA is ONNX Runtime's own plugin execution provider. The NVIDIA images carry no
   card that is not there and a card without a kernel are each ``ProviderUnavailable``, with the reason in
   ``provider_error()`` and the log.
 
-The plugin has not run from this library on an NVIDIA card yet; the calls and the error paths are tested
-against the real ONNX Runtime with a stand-in module (``BACKLOG.md``).
+The packages of 0.0.6 ran on an RTX 2080: all model operators ran there, and the detections match the CPU's.
 
 MIGraphX On Linux
 -----------------
@@ -139,8 +137,7 @@ built into ONNX Runtime; the ``:latest-rocm`` image carries no other.
   ``provider_error()`` and the log name the paths looked at and ONNX Runtime's reason. Such a request
   does not become a CPU session. Which operators the plugin then takes is what a profile from a card shows.
 
-The plugin has not run from this library on an AMD card yet; the error paths and the calls are tested
-against the real ONNX Runtime with a stand-in module (``BACKLOG.md``).
+The packages of 0.0.6 ran on an RX 9070 XT: all model operators ran there, and the detections match the CPU's.
 For a local investigation on AMD hardware, run:
 
 .. code-block:: sh

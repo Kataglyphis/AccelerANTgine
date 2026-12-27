@@ -33,7 +33,7 @@ library embedders keep their own settings.
 .. code-block:: sh
 
    sha256sum --check --ignore-missing SHA256SUMS
-   sudo apt install ./AccelerANTgine-*-Linux-$(uname -m)-*.deb   # or: unpack the tarball, run usr/bin/AccelerANTgine
+   sudo apt install ./AccelerANTgine-*-Linux-$(uname -m).deb   # or: unpack the tarball, run usr/bin/AccelerANTgine
    AccelerANTgine --version
 
 Every package carries the project license and the list of its third-party components with their
