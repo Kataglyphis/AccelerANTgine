@@ -137,7 +137,7 @@ Update the docs in the same PR as the behaviour.
 | --- | --- |
 | [`README.md`](README.md) | The front page and the wheels' long description: absolute links only |
 | [`getting_started.rst`](docs/source/getting_started.rst) | Install, presets, providers, Rust, Python, the docs build |
-| [`overview.rst`](docs/source/overview.rst) | Features, layout, dependencies |
+| [`overview.rst`](docs/source/overview.rst) | Features, layout, dependencies; [support matrix](docs/source/support-matrix.md) |
 | [`inference_preprocessing.rst`](docs/source/inference_preprocessing.rst) | Frame and model contracts, errors |
 | [`text_generation.rst`](docs/source/text_generation.rst) | Language models on ONNX Runtime GenAI |
 | [`development_workflow.rst`](docs/source/development_workflow.rst) | Suites, profiling, static analysis |

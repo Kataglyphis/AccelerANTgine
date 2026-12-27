@@ -64,6 +64,7 @@ A release needs no build:
 | --- | --- |
 | Prerequisites, a release install, presets, the Rust crate, Python | [Getting Started](https://hardwareacceleratedai.jonasheinle.de/getting_started.html) |
 | Key features, project layout, dependencies, what CI builds with | [Overview](https://hardwareacceleratedai.jonasheinle.de/overview.html) |
+| Native CPU-lane contracts and the test behind each cell | [Support Matrix](https://hardwareacceleratedai.jonasheinle.de/support-matrix.html) |
 | Frame formats, model contracts, inference errors | [Inference](https://hardwareacceleratedai.jonasheinle.de/inference_preprocessing.html) |
 | Language models on ONNX Runtime GenAI: C++, C, Python and the CLI | [Text generation](https://hardwareacceleratedai.jonasheinle.de/text_generation.html) |
 | Tests, CI argument checks, profiling, static analysis | [Development Workflow](https://hardwareacceleratedai.jonasheinle.de/development_workflow.html) |
