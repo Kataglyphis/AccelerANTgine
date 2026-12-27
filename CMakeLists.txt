@@ -6,7 +6,8 @@ project(
   VERSION 0.0.6
   DESCRIPTION "C++23 ONNX inference engine with GStreamer and WebRTC support"
   HOMEPAGE_URL "https://jonasheinle.de/"
-  LANGUAGES CXX C)
+  LANGUAGES CXX C
+)
 
 include(GNUInstallDirs)
 
@@ -16,9 +17,13 @@ set(PROJECT_APP_ID "org.kataglyphis.accelerantgine")
 option(KATAGLYPHIS_BUILD_PYTHON_BINDINGS "Build Python bindings with nanobind" OFF)
 if(KATAGLYPHIS_BUILD_PYTHON_BINDINGS)
   # nanobind needs exceptions, and module BMIs re-emit exception flags into every importer.
-  set(myproject_DISABLE_EXCEPTIONS
-      OFF
-      CACHE BOOL "Disable C++ exceptions (forced OFF: Python bindings need them)" FORCE)
+  set(
+    myproject_DISABLE_EXCEPTIONS
+    OFF
+    CACHE BOOL
+    "Disable C++ exceptions (forced OFF: Python bindings need them)"
+    FORCE
+  )
 endif()
 
 # Local cmake/ comes first, so a same-named module there overrides ANTfrastructure's (AGENTS.md section 2).
@@ -27,14 +32,11 @@ set(KATAGLYPHIS_ANTFRASTRUCTURE_CMAKE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/third_par
 if(NOT EXISTS "${KATAGLYPHIS_ANTFRASTRUCTURE_CMAKE_DIR}/CompilerWarnings.cmake")
   message(
     FATAL_ERROR
-      "ANTfrastructure submodule not checked out: ${KATAGLYPHIS_ANTFRASTRUCTURE_CMAKE_DIR} has no CMake modules. "
-      "Run: git submodule update --init --recursive")
+    "ANTfrastructure submodule not checked out: ${KATAGLYPHIS_ANTFRASTRUCTURE_CMAKE_DIR} has no CMake modules. "
+    "Run: git submodule update --init --recursive"
+  )
 endif()
-list(
-  APPEND
-  CMAKE_MODULE_PATH
-  "${CMAKE_CURRENT_SOURCE_DIR}/cmake"
-  "${KATAGLYPHIS_ANTFRASTRUCTURE_CMAKE_DIR}")
+list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake" "${KATAGLYPHIS_ANTFRASTRUCTURE_CMAKE_DIR}")
 
 include(PreventInSourceBuilds)
 include(ProjectOptions)
@@ -70,11 +72,9 @@ if(myproject_ENABLE_SANITIZER_ADDRESS)
       _DISABLE_VECTOR_ANNOTATION
       _DISABLE_STRING_ANNOTATION
       _DISABLE_OPTIONAL_ANNOTATION
-      _ITERATOR_DEBUG_LEVEL=0)
-    if(NOT
-       CMAKE_CXX_COMPILER_ID
-       STREQUAL
-       "Clang")
+      _ITERATOR_DEBUG_LEVEL=0
+    )
+    if(NOT CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
       add_compile_options(/fsanitize=address /Zi)
       add_link_options(/INCREMENTAL:NO)
     endif()
@@ -104,9 +104,7 @@ if(BUILD_TESTING)
   enable_testing()
   set(_debug_suites commit compile fuzz)
   # The real model runs natively on the Linux lanes, which fetch it before ctest; QEMU would take too long.
-  if(NOT myproject_ENABLE_SANITIZER_THREAD
-     AND CMAKE_SYSTEM_NAME STREQUAL "Linux"
-     AND NOT CMAKE_CROSSCOMPILING)
+  if(NOT myproject_ENABLE_SANITIZER_THREAD AND CMAKE_SYSTEM_NAME STREQUAL "Linux" AND NOT CMAKE_CROSSCOMPILING)
     list(APPEND _debug_suites golden)
   endif()
   kataglyphis_add_test_suites(
@@ -118,7 +116,8 @@ if(BUILD_TESTING)
     commit
     compile
     fuzz
-    perf)
+    perf
+  )
 endif()
 
 # for correct library output needed
@@ -127,15 +126,14 @@ install(
   RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
   LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
   ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
-  PUBLIC_HEADER DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+  PUBLIC_HEADER DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
+)
 
 if(TARGET ${PROJECT_NAME}_cli)
   install(TARGETS ${PROJECT_NAME}_cli RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 endif()
 option(KATAGLYPHIS_PACKAGE_DEMO_MODEL "Install the locked demo model and its notices" OFF)
-if(PROJECT_IS_TOP_LEVEL
-   AND KATAGLYPHIS_PACKAGE_DEMO_MODEL
-   AND NOT TARGET ${PROJECT_NAME}_demo)
+if(PROJECT_IS_TOP_LEVEL AND KATAGLYPHIS_PACKAGE_DEMO_MODEL AND NOT TARGET ${PROJECT_NAME}_demo)
   message(FATAL_ERROR "Packaging the demo model requires the ONNX Runtime demo target")
 endif()
 if(TARGET ${PROJECT_NAME}_demo)
@@ -143,11 +141,7 @@ if(TARGET ${PROJECT_NAME}_demo)
   if(PROJECT_IS_TOP_LEVEL AND KATAGLYPHIS_PACKAGE_DEMO_MODEL)
     target_compile_definitions(${PROJECT_NAME}_demo PRIVATE KATAGLYPHIS_BUNDLED_DEMO_MODEL=1)
     foreach(_dir CMAKE_INSTALL_BINDIR CMAKE_INSTALL_LIBDIR CMAKE_INSTALL_DATAROOTDIR)
-      if(NOT
-         "${${_dir}}"
-         MATCHES
-         "^[A-Za-z0-9_+.-]+(/[A-Za-z0-9_+.-]+)*$"
-         OR "${${_dir}}" MATCHES "(^|/)\\.\\.?(/|$)")
+      if(NOT "${${_dir}}" MATCHES "^[A-Za-z0-9_+.-]+(/[A-Za-z0-9_+.-]+)*$" OR "${${_dir}}" MATCHES "(^|/)\\.\\.?(/|$)")
         message(FATAL_ERROR "${_dir} must be a relocatable relative install directory: ${${_dir}}")
       endif()
     endforeach()
@@ -159,15 +153,15 @@ if(TARGET ${PROJECT_NAME}_demo)
         RELATIVE_PATH
         _demo_model_from_private
         "/${CMAKE_INSTALL_LIBDIR}/accelerantgine"
-        "/${DEMO_MODEL_INSTALL_DIR}")
-      file(
-        RELATIVE_PATH
-        _demo_model_from_bin
-        "/${CMAKE_INSTALL_BINDIR}"
-        "/${DEMO_MODEL_INSTALL_DIR}")
+        "/${DEMO_MODEL_INSTALL_DIR}"
+      )
+      file(RELATIVE_PATH _demo_model_from_bin "/${CMAKE_INSTALL_BINDIR}" "/${DEMO_MODEL_INSTALL_DIR}")
       target_compile_definitions(
-        ${PROJECT_NAME}_demo PRIVATE "KATAGLYPHIS_DEMO_MODEL_DIR_FROM_PRIVATE=\"${_demo_model_from_private}\""
-                                     "KATAGLYPHIS_DEMO_MODEL_DIR_FROM_BIN=\"${_demo_model_from_bin}\"")
+        ${PROJECT_NAME}_demo
+        PRIVATE
+          "KATAGLYPHIS_DEMO_MODEL_DIR_FROM_PRIVATE=\"${_demo_model_from_private}\""
+          "KATAGLYPHIS_DEMO_MODEL_DIR_FROM_BIN=\"${_demo_model_from_bin}\""
+      )
     endif()
     configure_file(cmake/InstallDemoModel.cmake.in "${CMAKE_CURRENT_BINARY_DIR}/InstallDemoModel.cmake" @ONLY)
     install(SCRIPT "${CMAKE_CURRENT_BINARY_DIR}/InstallDemoModel.cmake")
@@ -178,20 +172,24 @@ if(UNIX AND NOT APPLE)
   install(
     FILES ${CMAKE_CURRENT_SOURCE_DIR}/resources/packaging/${PROJECT_NAME}.desktop
     DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/applications
-    RENAME ${PROJECT_APP_ID}.desktop)
+    RENAME ${PROJECT_APP_ID}.desktop
+  )
   install(
     FILES ${CMAKE_CURRENT_SOURCE_DIR}/resources/packaging/${PROJECT_NAME}.appdata.xml
     DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/metainfo
-    RENAME ${PROJECT_APP_ID}.appdata.xml)
+    RENAME ${PROJECT_APP_ID}.appdata.xml
+  )
   install(
     FILES ${CMAKE_CURRENT_SOURCE_DIR}/images/Engine_logo.png
     DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/icons/hicolor/256x256/apps
-    RENAME ${PROJECT_APP_ID}.png)
+    RENAME ${PROJECT_APP_ID}.png
+  )
   # The source logo too, so desktops that scale icons never upscale the 256 px rendering.
   install(
     FILES ${CMAKE_CURRENT_SOURCE_DIR}/images/logo.svg
     DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/icons/hicolor/scalable/apps
-    RENAME ${PROJECT_APP_ID}.svg)
+    RENAME ${PROJECT_APP_ID}.svg
+  )
 endif()
 
 # This tree only: as a subproject, CMAKE_SOURCE_DIR is the embedder's, whose targets are not ours.

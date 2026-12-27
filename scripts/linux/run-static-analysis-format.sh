@@ -35,23 +35,22 @@ CODE_QUALITY_CLANG_TIDY_ARGS=(
 )
 
 # Without the excludes the walk grades ANTfrastructure itself.
-CODE_QUALITY_CMAKE_FORMAT_CONFIG=".cmake-format.yaml"
 CODE_QUALITY_CMAKE_SEARCH_ROOT="."
 CODE_QUALITY_CMAKE_EXCLUDE_PATHS=('./build*/*' './.venv/*' './third_party/*')
 
 # Every hand-written C/C++ root, so the format gate grades the files Windows' Get-ProjectCppFiles lists.
 FORMAT_ROOTS=(Src Test Bindings cmake)
 
-# The library's default bootstrap pins the cmake-format version, so a verdict cannot move under a new release.
-code_quality_ensure_cmake_format
+# The hub's lock pins the gersemi version, so a verdict cannot move under a new release.
+code_quality_ensure_gersemi
 
 # Every tool up front, the missing ones named together.
-require_tools cmake cmake-format clang-format clang-tidy scan-build clang++ iwyu_tool
+require_tools cmake gersemi clang-format clang-tidy scan-build clang++ iwyu_tool
 
 # Every analysis runs, failures are recorded, and assert_gates decides once.
 gate_reset "static-analysis"
 
-run_gate cmake-format code_quality_gate_cmake_format
+run_gate gersemi code_quality_gate_cmake_format
 run_gate clang-format code_quality_gate_clang_format "${FORMAT_ROOTS[@]}"
 
 # clang-tidy -fix is off, so any change under Src or Test here is a tool rewriting the checkout.

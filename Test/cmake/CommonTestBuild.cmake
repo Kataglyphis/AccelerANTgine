@@ -17,25 +17,21 @@ function(kataglyphis_add_config_module_to_target target_name project_src_dir)
     set_target_properties(${target_name} PROPERTIES CXX_SCAN_FOR_MODULES ON)
     target_sources(
       ${target_name}
-      PRIVATE FILE_SET
-              CXX_MODULES
-              BASE_DIRS
-              "${_kataglyphis_project_src_dir}"
-              "${CMAKE_BINARY_DIR}/Src"
-              FILES
-              "${_kataglyphis_config_module}")
+      PRIVATE
+        FILE_SET CXX_MODULES
+          BASE_DIRS "${_kataglyphis_project_src_dir}" "${CMAKE_BINARY_DIR}/Src"
+          FILES "${_kataglyphis_config_module}"
+    )
   else()
     message(FATAL_ERROR "Expected config module not found: ${_kataglyphis_config_module}")
   endif()
 endfunction()
 
-function(
-  kataglyphis_configure_common_test_target
-  target_name
-  resource_path
-  include_path)
-  target_compile_definitions(${target_name} PRIVATE RELATIVE_RESOURCE_PATH="${resource_path}"
-                                                    RELATIVE_INCLUDE_PATH="${include_path}")
+function(kataglyphis_configure_common_test_target target_name resource_path include_path)
+  target_compile_definitions(
+    ${target_name}
+    PRIVATE RELATIVE_RESOURCE_PATH="${resource_path}" RELATIVE_INCLUDE_PATH="${include_path}"
+  )
 
   # Warnings are graded on the library targets; the suites' own would only add noise.
   if(MSVC)
@@ -50,32 +46,46 @@ function(kataglyphis_configure_library_test_target target_name)
   set_target_properties(${target_name} PROPERTIES CXX_SCAN_FOR_MODULES ON)
   target_include_directories(${target_name} PRIVATE "${PROJECT_SOURCE_DIR}/Src" "${PROJECT_SOURCE_DIR}/Test/common")
   target_compile_definitions(
-    ${target_name} PRIVATE KATAGLYPHIS_TEST_PROJECT_VERSION="${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR}")
+    ${target_name}
+    PRIVATE KATAGLYPHIS_TEST_PROJECT_VERSION="${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR}"
+  )
   kataglyphis_embed_text_file(${target_name} "${PROJECT_SOURCE_DIR}/resources/configs/inference_config.toml"
-                              kShippedInferenceConfig)
+                              kShippedInferenceConfig
+  )
   kataglyphis_embed_text_file(${target_name} "${PROJECT_SOURCE_DIR}/resources/coco-classes.txt" kCocoClasses)
   kataglyphis_embed_text_file(${target_name} "${PROJECT_SOURCE_DIR}/third_party/ModelANT/contracts/inference-v1.json"
-                              kInferenceContract)
+                              kInferenceContract
+  )
 endfunction()
 
 # The schema the tiny-model tests pass; the C++ suites spell the same text in kataglyphis_test_support.h.
-set(KATAGLYPHIS_TINY_JSON_SCHEMA
-    [=[{"type":"object","properties":{"a":{"type":"string","maxLength":3}},"required":["a"],"additionalProperties":false,"x-guidance":{"whitespace_flexible":false}}]=]
+set(
+  KATAGLYPHIS_TINY_JSON_SCHEMA
+  [=[{"type":"object","properties":{"a":{"type":"string","maxLength":3}},"required":["a"],"additionalProperties":false,"x-guidance":{"whitespace_flexible":false}}]=]
 )
 
 # The released SmolLM2 model the contract suite decodes; CI fetches resources/models/llm.lock and requires it.
 function(kataglyphis_use_text_contract_model target_name)
   set(_model "${PROJECT_SOURCE_DIR}/resources/models/smollm2_135m_instruct-cpu")
   if(EXISTS "${_model}/genai_config.json")
-    target_sources(${target_name} PRIVATE "${PROJECT_SOURCE_DIR}/Test/contract/text_contract_test.cpp"
-                                          "${PROJECT_SOURCE_DIR}/Test/contract/text_contract_consumer.c")
+    target_sources(
+      ${target_name}
+      PRIVATE
+        "${PROJECT_SOURCE_DIR}/Test/contract/text_contract_test.cpp"
+        "${PROJECT_SOURCE_DIR}/Test/contract/text_contract_consumer.c"
+    )
     target_compile_definitions(
       ${target_name}
-      PRIVATE KATAGLYPHIS_TEXT_CONTRACT_MODEL="${_model}"
-              KATAGLYPHIS_TEXT_CONTRACT="${PROJECT_SOURCE_DIR}/third_party/ModelANT/contracts/text-generation-v1.json")
+      PRIVATE
+        KATAGLYPHIS_TEXT_CONTRACT_MODEL="${_model}"
+        KATAGLYPHIS_TEXT_CONTRACT="${PROJECT_SOURCE_DIR}/third_party/ModelANT/contracts/text-generation-v1.json"
+    )
   elseif("$ENV{KATAGLYPHIS_REQUIRE_MODEL}" STREQUAL "1")
-    message(FATAL_ERROR "KATAGLYPHIS_REQUIRE_MODEL=1 but ${_model} is missing: fetch resources/models/llm.lock with "
-                        "the hub's fetch-data-lock.py --extract")
+    message(
+      FATAL_ERROR
+      "KATAGLYPHIS_REQUIRE_MODEL=1 but ${_model} is missing: fetch resources/models/llm.lock with "
+      "the hub's fetch-data-lock.py --extract"
+    )
   endif()
 endfunction()
 
@@ -84,15 +94,14 @@ function(kataglyphis_use_tiny_genai_model target_name)
   set(_model "${CMAKE_BINARY_DIR}/test-models/tiny-genai")
   get_property(_written GLOBAL PROPERTY KATAGLYPHIS_TINY_GENAI_WRITTEN)
   if(NOT _written)
-    find_package(
-      Python3
-      COMPONENTS Interpreter
-      REQUIRED)
+    find_package(Python3 COMPONENTS Interpreter REQUIRED)
     execute_process(
       COMMAND
         "${Python3_EXECUTABLE}" -I
         "${PROJECT_SOURCE_DIR}/third_party/ANTfrastructure/linux/scripts/lib/tiny-genai-model.py" --out "${_model}"
-      OUTPUT_QUIET COMMAND_ERROR_IS_FATAL ANY)
+      OUTPUT_QUIET
+      COMMAND_ERROR_IS_FATAL ANY
+    )
     set_property(GLOBAL PROPERTY KATAGLYPHIS_TINY_GENAI_WRITTEN TRUE)
   endif()
   target_sources(${target_name} PRIVATE "${PROJECT_SOURCE_DIR}/Test/common/kataglyphis_test_paths.cpp")
@@ -100,6 +109,7 @@ function(kataglyphis_use_tiny_genai_model target_name)
   add_custom_command(
     TARGET ${target_name}
     POST_BUILD
-    COMMAND "${CMAKE_COMMAND}" -E copy_directory "${_model}" "$<TARGET_FILE_DIR:${target_name}>/test-models/tiny-genai")
+    COMMAND "${CMAKE_COMMAND}" -E copy_directory "${_model}" "$<TARGET_FILE_DIR:${target_name}>/test-models/tiny-genai"
+  )
   target_compile_definitions(${target_name} PRIVATE KATAGLYPHIS_TINY_GENAI_MODEL="${_model}")
 endfunction()
