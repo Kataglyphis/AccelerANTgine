@@ -80,7 +80,7 @@ $buildCommand = {
 
 & $runner -RepoRoot $ProjectRoot @laneArgs `
     -BuildCommand $buildCommand -Image $Image -DockerExe $DockerExe -Isolation $Isolation -CpuCount $CpuCount -MemoryGb $MemoryGb `
-    -ExcludeRootEntries @("logs", "dist") -ExcludeRootPatterns @("build", "build-*", "build_*") -InboundExclude @(".git") `
+    -ExcludeRootEntries @("logs", "dist") -ExcludeRootPatterns @("build", "build-*", "build_*") -InboundExclude @(".git", "./third_party/OxidANT/target") `
     -UseBindMount:$UseBindMount -FreshContainer:$FreshContainer -WhatIf:$WhatIfPreference
 
 if (-not $WhatIfPreference) { Write-Host "$(if ($isBuild) { 'Container' } else { 'Python bindings' }) build finished successfully." }

@@ -46,6 +46,9 @@ target_link_libraries(
     myproject_options
   PRIVATE gtest gtest_main spdlog ${PROJECT_NAME}
 )
+# The library hides its Rust half, so the bridge's own tests link the crate once more.
+add_dependencies(${COMMIT_TEST_SUITE} oxidant_bridge)
+target_link_libraries(${COMMIT_TEST_SUITE} PRIVATE kataglyphis_accel_bridge oxidant_bridge)
 
 # A stand-in under the plugin modules' names: it is neither of them, so it proves the engine's calls, not a card.
 if(NOT WIN32)
@@ -80,6 +83,12 @@ kataglyphis_use_tiny_genai_model(${COMMIT_TEST_SUITE})
 kataglyphis_use_text_contract_model(${COMMIT_TEST_SUITE})
 
 kataglyphis_register_gtest_target(${COMMIT_TEST_SUITE})
+
+if(UNIX AND NOT APPLE)
+  # Exported, a crate's liblzma or AWS-LC would stand in for another library's copy in the host process.
+  add_test(NAME Library.HidesItsRustHalf COMMAND "${CMAKE_NM}" -D --defined-only "$<TARGET_FILE:${PROJECT_NAME}>")
+  set_tests_properties(Library.HidesItsRustHalf PROPERTIES FAIL_REGULAR_EXPRESSION "lzma_;aws_lc;cxxbridge1;rust_eh")
+endif()
 
 # The CLI's chat mode on the tiny model: the reply first, then the speed figures.
 if(TARGET ${PROJECT_NAME}_cli)
