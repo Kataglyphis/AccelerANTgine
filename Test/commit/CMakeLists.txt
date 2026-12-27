@@ -35,6 +35,9 @@ if(KATAGLYPHIS_TEST_MIGRAPHX)
   target_compile_definitions(${COMMIT_TEST_SUITE} PRIVATE KATAGLYPHIS_TEST_MIGRAPHX=1)
 endif()
 
+# The library hides its Rust half; first, or a Debug suite takes crate symbols from a DLL whose Release build lacks them.
+add_dependencies(${COMMIT_TEST_SUITE} oxidant_bridge)
+target_link_libraries(${COMMIT_TEST_SUITE} PRIVATE kataglyphis_accel_bridge oxidant_bridge)
 target_link_libraries(
   ${COMMIT_TEST_SUITE}
   PUBLIC
@@ -46,9 +49,6 @@ target_link_libraries(
     myproject_options
   PRIVATE gtest gtest_main spdlog ${PROJECT_NAME}
 )
-# The library hides its Rust half, so the bridge's own tests link the crate once more.
-add_dependencies(${COMMIT_TEST_SUITE} oxidant_bridge)
-target_link_libraries(${COMMIT_TEST_SUITE} PRIVATE kataglyphis_accel_bridge oxidant_bridge)
 
 # A stand-in under the plugin modules' names: it is neither of them, so it proves the engine's calls, not a card.
 if(NOT WIN32)
