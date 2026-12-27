@@ -132,11 +132,27 @@ jobs:
       name: AccelerANTgine
       version-file: CMakeLists.txt
       dry-run: ${{ inputs.dry-run == true }}
-      # CPack's packages, the wheels and FFmpeg's sources; a bundle/ ships only as the zip CPack makes of it.
+      # CPack's packages, the wheels and FFmpeg's sources; a bundle/ ships only as the zip CPack makes of it. The names lose CPack's build type and compiler.
       collect: |
         --skip *-tests
         --skip *-test-results
         --exclude */bundle/*
+        --rename *-Release-Clang-*-gpu-amd.deb=AccelerANTgine-{version}-Linux-{machine}-gpu-amd.deb
+        --rename *-Release-Clang-*-gpu-amd.AppImage=AccelerANTgine-{version}-Linux-{machine}-gpu-amd.AppImage
+        --rename *-Release-Clang-*-gpu-amd.tar.gz=AccelerANTgine-{version}-Linux-{machine}-gpu-amd.tar.gz
+        --rename *-Release-Clang-*-gpu-nvidia.deb=AccelerANTgine-{version}-Linux-{machine}-gpu-nvidia.deb
+        --rename *-Release-Clang-*-gpu-nvidia.AppImage=AccelerANTgine-{version}-Linux-{machine}-gpu-nvidia.AppImage
+        --rename *-Release-Clang-*-gpu-nvidia.tar.gz=AccelerANTgine-{version}-Linux-{machine}-gpu-nvidia.tar.gz
+        --rename *-Release-Clang-*.deb=AccelerANTgine-{version}-Linux-{machine}.deb
+        --rename *-Release-Clang-*.AppImage=AccelerANTgine-{version}-Linux-{machine}.AppImage
+        --rename *-Release-Clang-*.tar.gz=AccelerANTgine-{version}-Linux-{machine}.tar.gz
+        --rename *-Release-*-gpu-amd.msi=AccelerANTgine-{version}-Windows-{machine}-gpu-amd.msi
+        --rename *-Release-*-gpu-amd.zip=AccelerANTgine-{version}-Windows-{machine}-gpu-amd.zip
+        --rename *-Release-*-gpu-nvidia.msi=AccelerANTgine-{version}-Windows-{machine}-gpu-nvidia.msi
+        --rename *-Release-*-gpu-nvidia.zip=AccelerANTgine-{version}-Windows-{machine}-gpu-nvidia.zip
+        --rename *-Release-*.msi=AccelerANTgine-{version}-Windows-{machine}.msi
+        --rename *-Release-*.zip=AccelerANTgine-{version}-Windows-{machine}.zip
+        --rename *-Release-*.exe=AccelerANTgine-{version}-Windows-{machine}.exe
         --include *.deb
         --include *.AppImage
         --include *.tar.gz
