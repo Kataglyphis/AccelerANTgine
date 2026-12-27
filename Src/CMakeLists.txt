@@ -34,7 +34,6 @@ set(
   ${CMAKE_CURRENT_SOURCE_DIR}/kataglyphis_c_api.ixx
   ${CMAKE_CURRENT_SOURCE_DIR}/log.ixx
   ${CMAKE_CURRENT_SOURCE_DIR}/onnx_inference_engine.ixx
-  ${CMAKE_CURRENT_SOURCE_DIR}/oxidant_text_engine.ixx
   ${CMAKE_CURRENT_SOURCE_DIR}/text_generation.ixx
   ${CMAKE_CURRENT_SOURCE_DIR}/toml_config.ixx
   ${CMAKE_CURRENT_SOURCE_DIR}/webrtc_streamer.ixx
@@ -45,6 +44,8 @@ set(KataglyphisCppProjectConfig_MODULE_IN "${CMAKE_CURRENT_SOURCE_DIR}/Kataglyph
 set(KataglyphisCppProjectConfig_MODULE_OUT "${CMAKE_CURRENT_BINARY_DIR}/KataglyphisCppProjectConfig.ixx")
 configure_file(${KataglyphisCppProjectConfig_MODULE_IN} ${KataglyphisCppProjectConfig_MODULE_OUT} @ONLY)
 list(APPEND KataglyphisCppProject_MODULES ${KataglyphisCppProjectConfig_MODULE_OUT})
+# Private: CMake lists every public interface again for a program with other flags, and no program imports this one.
+set(KataglyphisCppProject_INTERNAL_MODULES ${CMAKE_CURRENT_SOURCE_DIR}/oxidant_text_engine.ixx)
 
 # One crate of OxidANT's workspace; LOCKED: Cargo.lock's versions or a failed build, never a crate resolved on the day.
 set(_oxidant_manifest "${PROJECT_SOURCE_DIR}/third_party/OxidANT/Cargo.toml")
@@ -174,6 +175,14 @@ target_sources(
   PUBLIC
     FILE_SET CXX_MODULES BASE_DIRS ${PROJECT_SRC_DIR} ${CMAKE_CURRENT_BINARY_DIR} FILES ${KataglyphisCppProject_MODULES}
 )
+target_sources(
+  ${PROJECT_NAME}
+  PRIVATE
+    FILE_SET internal_modules
+      TYPE CXX_MODULES
+      BASE_DIRS ${PROJECT_SRC_DIR}
+      FILES ${KataglyphisCppProject_INTERNAL_MODULES}
+)
 
 target_link_libraries(
   ${PROJECT_NAME}
@@ -228,5 +237,9 @@ if(UNIX AND NOT APPLE)
 endif()
 
 if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
-  set_property(SOURCE ${KataglyphisCppProject_MODULES} APPEND PROPERTY COMPILE_OPTIONS "-fno-sanitize=undefined")
+  set_property(
+    SOURCE ${KataglyphisCppProject_MODULES} ${KataglyphisCppProject_INTERNAL_MODULES}
+    APPEND
+    PROPERTY COMPILE_OPTIONS "-fno-sanitize=undefined"
+  )
 endif()
