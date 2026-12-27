@@ -14,13 +14,9 @@ endif()
 
 kataglyphis_declare_dependencies(abseil-cpp)
 
-set(ABSL_USE_CXX_EXCEPTIONS
-    OFF
-    CACHE BOOL "Disable exceptions in Abseil." FORCE)
+set(ABSL_USE_CXX_EXCEPTIONS OFF CACHE BOOL "Disable exceptions in Abseil." FORCE)
 
-set(ABSL_PROPAGATE_CXX_STD
-    ON
-    CACHE BOOL "Use C++ standard from Abseil." FORCE)
+set(ABSL_PROPAGATE_CXX_STD ON CACHE BOOL "Use C++ standard from Abseil." FORCE)
 
 # NOTE: no /MT forcing here — clang-cl ASAN uses clang_rt.asan_dynamic (dynamic
 # CRT compatible). abseil does NOT follow the project's runtime on its own: it
@@ -31,40 +27,26 @@ FetchContent_MakeAvailable(abseil-cpp)
 # include google test to project
 if(BUILD_TESTING)
   kataglyphis_declare_dependencies(googletest)
-  set(gtest_force_shared_crt
-      ON
-      CACHE BOOL "" FORCE)
+  set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
   # A Release tree with tests (KATAGLYPHIS_RELEASE_TESTS) is also the packaged one; gtest must not land in it.
-  set(INSTALL_GTEST
-      OFF
-      CACHE BOOL "" FORCE)
+  set(INSTALL_GTEST OFF CACHE BOOL "" FORCE)
   FetchContent_MakeAvailable(googletest)
 endif()
 # For Windows: Prevent overriding the parent project's compiler/linker settings
 
 # We will not need to test benchmark lib itself.
-set(BENCHMARK_ENABLE_TESTING
-    OFF
-    CACHE BOOL "Disable benchmark testing as we don't need it.")
+set(BENCHMARK_ENABLE_TESTING OFF CACHE BOOL "Disable benchmark testing as we don't need it.")
 # We will not need to test benchmark lib itself.
-set(BENCHMARK_INSTALL_DOCS
-    OFF
-    CACHE BOOL "Disable benchmark testing as we don't need it.")
+set(BENCHMARK_INSTALL_DOCS OFF CACHE BOOL "Disable benchmark testing as we don't need it.")
 # We will not need to install benchmark since we link it statically.
-set(BENCHMARK_ENABLE_INSTALL
-    OFF
-    CACHE BOOL "Disable benchmark install to avoid overwriting vendor install.")
-set(BENCHMARK_USE_BUNDLED_GTEST
-    OFF
-    CACHE BOOL "Disable the bundled GTest usage.")
+set(BENCHMARK_ENABLE_INSTALL OFF CACHE BOOL "Disable benchmark install to avoid overwriting vendor install.")
+set(BENCHMARK_USE_BUNDLED_GTEST OFF CACHE BOOL "Disable the bundled GTest usage.")
 
 # Avoid failing feature checks for regex backends in cross/CI builds.
 # Google Benchmark will compile with POSIX regex on Linux and does not require
 # runtime feature checks for our use-case (no benchmark tests are built).
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
-  set(HAVE_POSIX_REGEX
-      ON
-      CACHE BOOL "Force POSIX regex for Google Benchmark" FORCE)
+  set(HAVE_POSIX_REGEX ON CACHE BOOL "Force POSIX regex for Google Benchmark" FORCE)
 endif()
 
 add_subdirectory(GOOGLE_BENCHMARK)
@@ -75,38 +57,23 @@ if(_kataglyphis_fuzz)
 endif()
 
 if(myproject_DISABLE_EXCEPTIONS)
-  set(SPDLOG_NO_EXCEPTIONS
-      ON
-      CACHE BOOL "Disable SPDLOG exceptions.")
+  set(SPDLOG_NO_EXCEPTIONS ON CACHE BOOL "Disable SPDLOG exceptions.")
 endif()
 # set spdlog options before adding it
-set(SPDLOG_BUILD_EXAMPLES
-    OFF
-    CACHE BOOL "Disable spdlog examples" FORCE)
-set(SPDLOG_BUILD_TESTS
-    OFF
-    CACHE BOOL "Disable spdlog tests" FORCE)
-set(SPDLOG_BUILD_BENCH
-    OFF
-    CACHE BOOL "Disable spdlog bench" FORCE)
-set(SPDLOG_INSTALL
-    OFF
-    CACHE BOOL "Disable spdlog install" FORCE)
-set(SPDLOG_FMT_EXTERNAL
-    OFF
-    CACHE BOOL "Use external fmt" FORCE)
+set(SPDLOG_BUILD_EXAMPLES OFF CACHE BOOL "Disable spdlog examples" FORCE)
+set(SPDLOG_BUILD_TESTS OFF CACHE BOOL "Disable spdlog tests" FORCE)
+set(SPDLOG_BUILD_BENCH OFF CACHE BOOL "Disable spdlog bench" FORCE)
+set(SPDLOG_INSTALL OFF CACHE BOOL "Disable spdlog install" FORCE)
+set(SPDLOG_FMT_EXTERNAL OFF CACHE BOOL "Use external fmt" FORCE)
 
 add_subdirectory(SPDLOG)
 # PIC and hidden: spdlog is linked into libAccelerANTgine.so, whose own symbols are hidden too (Src/CMakeLists.txt).
 set_target_properties(
   spdlog
-  PROPERTIES POSITION_INDEPENDENT_CODE ON
-             CXX_VISIBILITY_PRESET hidden
-             VISIBILITY_INLINES_HIDDEN ON)
+  PROPERTIES POSITION_INDEPENDENT_CODE ON CXX_VISIBILITY_PRESET hidden VISIBILITY_INLINES_HIDDEN ON
+)
 
-set(NLOHMANN_JSON_BUILD_MODULES
-    ON
-    CACHE BOOL "" FORCE)
+set(NLOHMANN_JSON_BUILD_MODULES ON CACHE BOOL "" FORCE)
 add_subdirectory(NLOHMANN_JSON)
 
 if(TARGET nlohmann_json_modules)
@@ -153,13 +120,9 @@ endif()
 # (no-exceptions) parse API, which only exists with TOML_EXCEPTIONS=0 — keep it
 # off even when the project itself builds with exceptions enabled (e.g. for the
 # Python bindings).
-set(TOML_EXCEPTIONS
-    OFF
-    CACHE BOOL "Disable exceptions in tomlplusplus." FORCE)
+set(TOML_EXCEPTIONS OFF CACHE BOOL "Disable exceptions in tomlplusplus." FORCE)
 
-set(TOMLPLUSPLUS_BUILD_MODULES
-    ON
-    CACHE BOOL "Enable C++ module support in tomlplusplus." FORCE)
+set(TOMLPLUSPLUS_BUILD_MODULES ON CACHE BOOL "Enable C++ module support in tomlplusplus." FORCE)
 
 add_subdirectory(tomlplusplus)
 

@@ -16,6 +16,10 @@ an embedder has to change.
 
 ## [Unreleased]
 
+### 2026-12-27 — gersemi formats the CMake files
+
+- cmake-format is gone here: it has no maintainer, and the hub moved to gersemi. The CMake files are laid out anew and do the same.
+
 ### 2026-12-27 — The same badges as every repository
 
 - The badges follow the hub's one set: the same names in the same order in every repository, and the rest behind

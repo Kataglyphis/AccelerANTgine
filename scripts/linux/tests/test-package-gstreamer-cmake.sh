@@ -62,7 +62,7 @@ endforeach()
 include("${CMAKE_SOURCE_DIR}/cmake/CPackOptions.cmake")
 CMAKE
 
-plugins=$(sed -n '/^  set(_gst_plugins$/,/)$/p' "$project/cmake/CPackOptions.cmake" | grep -oE '^      [a-z0-9]+' | tr -d ' ')
+plugins=$(sed -n '/^    _gst_plugins$/,/)$/p' "$project/cmake/CPackOptions.cmake" | grep -oE '^    [a-z0-9]+' | tr -d ' ')
 for plugin in $plugins; do echo "$plugin" > "$image/pluginsdir/libgst$plugin.so"; done
 echo scanner > "$image/pluginscannerdir/gst-plugin-scanner"
 for module in libnss3 libsoftokn3 libfreeblpriv3 libfreebl3; do echo "$module" > "$image/nss/$module.so"; done

@@ -29,7 +29,7 @@ reuse the hub first, one-line why-comments, `rg`, PRs against `develop`, Renovat
 | Linux, cross and Windows container builds | [linux-build-basics](third_party/ANTfrastructure/docs/linux-build-basics.md), [linux-cross-builds](third_party/ANTfrastructure/docs/linux-cross-builds.md), [windows-builds](third_party/ANTfrastructure/docs/windows-builds.md), [windows-cross-builds](third_party/ANTfrastructure/docs/windows-cross-builds.md), [riscv64-cross-test-lanes](third_party/ANTfrastructure/docs/riscv64-cross-test-lanes.md) |
 | ONNX Runtime's one source and the G6 census | [onnxruntime-single-source](third_party/ANTfrastructure/docs/onnxruntime-single-source.md) |
 | Container I/O, sccache, job counts and memory | [container performance](third_party/ANTfrastructure/docs/windows-container-build-performance.md), [build resources](third_party/ANTfrastructure/docs/windows-build-resources.md), [parallelism](third_party/ANTfrastructure/docs/build-parallelism-memory-tuning.md) |
-| clang-format, clang-tidy, cmake-format and the gates | [code-quality-tooling](third_party/ANTfrastructure/docs/code-quality-tooling.md) |
+| clang-format, clang-tidy, gersemi and the gates | [code-quality-tooling](third_party/ANTfrastructure/docs/code-quality-tooling.md) |
 | Branches, CI rounds, releases | [branch-and-release-strategy](third_party/ANTfrastructure/docs/branch-and-release-strategy.md) |
 | Dependency upgrades | [dependency-updates](third_party/ANTfrastructure/docs/dependency-updates.md) |
 

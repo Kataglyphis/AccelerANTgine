@@ -12,12 +12,7 @@ include(${WORKING_DIRECTORY}Test/cmake/CommonTestBuild.cmake)
 set(COMPILE_TEST_SUITE compileTestSuite)
 
 # The .c file proves the C API header still compiles as C.
-file(
-  GLOB_RECURSE
-  KataglyphisCppProject_COMPILE_TEST_FILTER
-  CONFIGURE_DEPENDS
-  "*.cpp"
-  "*.c")
+file(GLOB_RECURSE KataglyphisCppProject_COMPILE_TEST_FILTER CONFIGURE_DEPENDS "*.cpp" "*.c")
 
 message("Compile test filter is: ${KataglyphisCppProject_COMPILE_TEST_FILTER}")
 
@@ -26,7 +21,6 @@ add_executable(${COMPILE_TEST_SUITE})
 set(_compile_resource_path "/../../../Resources/")
 set(_compile_include_path "/../../../Src/")
 if(NOT MSVC)
-
 else()
   set(_compile_resource_path "/../../Resources")
   set(_compile_include_path "/../../Src/")
@@ -39,16 +33,15 @@ target_sources(${COMPILE_TEST_SUITE} PRIVATE ${KataglyphisCppProject_COMPILE_TES
 
 target_link_libraries(
   ${COMPILE_TEST_SUITE}
-  PUBLIC ${CMAKE_DL_LIBS}
-         Threads::Threads
-         # enable compiler warnings
-         myproject_warnings
-         # enable sanitizers
-         myproject_options
-  PRIVATE gtest_main
-          gtest
-          spdlog
-          ${PROJECT_NAME})
+  PUBLIC
+    ${CMAKE_DL_LIBS}
+    Threads::Threads
+    # enable compiler warnings
+    myproject_warnings
+    # enable sanitizers
+    myproject_options
+  PRIVATE gtest_main gtest spdlog ${PROJECT_NAME}
+)
 
 kataglyphis_use_tiny_genai_model(${COMPILE_TEST_SUITE})
 kataglyphis_register_gtest_target(${COMPILE_TEST_SUITE})

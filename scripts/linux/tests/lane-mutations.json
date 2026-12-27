@@ -234,7 +234,7 @@
  {
   "id": "package-gstreamer.glibc-names",
   "target": "cmake/CPackOptions.cmake",
-  "find": "      ${_glibc_sonames}\n",
+  "find": "    ${_glibc_sonames}\n",
   "replace": "",
   "test": "bash scripts/linux/tests/test-package-gstreamer-cmake.sh",
   "why": "The closure of a GPU package would copy glibc beside the one its loader brings."
@@ -258,8 +258,8 @@
  {
   "id": "notices.bundled-code",
   "target": "cmake/ThirdPartyNotices.cmake",
-  "find": "      ${_closest}\n      ${_bundled})",
-  "replace": "      ${_closest})",
+  "find": "${_closest} ${_bundled})",
+  "replace": "${_closest})",
   "test": "bash scripts/linux/tests/test-third-party-notices.sh",
   "why": "A library among another's headers, as fmt in spdlog, needs its own row."
  },
@@ -434,7 +434,7 @@
  {
   "id": "amd-plugin.appimage-patch",
   "target": "cmake/CPackOptions.cmake",
-  "find": "      PRESERVE_ORT_IN_APPIMAGE\n",
+  "find": "    PRESERVE_ORT_IN_APPIMAGE\n",
   "replace": "",
   "test": "bash scripts/linux/tests/test-ort-package-variant.sh",
   "why": "CPack's AppImage step would patch the module, which then is not the image's bytes."
@@ -450,7 +450,7 @@
  {
   "id": "amd-plugin.closure-protect",
   "target": "cmake/CPackOptions.cmake",
-  "find": "  ${_gpu_protect})",
+  "find": "  ${_gpu_protect}\n)",
   "replace": "  )",
   "test": "bash scripts/linux/tests/test-ort-package-variant.sh",
   "why": "Unprotected, the ELF closure patches the module's run path."

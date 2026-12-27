@@ -30,7 +30,7 @@
 # was corrected to match on 2026-08-11.
 
 clang-format
-cmake-format
+gersemi
 coco-classes
 antfrastructure-sh
 renovate-git-mode-sh

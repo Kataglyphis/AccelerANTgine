@@ -8,11 +8,16 @@ include(CompilerBuildFlags)
 include(ProjectOptionsCommon)
 
 # Catches a stale same-named file in cmake/, which shadows the module and leaves its macros undefined.
-if(NOT COMMAND myproject_define_core_options
-   OR NOT DEFINED MYPROJECT_PROJECT_OPTIONS_COMMON_VERSION
-   OR MYPROJECT_PROJECT_OPTIONS_COMMON_VERSION LESS 2)
-  message(FATAL_ERROR "ProjectOptionsCommon resolved to a file that does not provide "
-                      "myproject_define_core_options (version >= 2). CMAKE_MODULE_PATH is: ${CMAKE_MODULE_PATH}")
+if(
+  NOT COMMAND myproject_define_core_options
+  OR NOT DEFINED MYPROJECT_PROJECT_OPTIONS_COMMON_VERSION
+  OR MYPROJECT_PROJECT_OPTIONS_COMMON_VERSION LESS 2
+)
+  message(
+    FATAL_ERROR
+    "ProjectOptionsCommon resolved to a file that does not provide "
+    "myproject_define_core_options (version >= 2). CMAKE_MODULE_PATH is: ${CMAKE_MODULE_PATH}"
+  )
 endif()
 
 macro(myproject_setup_options)
@@ -43,26 +48,20 @@ macro(myproject_setup_options)
     TSAN_DEFAULT
     ${DEFAULT_TSAN}
     CPPCHECK_DEFAULT
-    OFF)
+    OFF
+  )
 
-  if(NOT
-     CMAKE_BUILD_TYPE
-     STREQUAL
-     "Debug")
+  if(NOT CMAKE_BUILD_TYPE STREQUAL "Debug")
     if(myproject_ENABLE_SANITIZER_UNDEFINED)
       message(STATUS "Disabling UBSan: this project enables it only for Debug builds.")
     endif()
-    set(myproject_ENABLE_SANITIZER_UNDEFINED
-        OFF
-        CACHE BOOL "Enable undefined sanitizer" FORCE)
+    set(myproject_ENABLE_SANITIZER_UNDEFINED OFF CACHE BOOL "Enable undefined sanitizer" FORCE)
   endif()
 
   myproject_mark_core_options_advanced(myproject_DISABLE_EXCEPTIONS)
-
 endmacro()
 
 macro(myproject_global_options)
-
   # specify the C/C++ standard
   set(CMAKE_CXX_STANDARD 23)
   set(CMAKE_CXX_STANDARD_REQUIRED True)
@@ -74,13 +73,18 @@ macro(myproject_global_options)
   if(CMAKE_CXX_COMPILER_ID STREQUAL "Clang" AND MSVC)
     set(myproject_CXX_SCAN_FOR_MODULES OFF)
     message(
-      STATUS "Disabling C++ module scanning for clang-cl to avoid CMake generate-time dependency scanner failures.")
+      STATUS
+      "Disabling C++ module scanning for clang-cl to avoid CMake generate-time dependency scanner failures."
+    )
   endif()
 
   set(CMAKE_CXX_SCAN_FOR_MODULES ${myproject_CXX_SCAN_FOR_MODULES})
-  set(MYPROJECT_CXX_SCAN_FOR_MODULES
-      ${myproject_CXX_SCAN_FOR_MODULES}
-      CACHE INTERNAL "Global C++ module scan switch for project targets")
+  set(
+    MYPROJECT_CXX_SCAN_FOR_MODULES
+    ${myproject_CXX_SCAN_FOR_MODULES}
+    CACHE INTERNAL
+    "Global C++ module scan switch for project targets"
+  )
 
   myproject_require_cpp_modules()
 
@@ -119,10 +123,7 @@ macro(myproject_local_options)
     myproject_set_exceptions(myproject_options ON)
   endif()
 
-  if(NOT
-     CMAKE_BUILD_TYPE
-     STREQUAL
-     "Release")
+  if(NOT CMAKE_BUILD_TYPE STREQUAL "Release")
     myproject_apply_sanitizers(myproject_options)
   endif()
 
@@ -144,10 +145,7 @@ macro(myproject_local_options)
     myproject_enable_linux_release_hardening(myproject_options)
   endif()
 
-  if(NOT
-     CMAKE_BUILD_TYPE
-     STREQUAL
-     "Release")
+  if(NOT CMAKE_BUILD_TYPE STREQUAL "Release")
     myproject_apply_iwyu(myproject_options)
 
     include(Doxygen)
@@ -157,5 +155,4 @@ macro(myproject_local_options)
   endif()
 
   include(Speedup)
-
 endmacro()

@@ -38,22 +38,16 @@ kataglyphis_cpack_common(
   UNIX_INSTALL_PREFIX
   "/usr"
   # NSIS resolves against MAX_PATH, which the full descriptive name overruns in deep workspaces.
-  SHORT_WINDOWS_FILE_NAME)
+  SHORT_WINDOWS_FILE_NAME
+)
 
-if(WIN32
-   AND PROJECT_IS_TOP_LEVEL
-   AND NOT
-       KATAGLYPHIS_ORT_VARIANT
-       STREQUAL
-       "cpu")
+if(WIN32 AND PROJECT_IS_TOP_LEVEL AND NOT KATAGLYPHIS_ORT_VARIANT STREQUAL "cpu")
   # The GPU lane proves finished ZIP and MSI bytes; do not ship an unverified NSIS payload.
   set(CPACK_GENERATOR "ZIP;WIX")
   string(APPEND CPACK_PACKAGE_FILE_NAME "-gpu-${KATAGLYPHIS_ORT_VARIANT}")
 endif()
 
-if(WIN32
-   AND PROJECT_IS_TOP_LEVEL
-   AND KATAGLYPHIS_GST_PLUGIN_DIR)
+if(WIN32 AND PROJECT_IS_TOP_LEVEL AND KATAGLYPHIS_GST_PLUGIN_DIR)
   install(DIRECTORY "${KATAGLYPHIS_GST_PLUGIN_DIR}/" DESTINATION "${CMAKE_INSTALL_LIBDIR}/gstreamer-1.0")
   if(NOT EXISTS "${KATAGLYPHIS_GST_PLUGIN_SCANNER}")
     message(FATAL_ERROR "KATAGLYPHIS_GST_PLUGIN_SCANNER names no scanner: '${KATAGLYPHIS_GST_PLUGIN_SCANNER}'")
@@ -62,40 +56,40 @@ if(WIN32
 endif()
 
 # The image's own GStreamer and plugins travel, never the distro's; an embedding project bundles its own (AGENTS.md).
-if(UNIX
-   AND NOT APPLE
-   AND PROJECT_IS_TOP_LEVEL)
+if(UNIX AND NOT APPLE AND PROJECT_IS_TOP_LEVEL)
   find_package(PkgConfig REQUIRED)
   pkg_get_variable(_gst_plugins_dir gstreamer-1.0 pluginsdir)
   pkg_get_variable(_gst_scanner_dir gstreamer-1.0 pluginscannerdir)
   pkg_get_variable(_gst_lib_dir gstreamer-1.0 libdir)
   pkg_get_variable(_ffmpeg_lib_dir libavcodec libdir)
-  set(_gst_plugins
-      coreelements
-      app
-      videoconvertscale
-      videorate
-      videofilter
-      videotestsrc
-      jpeg
-      playback
-      typefindfunctions
-      rawparse
-      videoparsersbad
-      debugutilsbad
-      video4linux2
-      libav
-      isomp4
-      rswebrtc
-      rsrtp
-      webrtc
-      nice
-      dtls
-      srtp
-      sctp
-      rtpmanager
-      rtp
-      vpx)
+  set(
+    _gst_plugins
+    coreelements
+    app
+    videoconvertscale
+    videorate
+    videofilter
+    videotestsrc
+    jpeg
+    playback
+    typefindfunctions
+    rawparse
+    videoparsersbad
+    debugutilsbad
+    video4linux2
+    libav
+    isomp4
+    rswebrtc
+    rsrtp
+    webrtc
+    nice
+    dtls
+    srtp
+    sctp
+    rtpmanager
+    rtp
+    vpx
+  )
   # Checked here too, since a pull request configures and builds but makes no package.
   set(_gst_plugin_args "")
   foreach(_plugin IN LISTS _gst_plugins)
@@ -111,7 +105,8 @@ if(UNIX
   set(_gst_scanner_launcher "${CMAKE_INSTALL_LIBDIR}/accelerantgine/libexec/gst-plugin-scanner")
   # H.264 is a second codec offer and libcamerasrc serves Pi cameras; both are optional extras.
   install(
-    CODE "set(_gst_bundle bash \"${CMAKE_CURRENT_SOURCE_DIR}/third_party/ANTfrastructure/linux/scripts/06-packaging/gstreamer-bundle.sh\")
+    CODE
+      "set(_gst_bundle bash \"${CMAKE_CURRENT_SOURCE_DIR}/third_party/ANTfrastructure/linux/scripts/06-packaging/gstreamer-bundle.sh\")
 set(_gst_private \"\$ENV{DESTDIR}\${CMAKE_INSTALL_PREFIX}/${CMAKE_INSTALL_LIBDIR}/accelerantgine\")
 execute_process(COMMAND \${_gst_bundle} copy --dest \"\${_gst_private}/gstreamer-1.0\"${_gst_plugin_args} --optional openh264 --optional libcamera --plugin-dir \"${_gst_plugins_dir}\" --plugin-dir /opt/libcamera/lib/gstreamer-1.0 COMMAND_ERROR_IS_FATAL ANY)
 execute_process(COMMAND \${_gst_bundle} scanner --dest \"\${_gst_private}/libexec\" --scanner-dir \"${_gst_scanner_dir}\" COMMAND_ERROR_IS_FATAL ANY)
@@ -124,12 +119,7 @@ get_filename_component(_ort_lib_dir "${_ONNXRUNTIME_LIB}" DIRECTORY)
 set(_gpu_closure_args "")
 set(_gpu_kind "")
 set(_gpu_protect "")
-if(PROJECT_IS_TOP_LEVEL
-   AND CMAKE_SYSTEM_NAME STREQUAL "Linux"
-   AND NOT
-       KATAGLYPHIS_ORT_VARIANT
-       STREQUAL
-       "cpu")
+if(PROJECT_IS_TOP_LEVEL AND CMAKE_SYSTEM_NAME STREQUAL "Linux" AND NOT KATAGLYPHIS_ORT_VARIANT STREQUAL "cpu")
   accelerantgine_require_gpu_packaging_hub("${CMAKE_CURRENT_SOURCE_DIR}" _gpu_helper)
   if(KATAGLYPHIS_ORT_VARIANT STREQUAL "nvidia")
     set(_gpu_kind cuda)
@@ -153,45 +143,55 @@ if(PROJECT_IS_TOP_LEVEL
     "${_gpu_helper}"
     "${_gpu_module}"
     "${_gpu_kind}"
-    _gpu_system)
-  install(
-    CODE "execute_process(COMMAND bash \"${_gpu_helper}\" \"\$ENV{DESTDIR}\${CMAKE_INSTALL_PREFIX}/${CMAKE_INSTALL_LIBDIR}/accelerantgine\" \"${_ort_lib_dir}\" \"${KATAGLYPHIS_ORT_VARIANT}\" COMMAND_ERROR_IS_FATAL ANY)"
+    _gpu_system
   )
-  file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/third_party/ANTfrastructure/linux/scripts/06-packaging/glibc-sonames.txt"
-       _glibc_sonames REGEX "^[^#]")
-  set(_gpu_closure_args
-      EXTERNAL_LIBRARY_PATH
-      NO_DEFAULT_SYSTEM
-      PRESERVE_ORT_IN_APPIMAGE
-      SYSTEM
-      ${_gpu_system}
-      ${_glibc_sonames}
-      "libGL.so.1"
-      "libEGL.so.1"
-      "libGLX.so.0"
-      "libOpenGL.so.0"
-      "libX11.so.6"
-      "libXext.so.6"
-      "libXrender.so.1"
-      "libICE.so.6"
-      "libSM.so.6")
+  install(
+    CODE
+      "execute_process(COMMAND bash \"${_gpu_helper}\" \"\$ENV{DESTDIR}\${CMAKE_INSTALL_PREFIX}/${CMAKE_INSTALL_LIBDIR}/accelerantgine\" \"${_ort_lib_dir}\" \"${KATAGLYPHIS_ORT_VARIANT}\" COMMAND_ERROR_IS_FATAL ANY)"
+  )
+  file(
+    STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/third_party/ANTfrastructure/linux/scripts/06-packaging/glibc-sonames.txt"
+    _glibc_sonames
+    REGEX "^[^#]"
+  )
+  set(
+    _gpu_closure_args
+    EXTERNAL_LIBRARY_PATH
+    NO_DEFAULT_SYSTEM
+    PRESERVE_ORT_IN_APPIMAGE
+    SYSTEM
+    ${_gpu_system}
+    ${_glibc_sonames}
+    "libGL.so.1"
+    "libEGL.so.1"
+    "libGLX.so.0"
+    "libOpenGL.so.0"
+    "libX11.so.6"
+    "libXext.so.6"
+    "libXrender.so.1"
+    "libICE.so.6"
+    "libSM.so.6"
+  )
   string(APPEND CPACK_PACKAGE_FILE_NAME "-gpu-${KATAGLYPHIS_ORT_VARIANT}")
 endif()
-set(_closure_search
-    "${_ort_lib_dir}"
-    "${_gst_lib_dir}"
-    "${_ffmpeg_lib_dir}"
-    "/opt/libcamera/lib"
-    "/opt/openvino/runtime/lib/intel64"
-    "/usr/lib/${CMAKE_LIBRARY_ARCHITECTURE}"
-    "/lib/${CMAKE_LIBRARY_ARCHITECTURE}")
+set(
+  _closure_search
+  "${_ort_lib_dir}"
+  "${_gst_lib_dir}"
+  "${_ffmpeg_lib_dir}"
+  "/opt/libcamera/lib"
+  "/opt/openvino/runtime/lib/intel64"
+  "/usr/lib/${CMAKE_LIBRARY_ARCHITECTURE}"
+  "/lib/${CMAKE_LIBRARY_ARCHITECTURE}"
+)
 if(_gst_scanner_launcher)
   set(_scanner_loader_flag "")
   if(_gpu_kind)
     set(_scanner_loader_flag "--external-library-path")
   endif()
   install(
-    CODE "execute_process(COMMAND bash \"${CMAKE_CURRENT_SOURCE_DIR}/third_party/ANTfrastructure/linux/scripts/06-packaging/bundle-loader.sh\" ${_scanner_loader_flag} \"\$ENV{DESTDIR}\${CMAKE_INSTALL_PREFIX}\" \"\$ENV{DESTDIR}\${CMAKE_INSTALL_PREFIX}/${CMAKE_INSTALL_LIBDIR}/accelerantgine\" \"${_gst_scanner_launcher}\" COMMAND_ERROR_IS_FATAL ANY)"
+    CODE
+      "execute_process(COMMAND bash \"${CMAKE_CURRENT_SOURCE_DIR}/third_party/ANTfrastructure/linux/scripts/06-packaging/bundle-loader.sh\" ${_scanner_loader_flag} \"\$ENV{DESTDIR}\${CMAKE_INSTALL_PREFIX}\" \"\$ENV{DESTDIR}\${CMAKE_INSTALL_PREFIX}/${CMAKE_INSTALL_LIBDIR}/accelerantgine\" \"${_gst_scanner_launcher}\" COMMAND_ERROR_IS_FATAL ANY)"
   )
 endif()
 # The launchers drop the host's GStreamer settings; Src/standalone_gstreamer_environment.hpp does so on Windows.
@@ -218,10 +218,12 @@ kataglyphis_install_linux_closure(
   ${_gpu_closure_args}
   PROTECT
   "lib/accelerantgine/libonnxruntime*"
-  ${_gpu_protect})
+  ${_gpu_protect}
+)
 if(PROJECT_IS_TOP_LEVEL AND _gpu_kind STREQUAL "migraphx")
   accelerantgine_install_plugin_module_proof("${_gpu_helper}"
-                                             "${CMAKE_INSTALL_LIBDIR}/accelerantgine/${_gpu_module_name}")
+                                             "${CMAKE_INSTALL_LIBDIR}/accelerantgine/${_gpu_module_name}"
+  )
 endif()
 if(PROJECT_IS_TOP_LEVEL AND _gpu_kind)
   accelerantgine_install_gpu_host_runtime_guard("${_gpu_helper}" "${_gpu_kind}")
@@ -241,12 +243,16 @@ if(PROJECT_IS_TOP_LEVEL AND _gpu_kind)
   # The CUDA provider is dlopened, so its notices are verified against the same wheel as the staged core.
   if(_gpu_kind STREQUAL "cuda")
     install(
-      CODE "set(_pkg \"\$ENV{DESTDIR}\${CMAKE_INSTALL_PREFIX}\")
+      CODE
+        "set(_pkg \"\$ENV{DESTDIR}\${CMAKE_INSTALL_PREFIX}\")
 execute_process(COMMAND \"${Python3_EXECUTABLE}\" \"${CMAKE_CURRENT_SOURCE_DIR}/third_party/ANTfrastructure/linux/scripts/06-packaging/stage-ort-wheel-licenses.py\" --wheel-dir \"${_gpu_wheels}\" --destination \"\${_pkg}/share\" --strip \"${_gpu_strip}\" --library \"\${_pkg}/${CMAKE_INSTALL_LIBDIR}/accelerantgine/libonnxruntime.so.1\" --library \"\${_pkg}/${CMAKE_INSTALL_LIBDIR}/accelerantgine/libonnxruntime_providers_shared.so\" --library \"\${_pkg}/${CMAKE_INSTALL_LIBDIR}/accelerantgine/libonnxruntime_providers_cuda.so\" COMMAND_ERROR_IS_FATAL ANY)"
     )
   endif()
-  configure_file("${CMAKE_CURRENT_SOURCE_DIR}/cmake/VerifyGpuAppImage.cmake.in"
-                 "${PROJECT_BINARY_DIR}/VerifyGpuAppImage.cmake" @ONLY)
+  configure_file(
+    "${CMAKE_CURRENT_SOURCE_DIR}/cmake/VerifyGpuAppImage.cmake.in"
+    "${PROJECT_BINARY_DIR}/VerifyGpuAppImage.cmake"
+    @ONLY
+  )
   list(APPEND CPACK_POST_BUILD_SCRIPTS "${PROJECT_BINARY_DIR}/VerifyGpuAppImage.cmake")
 endif()
 # The amd64 image links its FFmpeg against OpenVINO, which brings its texts along.
@@ -257,7 +263,8 @@ accelerantgine_check_linked_notices(
   native
   ${PROJECT_NAME}
   ${PROJECT_NAME}_cli
-  ${PROJECT_NAME}_demo)
+  ${PROJECT_NAME}_demo
+)
 # After the closure: the notices list exactly what each generator is about to pack, in the closure's search order.
 accelerantgine_install_linux_notices(SEARCH ${_closure_search})
 accelerantgine_install_windows_notices()

@@ -358,10 +358,10 @@ malformed build script before checking its build steps.
 
    pwsh -NoProfile -File .\scripts\windows\Build-Windows.ps1
 
-- **What runs:** cmake-format and clang-format everywhere, plus clang-tidy and ``scan-build`` on
+- **What runs:** gersemi and clang-format everywhere, plus clang-tidy and ``scan-build`` on
   the Linux clang lane and clang-tidy in the Windows ``clangcl-debug`` build, over the files the
   project actually compiles (``.ixx``, ``.cppm`` and ``.mxx`` included).
-- **Pinned formatter:** both platforms use ANTfrastructure's ``third_party/ANTfrastructure/quality/cmake-format/uv.lock``.
+- **Pinned formatter:** both platforms use ANTfrastructure's ``third_party/ANTfrastructure/quality/gersemi/uv.lock``.
 - **Report, never fix:** clang-tidy runs without ``-fix`` on both platforms; the Linux
   findings go to ``logs/code-quality/clang-tidy.txt``. The script's last gate,
   ``sources-unchanged``, runs ``git diff --exit-code -- Src Test``.
@@ -369,7 +369,7 @@ malformed build script before checking its build steps.
   ``build-scan-build/`` uncached, builds the library and prints
   ``scan-build: <n> translation unit(s) analysed``. A finding, a unit the analyzer could not
   parse, or 0 units fails the lane.
-- **Rewrite or check:** on Windows cmake-format and clang-format rewrite in place. On Linux both
+- **Rewrite or check:** on Windows gersemi and clang-format rewrite in place. On Linux both
   only check, and a file that deviates fails the lane; clang-format covers every C/C++ file under
   ``Src/``, ``Test/``, ``Bindings/`` and ``cmake/``.
 - **One clang-format release:** the Linux gate grades with the clang-format of the hub's
@@ -379,7 +379,7 @@ malformed build script before checking its build steps.
   ``clang-format -i`` the gate's error names; the image's ``clang-format`` is that release.
 - **Every tool is a gate:** a tool that is not installed fails the lane rather than being
   skipped.
-- **Configs:** ``.clang-format`` and ``.cmake-format.yaml`` here are shared configs, and
+- **Configs:** ``.clang-format`` and ``.gersemirc`` here are shared configs, and
   ``scripts/linux/run-lint-gates.sh`` checks them against ANTfrastructure's copies (the rows of
   ``.antfrastructure-shared.manifest``): edit them upstream, not here. ``.clang-tidy``,
   ``gcovr.cfg`` and ``.pre-commit-config.yaml`` are this project's own on purpose; the
@@ -430,7 +430,7 @@ Benchmarking:
 
 VSCode extensions:
 
-- `CMake format <https://github.com/cheshirekow/cmake_format>`_
+- `gersemi <https://github.com/BlankSpruce/gersemi>`_
 - `CMake tools <https://marketplace.visualstudio.com/items?itemName=ms-vscode.cmake-tools>`_
 - `CppTools <https://github.com/microsoft/vscode-cpptools>`_
 
