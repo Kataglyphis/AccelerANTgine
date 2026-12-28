@@ -11,6 +11,11 @@ workflow-conventions = ["sha-pin"]
 build_list = "README.md"
 source = "docs/source"
 
+# Target x feature parity: the hub's agents-drift gate checks the manifest and its rendered page.
+[parity]
+manifest = "docs/parity.toml"
+matrix = "docs/source/support-matrix.md"
+
 # The bench-history records every develop push uploads; Windows and arm64 lanes run on request only.
 [[output]]
 kind = "benchmark"

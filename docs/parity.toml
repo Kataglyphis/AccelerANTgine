@@ -1,0 +1,127 @@
+# Native CPU-lane contracts; GPU receipts and Python's lane limits stay outside this matrix.
+schema_version = 1
+
+[[target]]
+id = "linux-x64"
+name = "Linux x64"
+accelerator = "CPU"
+
+[[target]]
+id = "linux-arm64"
+name = "Linux arm64"
+accelerator = "CPU"
+
+[[target]]
+id = "linux-riscv64"
+name = "Linux riscv64"
+accelerator = "CPU"
+
+[[target]]
+id = "windows-x64"
+name = "Windows x64"
+accelerator = "CPU"
+
+[[target]]
+id = "windows-arm64"
+name = "Windows arm64"
+accelerator = "CPU"
+
+[[feature]]
+id = "C1"
+title = "C ABI and C++ module contract"
+
+[[feature]]
+id = "C2"
+title = "ONNX inference and detector contract"
+
+[[feature]]
+id = "M1"
+title = "GStreamer API and frame-error contract"
+
+[[feature]]
+id = "W1"
+title = "WebRTC configuration and unconfigured-error contract"
+
+[[feature]]
+id = "T1"
+title = "Text generation C++ and CLI contract"
+
+[[feature]]
+id = "T2"
+title = "C ABI sized options, schema, stop and cancel"
+
+[[feature]]
+id = "P1"
+title = "CPU/XNNPACK choice and explicit provider refusal"
+
+[[feature]]
+id = "R1"
+title = "Rust bridge to OxidANT's text engine"
+
+[[feature]]
+id = "G1"
+title = "nnstreamer tensor pipeline builders"
+
+[[feature]]
+id = "S1"
+title = "GStreamer audio appsink and Whisper captions"
+
+[cells.linux-x64]
+C1 = { test = ["Test/compile/c_header_consumer.c::kataglyphis_c_header_consumer_generate", "Test/compile/api_contract_test.cpp::TheHeaderCompilesAsCAndLinks"] }
+C2 = { test = ["Test/commit/yolo_detector_test.cpp::MatchesTheSharedModelAntContract", "Test/commit/yolo_detector_test.cpp::MatchesTheDecodeCasesOfTheSharedModelAntContract", "Test/golden/golden_detector_test.cpp::TwoCatsMatchTheRecordedRun"] }
+M1 = { test = ["Test/commit/gstreamer_pipeline_test.cpp::InitializeIsIdempotent", "Test/commit/gstreamer_pipeline_test.cpp::AnEmptyPipelineRefusesEveryOperation", "Test/commit/yolo_detector_test.cpp::ReadsPaddedRgbRowsAndNormalisesIntoSeparateChannels"] }
+W1 = { test = ["Test/commit/webrtc_streamer_test.cpp::CopiesEveryFieldFromTheSettings", "Test/commit/webrtc_streamer_test.cpp::AnUnconfiguredStreamerRefusesToRun"] }
+T1 = { test = ["Test/commit/text_generation_test.cpp::GreedyDecodingYieldsTheFixtureContinuation", "Test/commit/CMakeLists.txt::Cli.ChatAnswersThePromptOnStdout"] }
+T2 = { test = ["Test/commit/c_api_test.cpp::AVersionOneSizedStructLeavesTheAppendedFieldsAtTheirDefaults", "Test/commit/c_api_test.cpp::AJsonSchemaHoldsTheReplyOrReturnsItsOwnStatus", "Test/commit/c_api_test.cpp::AStopStringEndsTheReplyWithFinishStop", "Test/commit/c_api_test.cpp::CancelInsideTheCallbackStopsAfterOneToken"] }
+P1 = { test = ["Test/commit/onnx_engine_test.cpp::TheCpuProviderIsAlwaysAvailable", "Test/commit/onnx_engine_test.cpp::XnnpackRunsWhereTheRuntimeHasIt", "Test/commit/onnx_engine_test.cpp::DnnlRunsOnlyWhenItsLibraryLoads", "Test/commit/text_generation_test.cpp::AProviderGenAiHasNoRouteToIsUnavailableBeforeAnyLoad"] }
+R1 = { test = ["Test/commit/oxidant_bridge_test.cpp::NamesItsVersion", "Test/commit/oxidant_bridge_test.cpp::ItsThreadRuleIsTheCppEngines", "Test/commit/text_engine_test.cpp::TheTextTestsPassOnOxidant", "Test/commit/text_engine_test.cpp::BothGiveTheSameAnswersButForTheKnownDifferences"] }
+G1 = { test = "Test/commit/gstreamer_pipeline_test.cpp::TheInferencePipelineNeedsNnstreamer", gap = ["CON185", "CON198"] }
+S1 = { gap = "LAI-A4" }
+
+[cells.linux-arm64]
+C1 = { test = ["Test/compile/c_header_consumer.c::kataglyphis_c_header_consumer_generate", "Test/compile/api_contract_test.cpp::TheHeaderCompilesAsCAndLinks"] }
+C2 = { test = ["Test/commit/yolo_detector_test.cpp::MatchesTheSharedModelAntContract", "Test/commit/yolo_detector_test.cpp::MatchesTheDecodeCasesOfTheSharedModelAntContract", "Test/golden/golden_detector_test.cpp::TwoCatsMatchTheRecordedRun"] }
+M1 = { test = ["Test/commit/gstreamer_pipeline_test.cpp::InitializeIsIdempotent", "Test/commit/gstreamer_pipeline_test.cpp::AnEmptyPipelineRefusesEveryOperation", "Test/commit/yolo_detector_test.cpp::ReadsPaddedRgbRowsAndNormalisesIntoSeparateChannels"] }
+W1 = { test = ["Test/commit/webrtc_streamer_test.cpp::CopiesEveryFieldFromTheSettings", "Test/commit/webrtc_streamer_test.cpp::AnUnconfiguredStreamerRefusesToRun"] }
+T1 = { test = ["Test/commit/text_generation_test.cpp::GreedyDecodingYieldsTheFixtureContinuation", "Test/commit/CMakeLists.txt::Cli.ChatAnswersThePromptOnStdout"] }
+T2 = { test = ["Test/commit/c_api_test.cpp::AVersionOneSizedStructLeavesTheAppendedFieldsAtTheirDefaults", "Test/commit/c_api_test.cpp::AJsonSchemaHoldsTheReplyOrReturnsItsOwnStatus", "Test/commit/c_api_test.cpp::AStopStringEndsTheReplyWithFinishStop", "Test/commit/c_api_test.cpp::CancelInsideTheCallbackStopsAfterOneToken"] }
+P1 = { test = ["Test/commit/onnx_engine_test.cpp::TheCpuProviderIsAlwaysAvailable", "Test/commit/onnx_engine_test.cpp::XnnpackRunsWhereTheRuntimeHasIt", "Test/commit/onnx_engine_test.cpp::DnnlRunsOnlyWhenItsLibraryLoads", "Test/commit/text_generation_test.cpp::AProviderGenAiHasNoRouteToIsUnavailableBeforeAnyLoad"] }
+R1 = { test = ["Test/commit/oxidant_bridge_test.cpp::NamesItsVersion", "Test/commit/oxidant_bridge_test.cpp::ItsThreadRuleIsTheCppEngines", "Test/commit/text_engine_test.cpp::TheTextTestsPassOnOxidant", "Test/commit/text_engine_test.cpp::BothGiveTheSameAnswersButForTheKnownDifferences"] }
+G1 = { test = "Test/commit/gstreamer_pipeline_test.cpp::TheInferencePipelineNeedsNnstreamer", gap = ["CON185", "CON198"] }
+S1 = { gap = "LAI-A4" }
+
+[cells.linux-riscv64]
+C1 = { test = ["Test/compile/c_header_consumer.c::kataglyphis_c_header_consumer_generate", "Test/compile/api_contract_test.cpp::TheHeaderCompilesAsCAndLinks"] }
+C2 = { test = ["Test/commit/yolo_detector_test.cpp::MatchesTheSharedModelAntContract", "Test/commit/yolo_detector_test.cpp::MatchesTheDecodeCasesOfTheSharedModelAntContract"] }
+M1 = { test = ["Test/commit/gstreamer_pipeline_test.cpp::InitializeIsIdempotent", "Test/commit/gstreamer_pipeline_test.cpp::AnEmptyPipelineRefusesEveryOperation", "Test/commit/yolo_detector_test.cpp::ReadsPaddedRgbRowsAndNormalisesIntoSeparateChannels"] }
+W1 = { test = ["Test/commit/webrtc_streamer_test.cpp::CopiesEveryFieldFromTheSettings", "Test/commit/webrtc_streamer_test.cpp::AnUnconfiguredStreamerRefusesToRun"] }
+T1 = { test = ["Test/commit/text_generation_test.cpp::GreedyDecodingYieldsTheFixtureContinuation", "Test/commit/CMakeLists.txt::Cli.ChatAnswersThePromptOnStdout"] }
+T2 = { test = ["Test/commit/c_api_test.cpp::AVersionOneSizedStructLeavesTheAppendedFieldsAtTheirDefaults", "Test/commit/c_api_test.cpp::AJsonSchemaHoldsTheReplyOrReturnsItsOwnStatus", "Test/commit/c_api_test.cpp::AStopStringEndsTheReplyWithFinishStop", "Test/commit/c_api_test.cpp::CancelInsideTheCallbackStopsAfterOneToken"] }
+P1 = { test = ["Test/commit/onnx_engine_test.cpp::TheCpuProviderIsAlwaysAvailable", "Test/commit/onnx_engine_test.cpp::XnnpackRunsWhereTheRuntimeHasIt", "Test/commit/onnx_engine_test.cpp::DnnlRunsOnlyWhenItsLibraryLoads", "Test/commit/text_generation_test.cpp::AProviderGenAiHasNoRouteToIsUnavailableBeforeAnyLoad"] }
+R1 = { test = ["Test/commit/oxidant_bridge_test.cpp::NamesItsVersion", "Test/commit/oxidant_bridge_test.cpp::ItsThreadRuleIsTheCppEngines", "Test/commit/text_engine_test.cpp::TheTextTestsPassOnOxidant", "Test/commit/text_engine_test.cpp::BothGiveTheSameAnswersButForTheKnownDifferences"] }
+G1 = { test = "Test/commit/gstreamer_pipeline_test.cpp::TheInferencePipelineNeedsNnstreamer", gap = ["CON185", "CON198"] }
+S1 = { gap = "LAI-A4" }
+
+[cells.windows-x64]
+C1 = { test = ["Test/compile/c_header_consumer.c::kataglyphis_c_header_consumer_generate", "Test/compile/api_contract_test.cpp::TheHeaderCompilesAsCAndLinks"] }
+C2 = { test = ["Test/commit/yolo_detector_test.cpp::MatchesTheSharedModelAntContract", "Test/commit/yolo_detector_test.cpp::MatchesTheDecodeCasesOfTheSharedModelAntContract"] }
+M1 = { test = ["Test/commit/gstreamer_pipeline_test.cpp::InitializeIsIdempotent", "Test/commit/gstreamer_pipeline_test.cpp::AnEmptyPipelineRefusesEveryOperation", "Test/commit/yolo_detector_test.cpp::ReadsPaddedRgbRowsAndNormalisesIntoSeparateChannels"] }
+W1 = { test = ["Test/commit/webrtc_streamer_test.cpp::CopiesEveryFieldFromTheSettings", "Test/commit/webrtc_streamer_test.cpp::AnUnconfiguredStreamerRefusesToRun"] }
+T1 = { test = ["Test/commit/text_generation_test.cpp::GreedyDecodingYieldsTheFixtureContinuation", "Test/commit/CMakeLists.txt::Cli.ChatAnswersThePromptOnStdout"] }
+T2 = { test = ["Test/commit/c_api_test.cpp::AVersionOneSizedStructLeavesTheAppendedFieldsAtTheirDefaults", "Test/commit/c_api_test.cpp::AJsonSchemaHoldsTheReplyOrReturnsItsOwnStatus", "Test/commit/c_api_test.cpp::AStopStringEndsTheReplyWithFinishStop", "Test/commit/c_api_test.cpp::CancelInsideTheCallbackStopsAfterOneToken"] }
+P1 = { test = ["Test/commit/onnx_engine_test.cpp::TheCpuProviderIsAlwaysAvailable", "Test/commit/onnx_engine_test.cpp::XnnpackRunsWhereTheRuntimeHasIt", "Test/commit/onnx_engine_test.cpp::DnnlRunsOnlyWhenItsLibraryLoads", "Test/commit/text_generation_test.cpp::AProviderGenAiHasNoRouteToIsUnavailableBeforeAnyLoad"] }
+R1 = { test = ["Test/commit/text_engine_test.cpp::TheTextTestsPassOnOxidant", "Test/commit/text_engine_test.cpp::BothGiveTheSameAnswersButForTheKnownDifferences"] }
+G1 = { test = "Test/commit/gstreamer_pipeline_test.cpp::TheInferencePipelineNeedsNnstreamer", gap = ["CON185", "CON198"] }
+S1 = { gap = "LAI-A4" }
+
+[cells.windows-arm64]
+C1 = { test = ["Test/compile/c_header_consumer.c::kataglyphis_c_header_consumer_generate", "Test/compile/api_contract_test.cpp::TheHeaderCompilesAsCAndLinks"] }
+C2 = { test = ["Test/commit/yolo_detector_test.cpp::MatchesTheSharedModelAntContract", "Test/commit/yolo_detector_test.cpp::MatchesTheDecodeCasesOfTheSharedModelAntContract"] }
+M1 = { test = ["Test/commit/gstreamer_pipeline_test.cpp::InitializeIsIdempotent", "Test/commit/gstreamer_pipeline_test.cpp::AnEmptyPipelineRefusesEveryOperation", "Test/commit/yolo_detector_test.cpp::ReadsPaddedRgbRowsAndNormalisesIntoSeparateChannels"] }
+W1 = { test = ["Test/commit/webrtc_streamer_test.cpp::CopiesEveryFieldFromTheSettings", "Test/commit/webrtc_streamer_test.cpp::AnUnconfiguredStreamerRefusesToRun"] }
+T1 = { test = ["Test/commit/text_generation_test.cpp::GreedyDecodingYieldsTheFixtureContinuation", "Test/commit/CMakeLists.txt::Cli.ChatAnswersThePromptOnStdout"] }
+T2 = { test = ["Test/commit/c_api_test.cpp::AVersionOneSizedStructLeavesTheAppendedFieldsAtTheirDefaults", "Test/commit/c_api_test.cpp::AJsonSchemaHoldsTheReplyOrReturnsItsOwnStatus", "Test/commit/c_api_test.cpp::AStopStringEndsTheReplyWithFinishStop", "Test/commit/c_api_test.cpp::CancelInsideTheCallbackStopsAfterOneToken"] }
+P1 = { test = ["Test/commit/onnx_engine_test.cpp::TheCpuProviderIsAlwaysAvailable", "Test/commit/onnx_engine_test.cpp::XnnpackRunsWhereTheRuntimeHasIt", "Test/commit/onnx_engine_test.cpp::DnnlRunsOnlyWhenItsLibraryLoads", "Test/commit/text_generation_test.cpp::AProviderGenAiHasNoRouteToIsUnavailableBeforeAnyLoad"] }
+R1 = { test = ["Test/commit/text_engine_test.cpp::TheTextTestsPassOnOxidant", "Test/commit/text_engine_test.cpp::BothGiveTheSameAnswersButForTheKnownDifferences"] }
+G1 = { test = "Test/commit/gstreamer_pipeline_test.cpp::TheInferencePipelineNeedsNnstreamer", gap = ["CON185", "CON198"] }
+S1 = { gap = "LAI-A4" }
