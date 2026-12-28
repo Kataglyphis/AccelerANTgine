@@ -35,6 +35,7 @@ $PSBoundParameters | ConvertTo-Json -Depth 3 | Set-Content -LiteralPath $env:ACC
             ($Bound.BuildCommand -join ' ') | Should -Match $Command
             ($Bound.ExcludeRootEntries -join ',') | Should -Be 'logs,dist'
             ($Bound.ExcludeRootPatterns -join ',') | Should -Be 'build,build-*,build_*'
+            ($Bound.InboundExclude -join ',') | Should -Be '.git,./third_party/OxidANT/target'
         }
     }
 

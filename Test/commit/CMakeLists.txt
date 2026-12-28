@@ -15,6 +15,11 @@ option(KATAGLYPHIS_TEST_MIGRAPHX "Include the real MIGraphX hardware regression 
 
 file(GLOB_RECURSE KataglyphisCppProject_COMMIT_TEST_FILTER CONFIGURE_DEPENDS "*.cpp")
 
+# A second crate copy in a Windows Debug suite imports AWS-LC calls that only a Debug DLL exports.
+if(WIN32)
+  list(FILTER KataglyphisCppProject_COMMIT_TEST_FILTER EXCLUDE REGEX "/oxidant_bridge_test\\.cpp$")
+endif()
+
 message("Commit test filter is: ${KataglyphisCppProject_COMMIT_TEST_FILTER}")
 
 add_executable(${COMMIT_TEST_SUITE})
@@ -46,6 +51,11 @@ target_link_libraries(
     myproject_options
   PRIVATE gtest gtest_main spdlog ${PROJECT_NAME}
 )
+# The library hides its Rust half, so the bridge's own tests link the crate once more.
+if(NOT WIN32)
+  add_dependencies(${COMMIT_TEST_SUITE} oxidant_bridge)
+  target_link_libraries(${COMMIT_TEST_SUITE} PRIVATE kataglyphis_accel_bridge oxidant_bridge)
+endif()
 
 # A stand-in under the plugin modules' names: it is neither of them, so it proves the engine's calls, not a card.
 if(NOT WIN32)
@@ -80,6 +90,12 @@ kataglyphis_use_tiny_genai_model(${COMMIT_TEST_SUITE})
 kataglyphis_use_text_contract_model(${COMMIT_TEST_SUITE})
 
 kataglyphis_register_gtest_target(${COMMIT_TEST_SUITE})
+
+if(UNIX AND NOT APPLE)
+  # Exported, a crate's liblzma or AWS-LC would stand in for another library's copy in the host process.
+  add_test(NAME Library.HidesItsRustHalf COMMAND "${CMAKE_NM}" -D --defined-only "$<TARGET_FILE:${PROJECT_NAME}>")
+  set_tests_properties(Library.HidesItsRustHalf PROPERTIES FAIL_REGULAR_EXPRESSION "lzma_;aws_lc;cxxbridge1;rust_eh")
+endif()
 
 # The CLI's chat mode on the tiny model: the reply first, then the speed figures.
 if(TARGET ${PROJECT_NAME}_cli)
@@ -116,6 +132,16 @@ if(TARGET ${PROJECT_NAME}_cli)
       --max_new_tokens 32 --json_schema "${KATAGLYPHIS_TINY_JSON_SCHEMA}"
   )
   set_tests_properties(Cli.ChatFollowsAJsonSchema PROPERTIES PASS_REGULAR_EXPRESSION "^\\{\"a\":\"#\\$%\"\\}\n")
+  add_test(
+    NAME Cli.ChatAnswersThroughOxidant
+    COMMAND
+      $<TARGET_FILE:${PROJECT_NAME}_cli> --chat_model "${CMAKE_BINARY_DIR}/test-models/tiny-genai" --prompt abc
+      --max_new_tokens 4
+  )
+  set_tests_properties(
+    Cli.ChatAnswersThroughOxidant
+    PROPERTIES ENVIRONMENT "KATAGLYPHIS_TEXT_ENGINE=oxidant" PASS_REGULAR_EXPRESSION "^defg\n4 tokens, "
+  )
 endif()
 
 # A --config the user named and that does not load ends the run with 2 and the reason, not a stream on defaults.

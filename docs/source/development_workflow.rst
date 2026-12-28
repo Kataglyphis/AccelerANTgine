@@ -57,7 +57,7 @@ library itself; ``Test/python`` tests the Python bindings.
        search, registration guard, card choice and error paths, with one stand-in for both modules; GStreamer frames from ``videotestsrc`` and
        ``fakesrc`` through ``appsink``, callbacks and state; the WebRTC stream
        config, its validation and a start against a refusing signalling server;
-       both exports of the Rust crate, through cxx and ``extern "C"``
+       the Rust bridge through cxx, and both text engines over the same requests
    * - ``Test/compile``
      - ``compileTestSuite``
      - The embedder contract: the C header compiles as C17 and links,

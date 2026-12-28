@@ -1,6 +1,6 @@
 # Generated-output pathspecs for the hub's shared/windows/tests/Repo.GeneratedArtifacts.Tests.ps1; a wildcard directory ends in /*.
 logs/                     # Build-Windows.ps1 / ci-* run output
-target/                   # cargo, Src/rusty_code
+target/                   # cargo, third_party/OxidANT
 build*/*                  # every CMake preset's tree
 *.prof                    # gperftools, ci-profile-bench.sh
 *.profraw                 # llvm coverage

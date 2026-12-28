@@ -41,6 +41,7 @@ module kataglyphis.text_generation;
 
 import kataglyphis.log;
 import kataglyphis.onnx_inference;
+import kataglyphis.oxidant_text_engine;
 import nlohmann.json;
 
 namespace kataglyphis::text {
@@ -340,6 +341,8 @@ namespace {
 
 struct TextGenerator::Impl
 {
+    // Null unless KATAGLYPHIS_TEXT_ENGINE chose OxidANT, whose engine then answers every call instead of the rest here.
+    std::unique_ptr<OxidantTextEngine> oxidant = make_oxidant_text_engine();
     const GenaiApi *api = nullptr;
     Model model;
     Tokenizer tokenizer;
@@ -584,6 +587,7 @@ auto TextGenerator::operator=(TextGenerator &&) noexcept -> TextGenerator & = de
 auto TextGenerator::initialize(const std::filesystem::path &model_dir, ExecutionProvider provider)
   -> std::expected<void, TextGenError>
 {
+    if (impl_->oxidant) { return impl_->oxidant->initialize(model_dir, provider); }
     const auto name = provider_name(provider);
     if (!name) { return std::unexpected(name.error()); }
     const std::unique_lock lock(impl_->mutex);
@@ -660,12 +664,14 @@ auto TextGenerator::Impl::load(const std::filesystem::path &model_dir, Execution
     return {};
 }
 
-auto TextGenerator::is_initialized() const -> bool { return impl_->ready.load(); }
+auto TextGenerator::is_initialized() const -> bool
+{ return impl_->oxidant ? impl_->oxidant->is_initialized() : impl_->ready.load(); }
 
 auto TextGenerator::generate(const std::vector<ChatMessage> &messages,
   const GenerationOptions &options,
   const TextCallback &on_text) -> std::expected<GenerationResult, TextGenError>
 {
+    if (impl_->oxidant) { return impl_->oxidant->generate(messages, options, on_text); }
     const std::unique_lock lock(impl_->mutex);
     last_genai_failure().clear();
     auto generated = impl_->run(messages, options, on_text);
@@ -675,6 +681,7 @@ auto TextGenerator::generate(const std::vector<ChatMessage> &messages,
 
 auto TextGenerator::last_error() const -> std::string
 {
+    if (impl_->oxidant) { return impl_->oxidant->last_error(); }
     const std::shared_lock lock(impl_->mutex);
     return impl_->state.failure;
 }
@@ -722,7 +729,14 @@ auto TextGenerator::Impl::run(const std::vector<ChatMessage> &messages,
     return result;
 }
 
-void TextGenerator::request_cancel() noexcept { impl_->cancel.store(true); }
+void TextGenerator::request_cancel() noexcept
+{
+    if (impl_->oxidant) {
+        impl_->oxidant->request_cancel();
+    } else {
+        impl_->cancel.store(true);
+    }
+}
 
 auto to_string(TextGenError error) noexcept -> std::string_view
 {

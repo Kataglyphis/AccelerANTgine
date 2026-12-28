@@ -196,8 +196,8 @@ entry inside its 7 unused days. A finding's reproducers are uploaded.
 ## Security audit
 
 `security-audit.yml` calls the hub's reusable `security-audit.yml` on push, pull request, Mondays and
-dispatch. It scans `uv.lock` and `Src/rusty_code/Cargo.lock` with the hub-pinned osv-scanner and records
-`cargo_security_checks.sh` for each `Cargo.lock`. A push or PR that adds a HIGH or CRITICAL advisory absent
+dispatch. It scans `uv.lock` with the hub-pinned osv-scanner. The Rust bridge's lock,
+`third_party/OxidANT/Cargo.lock`, is a submodule's: OxidANT's own audit reads it. A push or PR that adds a HIGH or CRITICAL advisory absent
 from the base commit fails. The weekly and dispatched runs list every finding and upload
 `security-audit.json`. Locally: `bash third_party/ANTfrastructure/linux/scripts/security-audit.sh`. The lint
 gates enforce the hub's `sha-pin` workflow convention: every third-party `uses:` names a 40-hex commit SHA.

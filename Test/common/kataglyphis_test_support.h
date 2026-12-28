@@ -282,6 +282,9 @@ inline constexpr const char *kTinyJsonSchemaOutput = R"({"a":"#$%"})";
 // The directory of the running suite; kataglyphis_test_paths.cpp keeps the OS headers out of every test.
 auto executable_dir() -> std::filesystem::path;
 
+// The running suite itself, for a test that needs a second process of it.
+auto executable_path() -> std::filesystem::path;
+
 // The configure-time GenAI test model, else the copy beside the suite: a staged or moved build has no configure path.
 inline auto tiny_genai_model_dir() -> std::filesystem::path
 {

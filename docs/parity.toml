@@ -56,7 +56,7 @@ title = "CPU/XNNPACK choice and explicit provider refusal"
 
 [[feature]]
 id = "R1"
-title = "Rust CXX and extern-C link smoke contract"
+title = "Rust bridge to OxidANT's text engine"
 
 [[feature]]
 id = "G1"
@@ -74,7 +74,7 @@ W1 = { test = ["Test/commit/webrtc_streamer_test.cpp::CopiesEveryFieldFromTheSet
 T1 = { test = ["Test/commit/text_generation_test.cpp::GreedyDecodingYieldsTheFixtureContinuation", "Test/commit/CMakeLists.txt::Cli.ChatAnswersThePromptOnStdout"] }
 T2 = { test = ["Test/commit/c_api_test.cpp::AVersionOneSizedStructLeavesTheAppendedFieldsAtTheirDefaults", "Test/commit/c_api_test.cpp::AJsonSchemaHoldsTheReplyOrReturnsItsOwnStatus", "Test/commit/c_api_test.cpp::AStopStringEndsTheReplyWithFinishStop", "Test/commit/c_api_test.cpp::CancelInsideTheCallbackStopsAfterOneToken"] }
 P1 = { test = ["Test/commit/onnx_engine_test.cpp::TheCpuProviderIsAlwaysAvailable", "Test/commit/onnx_engine_test.cpp::XnnpackRunsWhereTheRuntimeHasIt", "Test/commit/onnx_engine_test.cpp::DnnlRunsOnlyWhenItsLibraryLoads", "Test/commit/text_generation_test.cpp::AProviderGenAiHasNoRouteToIsUnavailableBeforeAnyLoad"] }
-R1 = { test = ["Test/commit/rust_bridge_test.cpp::CxxBridgeReturnsItsConstant", "Test/commit/rust_bridge_test.cpp::ExternCFunctionReturnsItsConstant"] }
+R1 = { test = ["Test/commit/oxidant_bridge_test.cpp::NamesItsVersion", "Test/commit/oxidant_bridge_test.cpp::ItsThreadRuleIsTheCppEngines", "Test/commit/text_engine_test.cpp::TheTextTestsPassOnOxidant", "Test/commit/text_engine_test.cpp::BothGiveTheSameAnswersButForTheKnownDifferences"] }
 G1 = { test = "Test/commit/gstreamer_pipeline_test.cpp::TheInferencePipelineNeedsNnstreamer", gap = ["CON185", "CON198"] }
 S1 = { gap = "LAI-A4" }
 
@@ -86,7 +86,7 @@ W1 = { test = ["Test/commit/webrtc_streamer_test.cpp::CopiesEveryFieldFromTheSet
 T1 = { test = ["Test/commit/text_generation_test.cpp::GreedyDecodingYieldsTheFixtureContinuation", "Test/commit/CMakeLists.txt::Cli.ChatAnswersThePromptOnStdout"] }
 T2 = { test = ["Test/commit/c_api_test.cpp::AVersionOneSizedStructLeavesTheAppendedFieldsAtTheirDefaults", "Test/commit/c_api_test.cpp::AJsonSchemaHoldsTheReplyOrReturnsItsOwnStatus", "Test/commit/c_api_test.cpp::AStopStringEndsTheReplyWithFinishStop", "Test/commit/c_api_test.cpp::CancelInsideTheCallbackStopsAfterOneToken"] }
 P1 = { test = ["Test/commit/onnx_engine_test.cpp::TheCpuProviderIsAlwaysAvailable", "Test/commit/onnx_engine_test.cpp::XnnpackRunsWhereTheRuntimeHasIt", "Test/commit/onnx_engine_test.cpp::DnnlRunsOnlyWhenItsLibraryLoads", "Test/commit/text_generation_test.cpp::AProviderGenAiHasNoRouteToIsUnavailableBeforeAnyLoad"] }
-R1 = { test = ["Test/commit/rust_bridge_test.cpp::CxxBridgeReturnsItsConstant", "Test/commit/rust_bridge_test.cpp::ExternCFunctionReturnsItsConstant"] }
+R1 = { test = ["Test/commit/oxidant_bridge_test.cpp::NamesItsVersion", "Test/commit/oxidant_bridge_test.cpp::ItsThreadRuleIsTheCppEngines", "Test/commit/text_engine_test.cpp::TheTextTestsPassOnOxidant", "Test/commit/text_engine_test.cpp::BothGiveTheSameAnswersButForTheKnownDifferences"] }
 G1 = { test = "Test/commit/gstreamer_pipeline_test.cpp::TheInferencePipelineNeedsNnstreamer", gap = ["CON185", "CON198"] }
 S1 = { gap = "LAI-A4" }
 
@@ -98,7 +98,7 @@ W1 = { test = ["Test/commit/webrtc_streamer_test.cpp::CopiesEveryFieldFromTheSet
 T1 = { test = ["Test/commit/text_generation_test.cpp::GreedyDecodingYieldsTheFixtureContinuation", "Test/commit/CMakeLists.txt::Cli.ChatAnswersThePromptOnStdout"] }
 T2 = { test = ["Test/commit/c_api_test.cpp::AVersionOneSizedStructLeavesTheAppendedFieldsAtTheirDefaults", "Test/commit/c_api_test.cpp::AJsonSchemaHoldsTheReplyOrReturnsItsOwnStatus", "Test/commit/c_api_test.cpp::AStopStringEndsTheReplyWithFinishStop", "Test/commit/c_api_test.cpp::CancelInsideTheCallbackStopsAfterOneToken"] }
 P1 = { test = ["Test/commit/onnx_engine_test.cpp::TheCpuProviderIsAlwaysAvailable", "Test/commit/onnx_engine_test.cpp::XnnpackRunsWhereTheRuntimeHasIt", "Test/commit/onnx_engine_test.cpp::DnnlRunsOnlyWhenItsLibraryLoads", "Test/commit/text_generation_test.cpp::AProviderGenAiHasNoRouteToIsUnavailableBeforeAnyLoad"] }
-R1 = { test = ["Test/commit/rust_bridge_test.cpp::CxxBridgeReturnsItsConstant", "Test/commit/rust_bridge_test.cpp::ExternCFunctionReturnsItsConstant"] }
+R1 = { test = ["Test/commit/oxidant_bridge_test.cpp::NamesItsVersion", "Test/commit/oxidant_bridge_test.cpp::ItsThreadRuleIsTheCppEngines", "Test/commit/text_engine_test.cpp::TheTextTestsPassOnOxidant", "Test/commit/text_engine_test.cpp::BothGiveTheSameAnswersButForTheKnownDifferences"] }
 G1 = { test = "Test/commit/gstreamer_pipeline_test.cpp::TheInferencePipelineNeedsNnstreamer", gap = ["CON185", "CON198"] }
 S1 = { gap = "LAI-A4" }
 
@@ -110,7 +110,7 @@ W1 = { test = ["Test/commit/webrtc_streamer_test.cpp::CopiesEveryFieldFromTheSet
 T1 = { test = ["Test/commit/text_generation_test.cpp::GreedyDecodingYieldsTheFixtureContinuation", "Test/commit/CMakeLists.txt::Cli.ChatAnswersThePromptOnStdout"] }
 T2 = { test = ["Test/commit/c_api_test.cpp::AVersionOneSizedStructLeavesTheAppendedFieldsAtTheirDefaults", "Test/commit/c_api_test.cpp::AJsonSchemaHoldsTheReplyOrReturnsItsOwnStatus", "Test/commit/c_api_test.cpp::AStopStringEndsTheReplyWithFinishStop", "Test/commit/c_api_test.cpp::CancelInsideTheCallbackStopsAfterOneToken"] }
 P1 = { test = ["Test/commit/onnx_engine_test.cpp::TheCpuProviderIsAlwaysAvailable", "Test/commit/onnx_engine_test.cpp::XnnpackRunsWhereTheRuntimeHasIt", "Test/commit/onnx_engine_test.cpp::DnnlRunsOnlyWhenItsLibraryLoads", "Test/commit/text_generation_test.cpp::AProviderGenAiHasNoRouteToIsUnavailableBeforeAnyLoad"] }
-R1 = { test = ["Test/commit/rust_bridge_test.cpp::CxxBridgeReturnsItsConstant", "Test/commit/rust_bridge_test.cpp::ExternCFunctionReturnsItsConstant"] }
+R1 = { test = ["Test/commit/text_engine_test.cpp::TheTextTestsPassOnOxidant", "Test/commit/text_engine_test.cpp::BothGiveTheSameAnswersButForTheKnownDifferences"] }
 G1 = { test = "Test/commit/gstreamer_pipeline_test.cpp::TheInferencePipelineNeedsNnstreamer", gap = ["CON185", "CON198"] }
 S1 = { gap = "LAI-A4" }
 
@@ -122,6 +122,6 @@ W1 = { test = ["Test/commit/webrtc_streamer_test.cpp::CopiesEveryFieldFromTheSet
 T1 = { test = ["Test/commit/text_generation_test.cpp::GreedyDecodingYieldsTheFixtureContinuation", "Test/commit/CMakeLists.txt::Cli.ChatAnswersThePromptOnStdout"] }
 T2 = { test = ["Test/commit/c_api_test.cpp::AVersionOneSizedStructLeavesTheAppendedFieldsAtTheirDefaults", "Test/commit/c_api_test.cpp::AJsonSchemaHoldsTheReplyOrReturnsItsOwnStatus", "Test/commit/c_api_test.cpp::AStopStringEndsTheReplyWithFinishStop", "Test/commit/c_api_test.cpp::CancelInsideTheCallbackStopsAfterOneToken"] }
 P1 = { test = ["Test/commit/onnx_engine_test.cpp::TheCpuProviderIsAlwaysAvailable", "Test/commit/onnx_engine_test.cpp::XnnpackRunsWhereTheRuntimeHasIt", "Test/commit/onnx_engine_test.cpp::DnnlRunsOnlyWhenItsLibraryLoads", "Test/commit/text_generation_test.cpp::AProviderGenAiHasNoRouteToIsUnavailableBeforeAnyLoad"] }
-R1 = { test = ["Test/commit/rust_bridge_test.cpp::CxxBridgeReturnsItsConstant", "Test/commit/rust_bridge_test.cpp::ExternCFunctionReturnsItsConstant"] }
+R1 = { test = ["Test/commit/text_engine_test.cpp::TheTextTestsPassOnOxidant", "Test/commit/text_engine_test.cpp::BothGiveTheSameAnswersButForTheKnownDifferences"] }
 G1 = { test = "Test/commit/gstreamer_pipeline_test.cpp::TheInferencePipelineNeedsNnstreamer", gap = ["CON185", "CON198"] }
 S1 = { gap = "LAI-A4" }

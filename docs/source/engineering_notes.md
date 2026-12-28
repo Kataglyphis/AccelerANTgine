@@ -259,9 +259,8 @@ Linux after the ELF closure, Windows only when `KATAGLYPHIS_PACKAGE_DLL_DIR` is 
 `python_bindings` component. A Linux library a Debian package owns is listed with its `copyright` file,
 searched in the closure's order with the compiler's runtime directory first. Everything else needs an
 inventory entry, and the first match wins. Rust crates come from the hub's `stage-cargo-licenses.py`
-offline, so a `Cargo.lock` bump that changes `unicode-ident` moves its
-`packaging/third-party/cargo-license-policy.json` key and SHA-256 too. `Src/rusty_code/LICENSE` is that
-collector's copy of `LICENSE`, and the test fails when they differ. Linux ONNX Runtime texts go through
+offline, by OxidANT's `third_party/OxidANT/packaging/cargo-license-policy.json`, so a review of a new crate
+belongs there and arrives with the submodule pin. Linux ONNX Runtime texts go through
 `stage_ort_texts.py`: the chain build's `licenses/` once the image carries it, until then the same-version
 chain wheel with a `WARN`, never a PyPI wheel. AMD's plugin module brings the image's whole `licenses/` tree
 and `provenance.txt`. That is the inventory's `tree` text, read from the plugin root `CPackOptions.cmake`

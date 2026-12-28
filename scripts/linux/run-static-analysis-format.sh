@@ -34,9 +34,9 @@ CODE_QUALITY_CLANG_TIDY_ARGS=(
   -header-filter=^Src/
 )
 
-# Without the excludes the walk grades ANTfrastructure itself.
+# Without the excludes the walk grades ANTfrastructure itself and the crates in CI's cargo cache.
 CODE_QUALITY_CMAKE_SEARCH_ROOT="."
-CODE_QUALITY_CMAKE_EXCLUDE_PATHS=('./build*/*' './.venv/*' './third_party/*')
+CODE_QUALITY_CMAKE_EXCLUDE_PATHS=('./.cache/*' './build*/*' './.venv/*' './third_party/*')
 
 # Every hand-written C/C++ root, so the format gate grades the files Windows' Get-ProjectCppFiles lists.
 FORMAT_ROOTS=(Src Test Bindings cmake)

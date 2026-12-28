@@ -12,7 +12,7 @@ Key Features
 - Performance benchmarks (``Test/perf``)
 - Linux and Windows
 - Clang and GNU, Windows through clang-cl
-- Rust in every build: ``Src/rusty_code``, through Corrosion and cxx
+- Rust in every build: OxidANT's ``kataglyphis_accel_bridge``, through Corrosion and cxx
 
 Project Layout
 --------------
@@ -59,8 +59,8 @@ From the family image:
 - `GStreamer <https://gstreamer.freedesktop.org/>`_ — media pipelines
 - `WebRTC <https://webrtc.org/>`_ — realtime transport, through GStreamer's
   ``webrtcsink``
-- `Rust <https://www.rust-lang.org/>`_ — builds ``Src/rusty_code``; its
-  `cxx <https://cxx.rs/>`_ bridge comes from ``Src/rusty_code/Cargo.lock``
+- `Rust <https://www.rust-lang.org/>`_ — builds the bridge crate; its
+  `cxx <https://cxx.rs/>`_ version comes from ``third_party/OxidANT/Cargo.lock``
 
 .. _build-matrix:
 
