@@ -1,5 +1,7 @@
 /* The demo page over the hub's brand.css: its tokens and buttons, this page's layout. */
 :root { color-scheme: light dark; }
+/* Hidden wins over every display, such as the one of the buttons in brand.css. */
+[hidden] { display: none !important; }
 
 body {
   max-width: 78rem;
@@ -21,13 +23,11 @@ main { display: grid; grid-template-columns: minmax(0, 1fr) 17rem; gap: 2rem; al
 /* The sky compass stands where the first picture will. */
 .picture { position: relative; width: fit-content; max-width: 100%; }
 #sky { position: absolute; inset: 0; margin: auto; width: min(12rem, 44%); }
-#sky[hidden] { display: none; }
 .stage canvas { display: block; max-width: 100%; max-height: 72vh; background: var(--kg-panel); }
 #status { min-height: 1.5rem; margin: 0.75rem 0; }
 
 /* Each step's width is its share of the time, so the model's part shows at a glance. */
 #steps { display: flex; gap: 2px; margin: 0; padding: 0; list-style: none; }
-#steps[hidden] { display: none; }
 #steps li {
   flex: var(--share, 1) 1 0;
   min-width: 8.5rem;
@@ -56,6 +56,24 @@ caption { font-weight: 500; }
 th, td { border-bottom: 1px solid var(--kg-line); }
 th:last-child, td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
 .swatch { display: inline-block; width: 0.75rem; height: 0.75rem; margin-right: 0.5rem; }
+
+.chat { margin-top: 2.5rem; max-width: 48rem; }
+.chat h2 { margin: 0; font-size: 1.375rem; }
+#chat-progress { display: block; width: min(100%, 24rem); margin-top: 0.75rem; accent-color: var(--kg-accent); }
+#chat-memory { color: var(--kg-warning); }
+#talk { display: grid; gap: 0.75rem; margin: 0 0 1rem; padding: 0; list-style: none; }
+#talk li { padding: 0.5rem 0.75rem; border-left: 4px solid var(--kg-mark); background: var(--kg-tint); white-space: pre-wrap; overflow-wrap: anywhere; }
+#talk .asked { border-left-color: var(--kg-link); background: var(--kg-panel); }
+#chat-form { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+#chat-form label { flex-basis: 100%; }
+#question {
+  flex: 1 1 16rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--kg-line);
+  background: var(--kg-panel);
+  color: var(--kg-text);
+  font: inherit;
+}
 
 footer { display: flex; gap: 1.5rem; margin-top: 2.5rem; }
 
