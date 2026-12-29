@@ -346,6 +346,62 @@ TEST_F(TextGeneration, IsInitializedAnswersDuringAGenerationEvenFromItsCallback)
     EXPECT_EQ(asked, 2U);
 }
 
+// A chat of plain roles and texts names no calls, so its tool turn goes to the template like any other.
+TEST_F(TextGeneration, AToolTurnGoesToTheChatTemplate)
+{
+    const auto result = generator.generate({ { "user", "abc" }, { "tool", "d" } }, budget(2));
+    ASSERT_TRUE(result.has_value());
+    EXPECT_EQ(result->text, "ef");
+    EXPECT_EQ(result->prompt_tokens, 4U);
+}
+
+TEST_F(TextGeneration, AThinkingBlockStaysOutOfTheTextAndItsPieces)
+{
+    auto options = budget(64);
+    options.json_schema = R"({"const":"<think>a</think>b"})";
+    std::string streamed;
+    const auto result =
+      generator.generate(user("abc"), options, [&](std::string_view piece) { streamed.append(piece); });
+    ASSERT_TRUE(result.has_value());
+    EXPECT_EQ(result->text, R"("b")");
+    EXPECT_EQ(streamed, result->text);
+    // The ids are the model's, its thinking included: 19 characters and the end token.
+    EXPECT_EQ(result->tokens.size(), 20U);
+    // An end tag alone makes everything before it thinking, although those pieces are out by then.
+    options.json_schema = R"({"const":"a</think>b"})";
+    const auto unopened = generator.generate(user("abc"), options);
+    ASSERT_TRUE(unopened.has_value());
+    EXPECT_EQ(unopened->text, "b\"");
+}
+
+TEST_F(TextGeneration, OptionsAndTextNoGeneratorCanTakeAreInvalidOnEveryPath)
+{
+    auto negative_top_k = budget(4);
+    negative_top_k.top_k = -1;
+    auto nested = budget(4);
+    nested.json_schema = std::string(R"({"const":)") + std::string(200, '[') + std::string(200, ']') + "}";
+    for (const auto &options : { negative_top_k, nested }) {
+        EXPECT_EQ(
+          kataglyphis::test::error_of(generator.generate(user("abc"), options)), text::TextGenError::InvalidOptions);
+    }
+    // An encoded surrogate and an overlong slash.
+    for (const char *broken : { "\xED\xA0\x80", "\xE0\x80\xAF" }) {
+        EXPECT_EQ(
+          kataglyphis::test::error_of(generator.generate(user(broken), budget(1))), text::TextGenError::InvalidOptions);
+    }
+}
+
+TEST_F(TextGeneration, ARefusalLeavesNoWordsAndAFailedLoadKeepsTheModel)
+{
+    EXPECT_EQ(
+      kataglyphis::test::error_of(generator.initialize(kModelDir / "absent")), text::TextGenError::ModelLoadFailed);
+    EXPECT_FALSE(generator.last_error().empty());
+    EXPECT_TRUE(generator.is_initialized());
+    EXPECT_EQ(kataglyphis::test::error_of(generator.generate({}, budget(1))), text::TextGenError::InvalidOptions);
+    EXPECT_EQ(generator.last_error(), "");
+    EXPECT_TRUE(generator.generate(user("abc"), budget(1)).has_value());
+}
+
 TEST(TextGenerationSetup, TheDecoderTakesHalfTheOrtThreadRuleUnlessTheModelSetsItsOwn)
 {
     const TempFolder folder("kataglyphis-text-threads");
@@ -381,8 +437,12 @@ TEST(TextGenerationSetup, AnUninitializedGeneratorRefuses)
 
 TEST(TextGenerationSetup, AProviderGenAiHasNoRouteToIsUnavailableBeforeAnyLoad)
 {
-    for (const auto provider :
-      { text::ExecutionProvider::MigraphX, text::ExecutionProvider::Xnnpack, text::ExecutionProvider::Dnnl }) {
+    std::vector providers{ text::ExecutionProvider::Xnnpack, text::ExecutionProvider::Dnnl };
+    // GenAI takes MIGraphX where ONNX Runtime has its plugin.
+    if (!kataglyphis::inference::provider_available(text::ExecutionProvider::MigraphX)) {
+        providers.push_back(text::ExecutionProvider::MigraphX);
+    }
+    for (const auto provider : providers) {
         text::TextGenerator generator;
         const auto result = generator.initialize(kataglyphis::test::missing_path("tiny-genai"), provider);
         ASSERT_FALSE(result.has_value());
@@ -421,11 +481,12 @@ TEST(TextGenerationSetup, EveryErrorHasItsOwnMessage)
            text::TextGenError::InvalidOptions,
            text::TextGenError::GenerationFailed,
            text::TextGenError::NotInitialized,
-           text::TextGenError::JsonSchemaUnsupported }) {
+           text::TextGenError::JsonSchemaUnsupported,
+           text::TextGenError::ContextLengthExceeded }) {
         EXPECT_FALSE(text::to_string(error).empty());
         messages.insert(text::to_string(error));
     }
-    EXPECT_EQ(messages.size(), 10U);
+    EXPECT_EQ(messages.size(), 11U);
 }
 
 // The hub's fixture.json cases (ANTfrastructure CON237): each request's answer or its error kind, as every binding replays them.

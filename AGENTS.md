@@ -9,9 +9,10 @@ the result. Its surfaces are a C API, Python bindings and a CLI. Most sources ar
 
 | Path | What lives there |
 | --- | --- |
-| `Src/` | The library. Modules: `onnx_inference_engine`, `yolo_detector`, `gstreamer_pipeline`, `gstreamer_runtime`, `webrtc_streamer`, `toml_config`, `config_loader`, `inference_lib`, `text_generation`, `oxidant_text_engine`, `execution_provider`, `config_error`, `config_file`, `log`, `kataglyphis_c_api`. The CLI (`cli_main.cpp`) and the demo (`inference_demo.cpp`) build only at top level |
+| `Src/` | The library. Modules: `onnx_inference_engine`, `yolo_detector`, `gstreamer_pipeline`, `gstreamer_runtime`, `webrtc_streamer`, `toml_config`, `config_loader`, `inference_lib`, `text_generation`, `execution_provider`, `config_error`, `config_file`, `log`, `kataglyphis_c_api`. The CLI (`cli_main.cpp`) and the demo (`inference_demo.cpp`) build only at top level |
 | `Bindings/python/` | The nanobind module `kataglyphis_inference`; its tests are in `Test/python/` |
 | `Test/` | The C++ suites `commit`, `compile`, `fuzz`, `golden` and `perf`; `common/` generates their ONNX models; `contract/` holds the text contract sources |
+| `Web/` | The browser demo's page ([WebAssembly](docs/source/webassembly.rst)) |
 | `cmake/` | This project's CMake policy only; every other module resolves from the hub |
 | `scripts/linux/`, `scripts/windows/` | Thin wrappers over hub drivers, and this project's payload |
 | `third_party/ANTfrastructure/` | The hub submodule: every reusable script, module and doc, and the shared C++ headers (`shared/native/`) |
@@ -72,7 +73,8 @@ Each rule's why: [`engineering_notes.md`](docs/source/engineering_notes.md), unl
 - Log from `Src/` through `kataglyphis::log`; never `g_print`, `printf` or `std::cout`.
 - ONNX Runtime is required and must be the family's chain build; never add a fallback or a download hint.
 - Rust is in every build; never add a switch or a Rust-less preset.
-- The C++ text engine is frozen: text features go into OxidANT ([the two engines](docs/source/text_generation.rst)).
+- Never write a feature twice. [Text generation](docs/source/text_generation.rst) and the
+  [detector's maths](docs/source/inference_preprocessing.rst) are OxidANT's; `Src/` only adapts them.
 - Treat `.ixx` files as C++ sources in every tool that globs sources.
 - Keep `nlohmann_json_modules` and `tomlplusplus_modules` PIC.
 - Use the compiler's own LLVM tools, such as the `clang-tidy.exe` beside `CMAKE_CXX_COMPILER`.
@@ -80,7 +82,7 @@ Each rule's why: [`engineering_notes.md`](docs/source/engineering_notes.md), unl
 - A product warning is an error. Never raise a row in `scripts/linux/warning-census.txt`; lower a fixed one in the same commit ([CI](docs/source/ci.md#gates-in-the-chain)).
 - Never lower a coverage floor or drop a hardening check to pass.
 - Re-record `perf/cachegrind-baseline.json` with `perf-cachegrind.py --summarize` over five CI records or more; never by hand.
-- Add a mutation recipe with every new gate and every new decode or preprocessing rule.
+- Add a mutation recipe with every new gate. A decode or preprocessing rule gets its recipe in OxidANT.
 - On Linux no test may skip, and UBSan is fatal. Windows allows only the manifest's `allowed_skips`.
 - Re-record `Test/golden/two_cats_cpu.json` with the demo, never by hand.
 - Tests generate their ONNX models; keep the `*.onnx` line in `.gitignore`.
@@ -107,6 +109,7 @@ Each rule's why: [`engineering_notes.md`](docs/source/engineering_notes.md), unl
 | Fetch the golden model | `python3 -I third_party/ANTfrastructure/linux/scripts/lib/fetch-data-lock.py --lock models/models.lock` | CI image |
 | Test | `ctest --test-dir build --no-tests=error --output-on-failure` | CI image |
 | One part of the CI chain | `bash scripts/linux/ci-run-all.sh --part build-test` | CI image |
+| Browser demo | `bash scripts/linux/web-demo-site.sh develop build-web/develop` | CI image, amd64 |
 | Lint gates | `bash scripts/linux/run-lint-gates.sh` | CI image |
 | Quality report | `bash scripts/linux/quality-report.sh --compare previous-develop` | host |
 | Dependency report | `bash scripts/linux/renovate-local.sh` | host |
@@ -128,7 +131,7 @@ Programs: `AccelerANTgine_cli` and `AccelerANTgine_demo`. Workflows, each descri
 `submodule-pins.yml`, `powershell-quality.yml`, `on-request.yml`, `nightly.yml`, `release.yml`,
 `codeql.yml`, `mutations.yml`, `cxx-mutations.yml`, `fuzz.yml`, `docs-linkcheck.yml`, `retry-disk-refusal.yml`,
 `code-quality-report.yml`, `security-audit.yml`, `python-static.yml`, `python-refactor.yml`,
-`renovate-entrypoint.yml`, `linux-gpu-candidate.yml`, `windows-gpu-candidates.yml`, `gpu-receipt.yml`.
+`renovate-entrypoint.yml`, `linux-gpu-candidate.yml`, `windows-gpu-candidates.yml`, `gpu-receipt.yml`, `web-demo.yml`.
 
 ## 6. Docs owned by this repo
 
@@ -142,6 +145,7 @@ Update the docs in the same PR as the behaviour.
 | [`overview.rst`](docs/source/overview.rst) | Features, layout, dependencies; [support matrix](docs/source/support-matrix.md) |
 | [`inference_preprocessing.rst`](docs/source/inference_preprocessing.rst) | Frame and model contracts, errors |
 | [`text_generation.rst`](docs/source/text_generation.rst) | Language models on ONNX Runtime GenAI |
+| [`webassembly.rst`](docs/source/webassembly.rst) | The browser demo, its two sites, C++ and Rust as WebAssembly |
 | [`development_workflow.rst`](docs/source/development_workflow.rst) | Suites, profiling, static analysis |
 | [`windows_workflow.rst`](docs/source/windows_workflow.rst) | The Windows container build and host run |
 | [`ci.md`](docs/source/ci.md) | Workflows, the Linux chain, the gates |

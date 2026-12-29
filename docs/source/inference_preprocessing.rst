@@ -22,6 +22,13 @@ pass both ``width`` and ``height`` to map boxes to that frame. When omitted, the
 the tensor's spatial dimensions. Flattened arrays remain supported with both dimensions explicit;
 the binding does not convert interleaved HWC pixels or normalize byte values.
 
+One implementation
+------------------
+
+The pixels and the boxes are OxidANT's work. Its crate ``kataglyphis_vision_core`` holds the preprocessing, the
+decoder of all three layouts and the COCO names. ``Src/yolo_math.cpp`` hands it the engine's types.
+The :doc:`browser demo <webassembly>` runs the same crate. A new rule goes there, with a case in ModelANT's contract.
+
 Frame memory
 ------------
 
@@ -76,7 +83,7 @@ boxes in frame pixels; ``detect`` and ``detect_frame`` call it and add nothing t
 - A corner row (``CornersScoreClass``) is a box only with a finite score of at least the
   threshold, a class from 0 up to, not including, ``num_classes`` (the number cut to an integer)
   and finite corners in order; a point stays. Corner rows are never suppressed.
-- The two raw layouts suppress overlaps of one class at ``nms_threshold`` first.
+- The two raw layouts suppress overlaps of one class at ``nms_threshold`` first. A box with a negative side is none.
 - Every box is then mapped back, ``(x - pad_x) / scale_x`` and ``(y - pad_y) / scale_y``, and cut
   to the frame: x into ``[0, frame_width]``, y into ``[0, frame_height]``. The raw layouts are cut
   after suppression, so two boxes that only become alike at the frame's edge both stay.

@@ -152,7 +152,7 @@ if(EXISTS "${_ort_root}/include/onnxruntime/core/providers/cpu")
 endif()
 message(STATUS "ONNX Runtime imported target created successfully")
 
-# ONNX Runtime GenAI: its C header only; Src/text_generation.cpp loads the chain library at run time.
+# ONNX Runtime GenAI: only the proof that it is the chain's; OxidANT loads the library at run time.
 set(ONNXRUNTIME_GENAI_ROOT "" CACHE PATH "Chain-built ONNX Runtime GenAI prefix (default: the family image's)")
 if(ONNXRUNTIME_GENAI_ROOT)
   set(_genai_root "${ONNXRUNTIME_GENAI_ROOT}")
@@ -168,10 +168,5 @@ else()
   set(_genai_root "/usr/local/lib/onnxruntime-genai")
 endif()
 file(TO_CMAKE_PATH "${_genai_root}" _genai_root)
-accelerantgine_find_chain_genai("${_genai_root}" _ONNXRUNTIME_GENAI_INCLUDE_DIR)
-add_library(onnxruntime_genai::headers INTERFACE IMPORTED)
-set_target_properties(
-  onnxruntime_genai::headers
-  PROPERTIES INTERFACE_INCLUDE_DIRECTORIES "${_ONNXRUNTIME_GENAI_INCLUDE_DIR}"
-)
-message(STATUS "Found chain-built ONNX Runtime GenAI headers at: ${_ONNXRUNTIME_GENAI_INCLUDE_DIR}")
+accelerantgine_assert_chain_genai("${_genai_root}")
+message(STATUS "Found the chain-built ONNX Runtime GenAI at: ${_genai_root}")

@@ -69,7 +69,7 @@ struct GenerationResult
 /// Receives each decoded piece of text as it is generated, on the generating thread.
 using TextCallback = std::function<void(std::string_view)>;
 
-/// ONNX Runtime GenAI, loaded at run time from the chain build; see docs/source/text_generation.rst.
+/// OxidANT's text generator over ONNX Runtime GenAI, loaded at run time; see docs/source/text_generation.rst.
 class KATAGLYPHIS_CPP_API TextGenerator
 {
   public:

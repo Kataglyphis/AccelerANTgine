@@ -207,9 +207,10 @@ analysis gates, and their tests feed fixture reports and stub tools:
    python3 third_party/ANTfrastructure/docs/scripts/verify_mutations.py --root . \
      --manifest scripts/linux/tests/lane-mutations.json
 
-The detector's own rules have recipes too: ``scripts/linux/tests/cxx-mutations.json``
-mutates ``Src/yolo_math.cpp`` and ``Src/yolo_detector.cpp`` (the cut to the frame, no suppression of corner rows, the
-row checks, the colour channels, the letterbox offset). Each needs a C++ build, so
+The C++ sources have recipes too: ``scripts/linux/tests/cxx-mutations.json`` mutates the detector, the engine and the
+two adapters over OxidANT, ``Src/yolo_math.cpp`` and ``Src/text_generation.cpp`` (a status, a mapping or a label handed on
+wrong). The decoding and preprocessing rules themselves, such as the cut to the frame, have theirs in OxidANT's
+``third_party/OxidANT/scripts/linux/tests/ort-license-mutations.json``. Each recipe here needs a C++ build, so
 ``.github/workflows/cxx-mutations.yml`` runs them weekly and on dispatch, not on a push: it
 builds the clang Debug tree once and proves each recipe in place, where
 ``scripts/linux/cxx-mutation-test.sh`` rebuilds incrementally and runs the named ctest tests.

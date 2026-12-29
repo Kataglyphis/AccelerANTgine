@@ -50,7 +50,7 @@ the shipped ``resources/configs/inference_config.toml``, compiled in, or the fil
 ``output_layout`` takes ``auto`` or a ``kataglyphis.output`` metadata name (``xyxy_score_class``,
 ``cxcywh_objectness_scores``, ``cxcywh_scores_by_anchor``); an unknown name fails. A packaged demo
 looks for the shipped config's model file in its package directory; ``--model`` overrides.
-``labels`` is optional: left out, class names come from ``resources/coco-classes.txt``, compiled in. The device index is a
+``labels`` is optional: left out, class names are the COCO list compiled into OxidANT, the same as ``resources/coco-classes.txt``. The device index is a
 DXGI adapter index for DirectML, the card's number in CUDA, or the N-th device MIGraphX offers. The demo prints
 the generated JSON profile path. With ANTfrastructure checked out, confirm model operators ran
 on the requested provider using ``python3 -I third_party/ANTfrastructure/shared/python/verify_ort_profile.py

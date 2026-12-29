@@ -16,16 +16,24 @@ an embedder has to change.
 
 ## [Unreleased]
 
+### 2026-12-29 — The detector runs in the browser
+
+- Two demo pages find objects in a picture or the camera on the visitor's own machine: the
+  [stable one](https://hardwareacceleratedai.jonasheinle.de/stable/app/) from each release and the
+  [develop one](https://hardwareacceleratedai.jonasheinle.de/develop/app/) ([how](docs/source/webassembly.rst)).
+
 ### 2026-12-29 — A release is built once
 
 - `release.yml` with `candidate=true` builds a release on `develop` and keeps its files. `main` then publishes them for
   exactly that commit and builds nothing again ([how](docs/source/ci.md)). The candidate publishes the docs site too.
 
-### 2026-12-27 — OxidANT's text engine can be tried
+### 2026-12-29 — Text generation and the detector's maths are Rust only
 
-- `KATAGLYPHIS_TEXT_ENGINE=oxidant` runs text generation on OxidANT's engine, in Rust. Without it the C++ engine runs, as
-  before. The C++, C and Python interfaces do not change
+- Text generation always runs on OxidANT's engine, in Rust. The C++ engine beside it is gone. The C++, C and Python
+  interfaces do not change, but some answers and refusals do
   ([what differs](docs/source/text_generation.rst)).
+- A frame's preparation, the reading of a model's boxes and the class names come from OxidANT too, the code its own
+  apps run. The results are ModelANT's contract values, as before.
 - The library's Rust part is now one crate of OxidANT, a new submodule: run `git submodule update --init --recursive`.
   It replaces the example crate `Src/rusty_code`.
 - The packages list the licenses of that crate's dependencies.

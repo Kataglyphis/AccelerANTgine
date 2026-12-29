@@ -132,16 +132,6 @@ if(TARGET ${PROJECT_NAME}_cli)
       --max_new_tokens 32 --json_schema "${KATAGLYPHIS_TINY_JSON_SCHEMA}"
   )
   set_tests_properties(Cli.ChatFollowsAJsonSchema PROPERTIES PASS_REGULAR_EXPRESSION "^\\{\"a\":\"#\\$%\"\\}\n")
-  add_test(
-    NAME Cli.ChatAnswersThroughOxidant
-    COMMAND
-      $<TARGET_FILE:${PROJECT_NAME}_cli> --chat_model "${CMAKE_BINARY_DIR}/test-models/tiny-genai" --prompt abc
-      --max_new_tokens 4
-  )
-  set_tests_properties(
-    Cli.ChatAnswersThroughOxidant
-    PROPERTIES ENVIRONMENT "KATAGLYPHIS_TEXT_ENGINE=oxidant" PASS_REGULAR_EXPRESSION "^defg\n4 tokens, "
-  )
 endif()
 
 # A --config the user named and that does not load ends the run with 2 and the reason, not a stream on defaults.

@@ -3,16 +3,8 @@ include_guard(GLOBAL)
 # By path: the GPU preflight and the suites run this file without the project's module path.
 include("${CMAKE_CURRENT_LIST_DIR}/../third_party/ANTfrastructure/cmake/ChainOnnxRuntime.cmake")
 
-# GenAI's header dir under root, and the chain proof ORT has for the library text_generation.cpp loads at run time.
-function(accelerantgine_find_chain_genai root out_include_dir)
-  unset(_genai_include CACHE)
-  find_path(_genai_include NAMES ort_genai_c.h PATHS "${root}/include" "${root}" NO_DEFAULT_PATH NO_CACHE)
-  if(NOT _genai_include)
-    message(
-      FATAL_ERROR
-      "ONNX Runtime GenAI: no ort_genai_c.h under ${root}. Only the family image's chain build is allowed; nothing else is searched."
-    )
-  endif()
+# The chain proof ORT has, for the GenAI library under root that OxidANT loads at run time.
+function(accelerantgine_assert_chain_genai root)
   set(_genai_runtime "${root}/lib/libonnxruntime-genai.so")
   if(CMAKE_SYSTEM_NAME STREQUAL "Windows")
     set(_genai_runtime "${root}/bin/onnxruntime-genai.dll")
@@ -21,7 +13,6 @@ function(accelerantgine_find_chain_genai root out_include_dir)
     endif()
   endif()
   kataglyphis_assert_chain_genai("${_genai_runtime}")
-  set(${out_include_dir} "${_genai_include}" PARENT_SCOPE)
 endfunction()
 
 function(accelerantgine_demo_default_device variant system_name out)
