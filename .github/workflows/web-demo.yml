@@ -1,0 +1,55 @@
+name: Web demo · develop
+
+# The browser demo at /develop/app/ from every develop push that changes it; release.yml publishes the stable one (docs/source/webassembly.rst).
+on:
+  push:
+    branches: ["develop"]
+    paths:
+      - Web/**
+      - Test/web/**
+      - scripts/linux/web*
+      - models/models.lock
+      - resources/configs/inference_config.toml
+      - third_party/ANTfrastructure
+      - third_party/ModelANT
+      - third_party/OxidANT
+      - .github/workflows/web-demo.yml
+  pull_request:
+    branches: ["main", "develop"]
+    paths:
+      - Web/**
+      - Test/web/**
+      - scripts/linux/web*
+      - models/models.lock
+      - resources/configs/inference_config.toml
+      - third_party/ANTfrastructure
+      - third_party/ModelANT
+      - third_party/OxidANT
+      - .github/workflows/web-demo.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Never cancelled: cancelling a run would cancel a publish half-way; build-docs.yml groups its jobs itself.
+concurrency:
+  group: web-demo-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  # A pull request builds and checks it; build-docs.yml publishes from develop only.
+  develop-demo:
+    uses: Kataglyphis/ANTfrastructure/.github/workflows/build-docs.yml@develop
+    with:
+      command: bash scripts/linux/web-demo-site.sh develop build-web/develop
+      site-dir: build-web/develop
+      site-name: develop-demo
+      # Its own directory keeps its own sync state, so neither the docs site nor the stable demo deletes it.
+      server-dir: develop
+      isolated-apps: app
+      publish-on-dispatch: true
+      publish-timeout-minutes: 60
+    secrets:
+      FTP_SERVER: ${{ secrets.SERVER }}
+      FTP_USERNAME: ${{ secrets.USERNAME }}
+      FTP_PASSWORD: ${{ secrets.PW }}

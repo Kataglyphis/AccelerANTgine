@@ -52,10 +52,11 @@ Files are kebab-case, one per platform and arch, with display names `<Platform> 
 | `powershell-quality.yml` | The hub's PowerShell lint and complexity workflow on every push, strict on push and PR |
 | `on-request.yml` | Starts the lanes a commit message's `[ci <lane>]` asks for |
 | `nightly.yml` | Tier 2 through the hub's `nightly-gate.yml`, ending in the `Nightly verdict` job |
-| `release.yml` | By hand on `develop`: a release candidate. Every push to `main` |
+| `release.yml` | By hand on `develop`: a release candidate. Every push to `main`, with the stable browser demo at the end |
 | `codeql.yml` | The hub's reusable CodeQL workflow for `actions`, `c-cpp`, `python` and `rust`: Sundays at 04:07 UTC, every push to `main` and by hand |
 | `mutations.yml`, `cxx-mutations.yml`, `fuzz.yml` | The mutation and fuzzing lanes below |
 | `docs-linkcheck.yml` | Sphinx's external link check, Mondays and by hand |
+| `web-demo.yml` | Builds the browser demo, checks it in Chrome and publishes it from `develop` ([how](webassembly.rst)) |
 | `retry-disk-refusal.yml` | Re-runs one job that `prepare-linux-ci-host` refused for runner disk |
 | `code-quality-report.yml` | `quality-report.sh`, nightly and by hand |
 | `security-audit.yml` | The audit lane below |
@@ -180,7 +181,7 @@ alike. It also times SmolLM2-135M's first token and decode rate through the C++ 
 PR-scoped mode, so it stays off tier 1. It and `code-quality-report.yml` keep their push and PR triggers
 for the hub's consumer-lanes gate; on a PR and a push to `develop` the job is skipped and takes no runner. It calls the hub's `mutation-gates.yml` over
 `scripts/linux/tests/lane-mutations.json`. The recipes cover the skip gate, the coverage floors, the
-chain-only GenAI proof (`accelerantgine_find_chain_genai`), the static-analysis gates and
+chain-only GenAI proof (`accelerantgine_assert_chain_genai`), the static-analysis gates and
 the one version (`test-version-single-source.sh`).
 Each runs through fixture inputs and stub tools on a hosted runner, and it builds no C++.
 
@@ -212,7 +213,8 @@ a dead internal link or anchor. The clang leg runs in the nightly round and the 
 built there too. Each of these runs publishes it, also one started by hand
 (`publish-on-schedule`, `publish-on-dispatch`), with `SERVER`/`USERNAME`/`PW` mapped onto its `FTP_*`. `docs-linkcheck.yml` runs Sphinx's external link check over the written
 pages every Monday and by hand, so an external 403 never holds back a develop run.
-The rest is in the hub's
+The two browser demos are sites of their own: `web-demo.yml` publishes `/develop/`, and `release.yml` publishes
+`/stable/` after the release ([WebAssembly](webassembly.rst)). The rest is in the hub's
 [`docs-sites.md`](https://github.com/Kataglyphis/ANTfrastructure/blob/develop/docs/docs-sites.md#the-reusable-workflow).
 
 ## The Windows lanes

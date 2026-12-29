@@ -191,3 +191,25 @@ jobs:
         --flatpak-arch-from-suffix
         --include *.whl
         --include */source-offer/*
+
+  # The stable browser demo at /stable/app/, built here even after a candidate: develop must never put it online (docs/source/webassembly.rst).
+  stable-demo:
+    needs: [finished, release]
+    if: >-
+      !cancelled() && github.ref == 'refs/heads/main' && !inputs.dry-run
+      && (needs.release.result == 'success' || (needs.finished.result == 'success' && needs.finished.outputs.run != ''))
+    permissions:
+      contents: read
+    uses: Kataglyphis/ANTfrastructure/.github/workflows/build-docs.yml@develop
+    with:
+      command: bash scripts/linux/web-demo-site.sh stable build-web/stable
+      site-dir: build-web/stable
+      site-name: stable-demo
+      server-dir: stable
+      isolated-apps: app
+      publish-on-dispatch: true
+      publish-timeout-minutes: 60
+    secrets:
+      FTP_SERVER: ${{ secrets.SERVER }}
+      FTP_USERNAME: ${{ secrets.USERNAME }}
+      FTP_PASSWORD: ${{ secrets.PW }}

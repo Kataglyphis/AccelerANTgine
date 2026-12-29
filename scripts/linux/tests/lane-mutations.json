@@ -622,5 +622,37 @@
   "replace": ".*\" _profile",
   "test": "bash scripts/linux/tests/test-oxidant-bridge.sh",
   "why": "A later profile that unwinds must not answer for the bridge's."
+ },
+ {
+  "id": "web-demo.settings",
+  "target": "scripts/linux/web_demo_data.py",
+  "find": "{key: model[key] for key in SETTINGS}",
+  "replace": "{key: model.get(key) for key in SETTINGS}",
+  "test": "bash scripts/linux/tests/test-web-demo.sh",
+  "why": "A key missing from the CLI's config must stop the demo's build, not reach the page as null."
+ },
+ {
+  "id": "web-demo.used-folder",
+  "target": "scripts/linux/web-demo-site.sh",
+  "find": "|| die \"${SITE} is not empty\"",
+  "replace": "|| true",
+  "test": "bash scripts/linux/tests/test-web-demo.sh",
+  "why": "An older site's leftovers must not be published."
+ },
+ {
+  "id": "web-demo.stable-directory",
+  "target": ".github/workflows/release.yml",
+  "find": "server-dir: stable",
+  "replace": "server-dir: develop",
+  "test": "bash scripts/linux/tests/test-web-demo.sh",
+  "why": "Each demo keeps its own directory, or one publication deletes the other."
+ },
+ {
+  "id": "web-demo.stable-from-main",
+  "target": ".github/workflows/release.yml",
+  "find": "github.ref == 'refs/heads/main' && !inputs.dry-run\n",
+  "replace": "!inputs.dry-run\n",
+  "test": "bash scripts/linux/tests/test-web-demo.sh",
+  "why": "The stable demo is the release's, never a candidate's."
  }
 ]
