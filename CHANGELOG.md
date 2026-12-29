@@ -36,6 +36,8 @@ an embedder has to change.
   [stable one](https://hardwareacceleratedai.jonasheinle.de/stable/app/) from each release and the
   [develop one](https://hardwareacceleratedai.jonasheinle.de/develop/app/) ([how](docs/source/webassembly.rst)).
 - They speak English, German and French, the names of the objects too, and carry the family's font, logo and sky compass.
+- A small chat answers there too, in English and on the visitor's own CPU: SmolLM2-135M on the Rust text engine. It loads
+  about 140 MB, and only after a click.
 
 ### 2026-12-29 — One box per object
 

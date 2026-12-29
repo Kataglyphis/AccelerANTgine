@@ -678,5 +678,29 @@
   "replace": ".slice(0, 2)",
   "test": "node --test Test/web/texts.test.mjs",
   "why": "North Frisian is frr: two letters of it would open the French page."
+ },
+ {
+  "id": "web-demo.damaged-model",
+  "target": "Web/site.mjs",
+  "find": "!== sha256) throw",
+  "replace": "=== '') throw",
+  "test": "node --test Test/web/parts.test.mjs",
+  "why": "A cut-off model must be refused by its name, not fail inside ONNX Runtime."
+ },
+ {
+  "id": "web-demo.worker-never-answers",
+  "target": "Web/worker-calls.mjs",
+  "find": "drop('a part of this page did not load; reload it');",
+  "replace": "",
+  "test": "timeout 20 node --test Test/web/parts.test.mjs",
+  "why": "A worker that cannot load answers nothing, so the page would wait for ever."
+ },
+ {
+  "id": "web-demo.failure-without-text",
+  "target": "Web/worker-calls.mjs",
+  "find": "String(error?.message ?? error)",
+  "replace": "error.message",
+  "test": "node --test Test/web/parts.test.mjs",
+  "why": "ONNX Runtime's module throws bare numbers, and a failure without a text passed for an answer."
  }
 ]

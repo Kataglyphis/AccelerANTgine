@@ -13,7 +13,11 @@ const golden = JSON.parse(readFileSync('Test/golden/two_cats_cpu.json', 'utf8'))
 const photo = readFileSync('third_party/ModelANT/contracts/fixtures/two_cats.png').toString('base64');
 const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.mjs': 'text/javascript',
   '.json': 'application/json', '.wasm': 'application/wasm', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
+// The chat model's answer without chance, token by token, as ModelANT recorded it with the native engine.
+const recorded = JSON.parse(readFileSync('third_party/ModelANT/contracts/text-generation-v1.json', 'utf8')).cases
+  .find((item) => item.model === 'smollm2_135m_instruct-web' && item.name === 'capital-of-france');
 const errors = [];
+const served = [];
 const hosts = new Set();
 let server;
 let browser;
@@ -21,6 +25,7 @@ let browser;
 // The two headers the hub's .htaccess gives an isolated app; ONNX Runtime Web has threads only with them.
 function answer(request, response) {
   const { pathname } = new URL(request.url, 'http://x');
+  served.push(pathname);
   const file = path.join(app, decodeURIComponent(pathname.endsWith('/') ? `${pathname}index.html` : pathname));
   try {
     const body = readFileSync(file);
@@ -155,6 +160,58 @@ test('the last camera frame speaks the new language too', async () => {
   await run("Object.assign(document.querySelector('#language'), { value: 'de' }).dispatchEvent(new Event('change'))");
   await until(`${idle} && document.querySelector('#view').ariaLabel.startsWith('Das Bild mit ')`, 'the picture is still described in English');
   assert.match(await text('#status'), /^(Nichts gefunden|\d+ gefunden: )/);
+});
+
+const chatRequests = () => served.filter((name) => name.includes('/smollm2')).length;
+const lines = "document.querySelectorAll('#talk li').length";
+const chatSays = "document.querySelector('#chat-status').textContent";
+const askChat = (question) => run(`document.querySelector('#question').value = ${JSON.stringify(question)}; document.querySelector('#chat-form').requestSubmit()`);
+
+test('the chat says its size and loads nothing before the visitor asks for it', async () => {
+  await open('en-US');
+  await until("document.querySelector('#chat-load').disabled === false", 'the chat cannot be loaded');
+  assert.match(await text('#chat-load'), /^Load the chat \(1\d\d MB\)$/);
+  assert.equal(chatRequests(), 0);
+});
+
+test("the chat's worker gives the tokens the native engine recorded", async () => {
+  const { messages, max_new_tokens: budget, must_contain: word, expected_ids: ids } = recorded;
+  const request = JSON.stringify({ task: 'answer', messages, options: { max_new_tokens: budget, temperature: 0 } });
+  const reply = await run(`(async () => {
+    const worker = (await import('./worker-calls.mjs')).startWorker('chat-worker.mjs');
+    let streamed = '';
+    await worker.ask({ task: 'load' });
+    const reply = await worker.ask(${request}, { onNews: ({ text }) => { streamed += text; } });
+    worker.close('done');
+    return { ...reply, streamed };
+  })()`);
+  assert.deepEqual(reply.ids, ids);
+  assert.ok(reply.text.includes(word), reply.text);
+  assert.equal(reply.streamed, reply.text);
+});
+
+test('the chat answers in the page, stops when told to and starts anew', async () => {
+  await run("document.querySelector('#chat-load').click()");
+  await until("document.querySelector('#chat-room').hidden === false", 'the chat did not load');
+  assert.deepEqual(await run("['chat-load', 'chat-progress', 'question'].map((id) => document.getElementById(id).checkVisibility())"), [false, false, true]);
+  await askChat('What do cats eat?');
+  await until(`/^(\\d+ tokens, \\d+ per second on the CPU|Cut off after 256 tokens.*)$/.test(${chatSays})`, 'the answer did not end');
+  assert.equal(await run(lines), 2);
+  assert.match(await text('#talk .asked'), /^What do cats eat\?$/);
+  assert.match(await text('#talk .answered'), /[a-z]{2}/);
+  await askChat('Tell me a very long story about a dog.');
+  await until("document.querySelector('#talk li:last-child').textContent.length > 5", 'the second answer did not start');
+  await run("document.querySelector('#chat-stop').click()");
+  await until(`${chatSays} === 'Stopped'`, 'the answer went on');
+  assert.equal(await run(lines), 4);
+  await run("document.querySelector('#chat-new').click()");
+  assert.equal(await run(lines), 0);
+});
+
+test('the chat speaks the page\'s language around the English answers', async () => {
+  await run("Object.assign(document.querySelector('#language'), { value: 'de' }).dispatchEvent(new Event('change'))");
+  assert.equal(await run(chatSays), 'Der Chat ist bereit.');
+  assert.equal(await text('#chat-send'), 'Fragen');
 });
 
 test('the brand font is the site\'s own', async () => {

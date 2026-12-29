@@ -8,7 +8,7 @@ on:
       - Web/**
       - Test/web/**
       - scripts/linux/web*
-      - models/models.lock
+      - models/*.lock
       - resources/configs/inference_config.toml
       - third_party/ANTfrastructure
       - third_party/ModelANT
@@ -20,7 +20,7 @@ on:
       - Web/**
       - Test/web/**
       - scripts/linux/web*
-      - models/models.lock
+      - models/*.lock
       - resources/configs/inference_config.toml
       - third_party/ANTfrastructure
       - third_party/ModelANT

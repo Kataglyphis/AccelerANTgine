@@ -17,6 +17,9 @@ lock fails the fetch (exit 1) and writes nothing; a file here that differs is re
 are cached by hash in `KATAGLYPHIS_MODEL_CACHE`, else in `kataglyphis-models` under `~/.cache`
 (`%LOCALAPPDATA%` on Windows).
 
+`web-chat.lock` pins the language model of the [browser demo](../docs/source/webassembly.rst). Only
+`scripts/linux/web-demo-site.sh` fetches it, into the site.
+
 Ship `deim_dfine_n_coco.LICENSE` and `deim_dfine_n_coco.NOTICE` with the model. Its output is
 `[1, 300, 6]`: x1, y1, x2, y2 in the 640x640 input's pixels, the score and the class.
 

@@ -22,13 +22,24 @@ cargo fetch --locked --manifest-path "${OXIDANT}/Cargo.toml"
 # OxidANT's script checks ModelANT's contract on the module; it finds its own root and hub only without this repo's.
 PKG="$(mktemp -d)"
 env -u KATAGLYPHIS_REPO_ROOT -u ANTFRASTRUCTURE_DIR bash "${OXIDANT}/scripts/linux/vision-core-web.sh" "${PKG}"
-mkdir -p "${APP}"/{vision,javascript,sample,licenses,css,fonts,names}
+# The chat's module alone: its own script would fetch four language models, and demo.test.mjs asks the real one below.
+# shellcheck disable=SC2016 # the inner shell expands them
+env -u KATAGLYPHIS_REPO_ROOT -u ANTFRASTRUCTURE_DIR bash -euo pipefail -c '
+  cd "$1"
+  source scripts/linux/lib/antfrastructure.sh
+  source scripts/linux/lib/cargo-target.sh
+  wasm_web_tools
+  wasm_web_build kataglyphis_text_web "$2" "$(cargo_target_dir)"' web-chat-module "${OXIDANT}" "${PKG}"
+mkdir -p "${APP}"/{vision,text,javascript,sample,licenses,css,fonts,names}
 cp "${PKG}/kataglyphis_vision_core_web.js" "${PKG}/kataglyphis_vision_core_web_bg.wasm" "${APP}/vision/"
+cp "${PKG}/kataglyphis_text_web.js" "${PKG}/kataglyphis_text_web_bg.wasm" "${OXIDANT}/crates/text_web/js/text-web-agent.mjs" "${APP}/text/"
 
-cp Web/index.html Web/{app,detector-worker,language,texts}.mjs images/logo.svg "${APP}/"
+cp Web/index.html Web/*.mjs images/logo.svg "${APP}/"
 cp Web/site-index.html "${SITE}/index.html"
 cp Web/app.css "$(antfrastructure_path shared/web/css/brand.css)" "${APP}/css/"
-cp "$(antfrastructure_path shared/web/javascript/ort-web-loader.mjs)" "$(antfrastructure_path shared/web/javascript/sky-compass.js)" "${APP}/javascript/"
+for shared in ort-web-loader.mjs ort-web-generate.mjs sky-compass.js; do
+  cp "$(antfrastructure_path "shared/web/javascript/${shared}")" "${APP}/javascript/"
+done
 cp "$(antfrastructure_path shared/config)"/coco-classes.{de,fr}.txt "${APP}/names/"
 # The brand font as the docs sites serve it: no visitor's address goes to a font host.
 THEME="$(antfrastructure_path third_party/DocumANTation/sphinx-kataglyphis-theme/sphinx_kataglyphis/_static)"
@@ -39,12 +50,15 @@ cp LICENSE "${APP}/licenses/AccelerANTgine.LICENSE"
 cp "${OXIDANT}/LICENSE" "${APP}/licenses/OxidANT.LICENSE"
 
 # Without -I: it imports the module beside it.
-python3 -B "$(antfrastructure_path linux/scripts/06-packaging/stage-cargo-licenses.py)" \
-  --workspace "${OXIDANT}" --root-package kataglyphis_vision_core_web --target wasm32-unknown-unknown \
-  --policy "${OXIDANT}/packaging/cargo-license-policy.json" --output-dir "${APP}/licenses/cargo"
+for part in vision_core text; do
+  python3 -B "$(antfrastructure_path linux/scripts/06-packaging/stage-cargo-licenses.py)" \
+    --workspace "${OXIDANT}" --root-package "kataglyphis_${part}_web" --target wasm32-unknown-unknown \
+    --policy "${OXIDANT}/packaging/cargo-license-policy.json" --output-dir "${APP}/licenses/cargo-${part}"
+done
 python3 -I "$(antfrastructure_path linux/scripts/lib/stage-ort-web.py)" --out "${APP}"
 python3 -I "$(antfrastructure_path linux/scripts/lib/mirror-app-models.py)" --out "${APP}" \
-  --model models/models.lock deim_dfine_n_coco.onnx
+  --model models/models.lock deim_dfine_n_coco.onnx \
+  --genai models/web-chat.lock smollm2_135m_instruct-web.tar.xz smollm2_135m_instruct_web
 
 VERSION="$(bash "$(antfrastructure_path linux/scripts/02-toolchain/rust/version_util.sh)" --file-version CMakeLists.txt)"
 # The container's user does not own CI's checkout, and git refuses such a one without this.
@@ -53,7 +67,7 @@ COMMIT="$(git -c safe.directory='*' rev-parse --short=9 HEAD)"
 python3 -I "${_SCRIPT_DIR}/web_demo_data.py" --app "${APP}" --config resources/configs/inference_config.toml \
   --channel "${CHANNEL}" --version "${VERSION}" --commit "${COMMIT}"
 
-node --test Test/web/texts.test.mjs
+node --test Test/web/texts.test.mjs Test/web/parts.test.mjs
 # Last: a demo that does not find the native boxes is never published.
 WEB_DEMO_APP="${APP}" node --test Test/web/demo.test.mjs
 info "The ${CHANNEL} demo is in ${SITE}"
