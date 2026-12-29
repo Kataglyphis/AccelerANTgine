@@ -19,7 +19,7 @@ an embedder has to change.
 ### 2026-12-29 — A release is built once
 
 - `release.yml` with `candidate=true` builds a release on `develop` and keeps its files. `main` then publishes them for
-  exactly that commit and builds nothing again ([how](docs/source/ci.md)).
+  exactly that commit and builds nothing again ([how](docs/source/ci.md)). The candidate publishes the docs site too.
 
 ### 2026-12-27 — OxidANT's text engine can be tried
 

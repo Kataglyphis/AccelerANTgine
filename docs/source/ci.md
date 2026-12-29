@@ -209,8 +209,8 @@ The site goes through the hub's `build-docs.yml`. The clang x64 build's `ci-docs
 coverage pages, and `reusable-linux.yml` uploads `docs/build/html/` as `accelerantgine-docs-site`. The
 `docs` job of `linux-x64.yml` hands that to the hub. The hub adds its `.htaccess` and 404 page and fails on
 a dead internal link or anchor. The clang leg runs in the nightly round and the release only, so the site is
-built there too. It publishes from the nightly round on `develop` (`publish-on-schedule: true`) and on a
-push to `main`, with `SERVER`/`USERNAME`/`PW` mapped onto its `FTP_*`. `docs-linkcheck.yml` runs Sphinx's external link check over the written
+built there too. Each of these runs publishes it, also one started by hand
+(`publish-on-schedule`, `publish-on-dispatch`), with `SERVER`/`USERNAME`/`PW` mapped onto its `FTP_*`. `docs-linkcheck.yml` runs Sphinx's external link check over the written
 pages every Monday and by hand, so an external 403 never holds back a develop run.
 The rest is in the hub's
 [`docs-sites.md`](https://github.com/Kataglyphis/ANTfrastructure/blob/develop/docs/docs-sites.md#the-reusable-workflow).

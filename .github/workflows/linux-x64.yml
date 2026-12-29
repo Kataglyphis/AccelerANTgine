@@ -65,7 +65,7 @@ jobs:
     secrets:
       GHCR_PAT: ${{ secrets.GHCR_PAT }}
 
-  # The clang build's site, coverage included: the hub adds its .htaccess, checks every link and publishes from the nightly round or main.
+  # The clang build's site, coverage included: the hub adds its .htaccess, checks every link and publishes.
   docs:
     needs: build-ubuntu26_04_clang-x64
     permissions:
@@ -74,6 +74,8 @@ jobs:
     with:
       artifact: accelerantgine-docs-site
       publish-on-schedule: true
+      # A release candidate runs by hand, and main builds no site after it.
+      publish-on-dispatch: true
     secrets:
       FTP_SERVER: ${{ secrets.SERVER }}
       FTP_USERNAME: ${{ secrets.USERNAME }}
