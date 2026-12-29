@@ -11,24 +11,33 @@ from pathlib import Path
 
 # What the page needs of the config's [model] table; a missing key must stop the build, not the visitor.
 SETTINGS = ("input_width", "input_height", "confidence_threshold", "iou_threshold", "output_layout")
-LICENSE_WORDS = ("license", "licence", "notice", "copying", "copyright")
+LICENSE_WORDS = ("license", "licence", "notice", "copying", "copyright", "ofl")
 PAGE = """<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Licenses of the browser demo</title>
-<link rel="icon" href="data:,">
-<link rel="stylesheet" href="../brand.css">
-<link rel="stylesheet" href="../app.css">
+<title data-text="licenses-title">Licenses of the browser demo</title>
+<link rel="icon" type="image/svg+xml" href="../logo.svg">
+<link rel="stylesheet" href="../css/fonts.css">
+<link rel="stylesheet" href="../css/brand.css">
+<link rel="stylesheet" href="../css/app.css">
 </head>
 <body>
-<h1>Licenses</h1>
-<p>This demo ships AccelerANTgine, OxidANT and its crates, ONNX Runtime Web, the model and the sample picture.</p>
+<header>
+  <h1 data-text="licenses-title">Licenses of the browser demo</h1>
+  <select id="language" class="kg-button" aria-label="Language" data-label="language">
+    <option value="de" lang="de">Deutsch</option>
+    <option value="en" lang="en">English</option>
+    <option value="fr" lang="fr">Français</option>
+  </select>
+</header>
+<p data-text="licenses-lead">This demo ships AccelerANTgine, OxidANT and its crates, ONNX Runtime Web, the model, the Roboto font and the sample picture.</p>
 <ul>
 {rows}
 </ul>
-<p><a href="../index.html">Back to the demo</a></p>
+<p><a href="../index.html" data-page data-text="licenses-back">Back to the demo</a></p>
+<script type="module" src="../language.mjs"></script>
 </body>
 </html>
 """

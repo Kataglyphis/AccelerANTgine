@@ -12,7 +12,7 @@ const golden = JSON.parse(readFileSync('Test/golden/two_cats_cpu.json', 'utf8'))
 // The PNG, as the golden suite reads it: a JPEG's pixels differ from decoder to decoder.
 const photo = readFileSync('third_party/ModelANT/contracts/fixtures/two_cats.png').toString('base64');
 const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.mjs': 'text/javascript',
-  '.json': 'application/json', '.wasm': 'application/wasm', '.jpg': 'image/jpeg' };
+  '.json': 'application/json', '.wasm': 'application/wasm', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
 const errors = [];
 const hosts = new Set();
 let server;
@@ -60,13 +60,21 @@ const idle = "document.querySelector('#sample')?.disabled === false";
 const rows = "document.querySelectorAll('#found tr').length";
 const detect = (bytes) => run(`self.kataglyphisLiveCheck({ task: 'detect', image: ${bytes} })`);
 
+// The page as a browser with these languages opens it.
+async function open(languages) {
+  const { result: { userAgent } } = await browser.send('Browser.getVersion');
+  await browser.send('Emulation.setUserAgentOverride', { userAgent, acceptLanguage: languages });
+  await browser.send('Page.navigate', { url: 'about:blank' });
+  await browser.send('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/` });
+  await until(idle, 'the detector never got ready');
+}
+
 before(async () => {
   server = createServer(answer);
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   browser = await launch(findChrome(), ['--disable-gpu', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'], onEvent);
   await browser.send('Network.enable');
-  await browser.send('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/` });
-  await until(idle, 'the detector never got ready');
+  await open('en-US');
 });
 
 after(async () => {
@@ -115,6 +123,42 @@ test('the camera runs until it is stopped', async () => {
   assert.equal(await text('#camera'), 'Stop camera');
   await run(`${camera}.click()`);
   await until(`${idle} && ${camera}.textContent === 'Start camera'`, 'the camera did not stop');
+});
+
+test('a German browser gets the page in German, the object names too', async () => {
+  await open('de-AT,de');
+  assert.equal(await run('document.documentElement.lang'), 'de');
+  assert.equal(await text('#sample'), 'Beispielbild ausprobieren');
+  assert.match(await text('#engine'), /läuft auf der CPU, [2-9] Threads: /);
+  await run("document.querySelector('#sample').click()");
+  await until(`${idle} && ${rows} > 1`, 'the sample gave no rows');
+  assert.match(await text('#status'), /^\d gefunden: Katze, /);
+  assert.match(await text('#inference output'), /^[\d.]+,\d ms$/);
+});
+
+test('the menu changes the language of what is on show and of the address', async () => {
+  await run("Object.assign(document.querySelector('#language'), { value: 'fr' }).dispatchEvent(new Event('change'))");
+  await until(`${idle} && document.querySelector('#found tr').textContent.startsWith('chat')`, 'the names stayed German');
+  assert.equal(await text('#camera'), 'Démarrer la caméra');
+  assert.equal(await run("new URL(location).searchParams.get('lang')"), 'fr');
+  assert.match(await run("document.querySelector('footer a').href"), /lang=fr$/);
+  await run("Object.assign(document.querySelector('#language'), { value: 'en' }).dispatchEvent(new Event('change'))");
+  await until(`${idle} && document.querySelector('#found tr').textContent.startsWith('cat')`, 'the names stayed French');
+  assert.equal(await text('#sample'), 'Try the sample picture');
+});
+
+test('the last camera frame speaks the new language too', async () => {
+  await run("document.querySelector('#camera').click()");
+  await until(`${idle} && document.querySelector('#view').width === 640`, 'no camera frame arrived');
+  await run("document.querySelector('#camera').click()");
+  await until(`${idle} && document.querySelector('#camera').textContent === 'Start camera'`, 'the camera did not stop');
+  await run("Object.assign(document.querySelector('#language'), { value: 'de' }).dispatchEvent(new Event('change'))");
+  await until(`${idle} && document.querySelector('#view').ariaLabel.startsWith('Das Bild mit ')`, 'the picture is still described in English');
+  assert.match(await text('#status'), /^(Nichts gefunden|\d+ gefunden: )/);
+});
+
+test('the brand font is the site\'s own', async () => {
+  assert.equal(await run("document.fonts.ready.then(() => [...document.fonts].some((font) => font.family.includes('Roboto') && font.status === 'loaded'))"), true);
 });
 
 test('nothing failed on the way, and no other host was asked', () => {

@@ -26,8 +26,8 @@ async function load({ settings, build }) {
   const session = await createSession(loaded, bytes);
   const pre = new Preprocessor(settings.input_width, settings.input_height, 'stretch');
   detector = { loaded, session, settings, pre, names: classNames() };
-  const { provider, reason_text: reason, threads, ort_version: version } = loaded.provenance;
-  return { result: { provider, reason, threads, version } };
+  const { provider, reason, reason_text: reasonText, threads, ort_version: version } = loaded.provenance;
+  return { result: { provider, reason, reasonText, threads, version } };
 }
 
 function pixelsOf(image) {

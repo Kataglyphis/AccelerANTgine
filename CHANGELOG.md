@@ -21,6 +21,7 @@ an embedder has to change.
 - Two demo pages find objects in a picture or the camera on the visitor's own machine: the
   [stable one](https://hardwareacceleratedai.jonasheinle.de/stable/app/) from each release and the
   [develop one](https://hardwareacceleratedai.jonasheinle.de/develop/app/) ([how](docs/source/webassembly.rst)).
+- They speak English, German and French, the names of the objects too, and carry the family's font, logo and sky compass.
 
 ### 2026-12-29 — One box per object
 

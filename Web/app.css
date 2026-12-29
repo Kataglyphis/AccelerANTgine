@@ -10,13 +10,19 @@ body {
   font: 1rem / 1.5 var(--brand-font-main);
 }
 
-header p, #engine, footer { color: var(--kg-text-muted); }
-h1 { margin: 0; font-size: 1.75rem; line-height: 1.2; }
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; }
+.home img { display: block; width: 2.75rem; height: 2.75rem; }
+.lead, #engine, footer { color: var(--kg-text-muted); }
+h1 { flex: 1 1 0; margin: 0; font-size: 1.75rem; line-height: 1.2; }
 #build { font-size: 1rem; font-weight: 400; color: var(--kg-text-muted); }
 a { color: var(--kg-link); }
 
 main { display: grid; grid-template-columns: minmax(0, 1fr) 17rem; gap: 2rem; align-items: start; }
-.stage canvas { display: block; max-width: 100%; max-height: 72vh; background: var(--kg-tint); }
+/* The sky compass stands where the first picture will. */
+.picture { position: relative; width: fit-content; max-width: 100%; }
+#sky { position: absolute; inset: 0; margin: auto; width: min(12rem, 44%); }
+#sky[hidden] { display: none; }
+.stage canvas { display: block; max-width: 100%; max-height: 72vh; background: var(--kg-panel); }
 #status { min-height: 1.5rem; margin: 0.75rem 0; }
 
 /* Each step's width is its share of the time, so the model's part shows at a glance. */
@@ -36,12 +42,12 @@ output { font-variant-numeric: tabular-nums; }
 .controls { display: grid; gap: 0.75rem; }
 .controls label:not(.kg-button) { margin-top: 0.5rem; }
 #confidence { width: 100%; margin: 0; accent-color: var(--kg-accent); }
-#backend { min-height: 2.75rem; padding: 0 0.75rem; border: 1px solid var(--kg-line); background: var(--kg-panel); color: inherit; font: inherit; }
+select.kg-button { text-align: start; }
 #engine { margin: 0; }
 
 /* The label is the button; the input stays reachable by keyboard and shows its focus on that label. */
 #file { position: absolute; width: 1px; height: 1px; opacity: 0; }
-label:has(+ #file:focus-visible), select:focus-visible, input:focus-visible { outline: 3px solid var(--kg-link); outline-offset: 2px; }
+label:has(+ #file:focus-visible), .home:focus-visible, input:focus-visible { outline: 3px solid var(--kg-link); outline-offset: 2px; }
 .kg-button:disabled, label:has(+ #file:disabled) { opacity: 0.55; cursor: default; }
 
 table { width: 100%; border-collapse: collapse; }
@@ -56,4 +62,8 @@ footer { display: flex; gap: 1.5rem; margin-top: 2.5rem; }
 @media (max-width: 52rem) {
   main { grid-template-columns: minmax(0, 1fr); }
   #steps { flex-direction: column; }
+  header { gap: 0.5rem; }
+  h1 { font-size: 1.375rem; }
+  #build { display: block; font-size: 0.875rem; }
+  #language { padding-inline: 0.5rem; }
 }

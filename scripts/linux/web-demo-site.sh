@@ -22,13 +22,18 @@ cargo fetch --locked --manifest-path "${OXIDANT}/Cargo.toml"
 # OxidANT's script checks ModelANT's contract on the module; it finds its own root and hub only without this repo's.
 PKG="$(mktemp -d)"
 env -u KATAGLYPHIS_REPO_ROOT -u ANTFRASTRUCTURE_DIR bash "${OXIDANT}/scripts/linux/vision-core-web.sh" "${PKG}"
-mkdir -p "${APP}/vision" "${APP}/javascript" "${APP}/sample" "${APP}/licenses"
+mkdir -p "${APP}"/{vision,javascript,sample,licenses,css,fonts,names}
 cp "${PKG}/kataglyphis_vision_core_web.js" "${PKG}/kataglyphis_vision_core_web_bg.wasm" "${APP}/vision/"
 
-cp Web/index.html Web/app.css Web/app.mjs Web/detector-worker.mjs "${APP}/"
+cp Web/index.html Web/{app,detector-worker,language,texts}.mjs images/logo.svg "${APP}/"
 cp Web/site-index.html "${SITE}/index.html"
-cp "$(antfrastructure_path shared/web/css/brand.css)" "${APP}/"
-cp "$(antfrastructure_path shared/web/javascript/ort-web-loader.mjs)" "${APP}/javascript/"
+cp Web/app.css "$(antfrastructure_path shared/web/css/brand.css)" "${APP}/css/"
+cp "$(antfrastructure_path shared/web/javascript/ort-web-loader.mjs)" "$(antfrastructure_path shared/web/javascript/sky-compass.js)" "${APP}/javascript/"
+cp "$(antfrastructure_path shared/config)"/coco-classes.{de,fr}.txt "${APP}/names/"
+# The brand font as the docs sites serve it: no visitor's address goes to a font host.
+THEME="$(antfrastructure_path third_party/DocumANTation/sphinx-kataglyphis-theme/sphinx_kataglyphis/_static)"
+cp "${THEME}/css/fonts.css" "${APP}/css/"
+cp "${THEME}/fonts/"* "${APP}/fonts/"
 cp third_party/ModelANT/contracts/fixtures/{two_cats.jpg,LICENSE,NOTICE} "${APP}/sample/"
 cp LICENSE "${APP}/licenses/AccelerANTgine.LICENSE"
 cp "${OXIDANT}/LICENSE" "${APP}/licenses/OxidANT.LICENSE"
@@ -48,6 +53,7 @@ COMMIT="$(git -c safe.directory='*' rev-parse --short=9 HEAD)"
 python3 -I "${_SCRIPT_DIR}/web_demo_data.py" --app "${APP}" --config resources/configs/inference_config.toml \
   --channel "${CHANNEL}" --version "${VERSION}" --commit "${COMMIT}"
 
+node --test Test/web/texts.test.mjs
 # Last: a demo that does not find the native boxes is never published.
 WEB_DEMO_APP="${APP}" node --test Test/web/demo.test.mjs
 info "The ${CHANNEL} demo is in ${SITE}"
