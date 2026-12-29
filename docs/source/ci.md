@@ -11,7 +11,7 @@ CI runs in the family's three tiers:
 | --- | --- | --- |
 | 1 | Every PR into `develop` or `main`, every push to `develop` (most gates on `main` too) | The cheap gates, the GCC x64 `build-test` part and the Pester suites |
 | 2 | `nightly.yml` at 02:07 UTC, only when `develop` moved | Both x64 compilers with every part, the docs site and its publish, the clean-host check, `mutations.yml`, `code-quality-report.yml` and `windows-x64.yml` |
-| 3 | A push to `main` | `release.yml`: every lane, then the release |
+| 3 | A push to `main` | `release.yml`: the release from a candidate, or every lane first |
 
 GCC is tier 1's one configuration: its `build-test` part is the Debug build and ctest alone, where clang's
 adds the fuzz suite and a TSan build. `reusable-linux.yml` skips every other part when its caller passes
@@ -26,8 +26,9 @@ Here `[ci windows]` runs `windows-x64` and `windows-arm64-cross`, and `[ci arm64
 `windows-arm64-cross`. `[ci riscv64]` runs `linux-riscv64`, and `[ci all]` all four. A lane's README badge
 shows only its runs started by hand; a requested run is listed under *On request*.
 
-Every push to `main` is a release (`release.yml`): all five lanes once more, then `v<version>` with every
-lane's packages. The version check and the release job are two calls of the hub's `release-publish.yml`
+Every push to `main` is a release (`release.yml`): `v<version>` with every lane's packages. They come from a candidate that
+`gh workflow run release.yml --ref develop -f candidate=true` built for the same commit
+([how](https://github.com/Kataglyphis/ANTfrastructure/blob/develop/docs/release-build-once.md)). Without one, all lanes run first. The version check and the release job are two calls of the hub's `release-publish.yml`
 ([§ *The reusable release workflow*](https://github.com/Kataglyphis/ANTfrastructure/blob/develop/docs/branch-and-release-strategy.md#the-reusable-release-workflow)).
 The release job's `collect:` options pick CPack's packages, the wheels and FFmpeg's sources, never a file from a `bundle/`.
 The hub's collector suite runs them over uploads shaped like this repo's.
@@ -51,7 +52,7 @@ Files are kebab-case, one per platform and arch, with display names `<Platform> 
 | `powershell-quality.yml` | The hub's PowerShell lint and complexity workflow on every push, strict on push and PR |
 | `on-request.yml` | Starts the lanes a commit message's `[ci <lane>]` asks for |
 | `nightly.yml` | Tier 2 through the hub's `nightly-gate.yml`, ending in the `Nightly verdict` job |
-| `release.yml` | Every push to `main` |
+| `release.yml` | By hand on `develop`: a release candidate. Every push to `main` |
 | `codeql.yml` | The hub's reusable CodeQL workflow for `actions`, `c-cpp`, `python` and `rust`: Sundays at 04:07 UTC, every push to `main` and by hand |
 | `mutations.yml`, `cxx-mutations.yml`, `fuzz.yml` | The mutation and fuzzing lanes below |
 | `docs-linkcheck.yml` | Sphinx's external link check, Mondays and by hand |

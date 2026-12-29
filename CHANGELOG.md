@@ -16,6 +16,11 @@ an embedder has to change.
 
 ## [Unreleased]
 
+### 2026-12-29 — A release is built once
+
+- `release.yml` with `candidate=true` builds a release on `develop` and keeps its files. `main` then publishes them for
+  exactly that commit and builds nothing again ([how](docs/source/ci.md)).
+
 ### 2026-12-27 — OxidANT's text engine can be tried
 
 - `KATAGLYPHIS_TEXT_ENGINE=oxidant` runs text generation on OxidANT's engine, in Rust. Without it the C++ engine runs, as
