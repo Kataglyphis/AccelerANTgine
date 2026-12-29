@@ -645,7 +645,9 @@ void bind_text(nb::module_ &m)
       .value("MigraphX", ExecutionProvider::MigraphX)
       .value("DirectML", ExecutionProvider::DirectML)
       .value("Xnnpack", ExecutionProvider::Xnnpack)
-      .value("Dnnl", ExecutionProvider::Dnnl);
+      .value("Dnnl", ExecutionProvider::Dnnl)
+      .value("Qnn", ExecutionProvider::Qnn)
+      .value("SpacemiT", ExecutionProvider::SpacemiT);
     nb::enum_<FinishReason>(m, "FinishReason")
       .value("STOP", FinishReason::Stop)
       .value("LENGTH", FinishReason::Length)

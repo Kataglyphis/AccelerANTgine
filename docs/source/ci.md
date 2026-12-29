@@ -170,7 +170,7 @@ under 1 %, so the 3 % floor rules. On x64 and arm64 a missing key, or a benchmar
 lane. Any other arch only records, and a benchmark added to `BENCHES` warns until it is recorded.
 
 `quality-report.sh --perf-host` times two-cats p50 and p95 per CPU provider through the demo's
-`--detector-latency-runs`: CPU and XNNPACK, with DNNL `not collected` while the image lacks `libdnnl.so.3`.
+`--detector-latency-runs`: CPU, XNNPACK and DNNL. DNNL is `not collected` where `libdnnl.so.3` is missing.
 The CPU row also runs at ONNX Runtime's own thread default (`--threads 0`, `detector_cpu_ort_default`)
 beside the shipped one. `shipped_ort_threads()` is the usable CPUs but one, 1 to 8, for intra- and inter-op
 alike. It also times SmolLM2-135M's first token and decode rate through the C++ CLI and the Python binding.

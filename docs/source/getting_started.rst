@@ -50,7 +50,7 @@ plugin set is in ``BACKLOG.md``.
 Execution Providers
 -------------------
 
-The library defaults to CPU. CUDA, MIGraphX, DirectML, XNNPACK and DNNL, the GPU packages and the
+The library defaults to CPU. CUDA, MIGraphX, DirectML, XNNPACK, DNNL, two NPUs, the GPU packages and the
 GPU package candidates: :doc:`execution_providers`.
 
 Logging

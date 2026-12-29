@@ -1,12 +1,10 @@
 #include "kataglyphis_test_support.h"
 
-#include "cuda_probe.hpp"
 #include "usable_cpus.hpp"
 
 #include <gtest/gtest.h>
 
 #include <algorithm>
-#include <chrono>
 #include <cstddef>
 #include <cstdlib>
 #include <filesystem>
@@ -32,14 +30,11 @@
 #include <windows.h>
 #else
 #include "environment.hpp"
-#include "hip_probe.hpp"
-#include "ort_plugin.hpp"
 
 #include <dlfcn.h>
 #include <link.h>
 #include <onnxruntime_c_api.h>
 #include <sched.h>
-#include <sys/resource.h>
 #include <unistd.h>
 #endif
 
@@ -249,28 +244,6 @@ TEST(OnnxEngine, AnUnknownNameHasNoShape)
     EXPECT_EQ(output_shape.error(), inference::OnnxError::OutputNotFound);
 }
 
-TEST(OnnxEngine, RunsInPlaceOnTheCallersBufferWithoutChangingIt)
-{
-    const TempFile model("kataglyphis-relu", ".onnx", kataglyphis::test::relu_model());
-    auto engine = initialized_engine(model);
-
-    std::vector<float> input{ -1.0F, 0.0F, 2.5F, -3.0F };
-    const auto result = engine.run_inference_in_place(input, shape({ 1, 4 }), "X");
-    ASSERT_TRUE(result.has_value());
-    EXPECT_EQ(result->outputs[0].data, (std::vector<float>{ 0.0F, 0.0F, 2.5F, 0.0F }));
-    EXPECT_EQ(input, (std::vector<float>{ -1.0F, 0.0F, 2.5F, -3.0F }));
-
-    std::vector<float> short_input(3, 1.0F);
-    const auto wrong = engine.run_inference_in_place(short_input, shape({ 1, 4 }), "X");
-    ASSERT_FALSE(wrong.has_value());
-    EXPECT_EQ(wrong.error(), inference::OnnxError::InvalidInputShape);
-
-    inference::OnnxInferenceEngine idle;
-    const auto before = idle.run_inference_in_place(input, shape({ 1, 4 }), "X");
-    ASSERT_FALSE(before.has_value());
-    EXPECT_EQ(before.error(), inference::OnnxError::SessionNotInitialized);
-}
-
 TEST(OnnxEngine, RunsAReluModel)
 {
     const TempFile model("kataglyphis-relu", ".onnx", kataglyphis::test::relu_model());
@@ -467,9 +440,10 @@ TEST(OnnxEngine, ACudaRequestWithoutCudaFailsInsteadOfAborting)
     const std::string module = "libonnxruntime_providers_cuda.so";
 #endif
     // CUDA's plugin has no variable that names a root, so the message speaks of the one place only.
-    EXPECT_TRUE(engine.provider_error().starts_with(
-      "CUDAExecutionProvider is not available: there is no " + module + " beside the loaded ONNX Runtime library in "))
+    EXPECT_TRUE(
+      engine.provider_error().starts_with("ProviderUnavailable: CUDAExecutionProvider has no module " + module + ": "))
       << engine.provider_error();
+    EXPECT_EQ(engine.provider_error().find('$'), std::string::npos) << engine.provider_error();
 }
 
 TEST(OnnxEngine, RejectsConflictingProvidersAndInvalidDevice)
@@ -478,14 +452,21 @@ TEST(OnnxEngine, RejectsConflictingProvidersAndInvalidDevice)
     auto config = inference::create_default_session_config(model.path());
     config.enable_cuda = true;
     config.execution_provider = inference::ExecutionProvider::MigraphX;
-    inference::OnnxInferenceEngine engine;
-    EXPECT_EQ(engine.initialize(config).error(), inference::OnnxError::SessionCreationFailed);
+    auto engine = initialized_engine(model);
+    EXPECT_EQ(kataglyphis::test::error_of(engine.initialize(config)), inference::OnnxError::SessionCreationFailed);
     EXPECT_FALSE(engine.is_initialized());
+    EXPECT_FALSE(engine.last_error().empty());
 
-    config.enable_cuda = false;
-    config.device_id = -1;
-    EXPECT_EQ(engine.initialize(config).error(), inference::OnnxError::SessionCreationFailed);
-    EXPECT_FALSE(engine.is_initialized());
+    for (int wrong = 0; wrong < 3; ++wrong) {
+        config = inference::create_default_session_config(model.path());
+        (wrong == 0   ? config.device_id
+          : wrong == 1 ? config.intra_op_num_threads
+                       : config.inter_op_num_threads) = -1;
+        EXPECT_EQ(kataglyphis::test::error_of(engine.initialize(config)), inference::OnnxError::SessionCreationFailed);
+        EXPECT_FALSE(engine.is_initialized());
+        EXPECT_NE(engine.last_error().find("negative"), std::string::npos) << engine.last_error();
+        EXPECT_TRUE(engine.provider_error().empty());
+    }
 }
 
 TEST(OnnxEngine, InvalidMigraphXDeviceFailsWithoutInitializing)
@@ -502,88 +483,7 @@ TEST(OnnxEngine, InvalidMigraphXDeviceFailsWithoutInitializing)
 }
 
 #if !defined(_WIN32)
-TEST(HipProbe, WorkThatFinishesAnswers)
-{
-    EXPECT_TRUE(inference::hip_probe::answers_within(std::chrono::seconds(30), [] {}));
-}
-
-TEST(HipProbe, AChildThatCrashesCountsAsAnAnswer)
-{
-    EXPECT_TRUE(inference::hip_probe::answers_within(std::chrono::seconds(30), [] {
-        // No core file: where dumps are on, the abort leaves one in the directory the test ran in.
-        const rlimit none{ 0, 0 };
-        (void)setrlimit(RLIMIT_CORE, &none);
-        std::abort();
-    }));
-}
-
-TEST(HipProbe, WorkThatNeverReturnsDoesNotAnswer)
-{
-    EXPECT_FALSE(inference::hip_probe::answers_within(std::chrono::milliseconds(100), [] {
-        while (true) { pause(); }
-    }));
-}
-
-TEST(HipProbe, AMissingRuntimeOrOneWithoutTheSymbolsCopiesNothing)
-{
-    inference::hip_probe::copy_to_device("libnot-a-hip-runtime.so", 0);
-    inference::hip_probe::copy_to_device("libc.so.6", 0);
-}
-#endif
-
-TEST(CudaProbe, ACardWithoutAKernelIsNamedWithTheWayOut)
-{
-    const auto reason = inference::cuda_probe::no_kernel_reason(
-      "Status Message: CUDA error: no kernel image is available for execution on the device",
-      [] { return std::optional<std::string>("NVIDIA GeForce RTX 2080 (compute capability 7.5)"); });
-    ASSERT_TRUE(reason.has_value());
-    EXPECT_NE(reason->find("NVIDIA GeForce RTX 2080 (compute capability 7.5)"), std::string::npos) << *reason;
-    EXPECT_NE(reason->find("cpu device runs on the CPU"), std::string::npos) << *reason;
-}
-
-TEST(CudaProbe, ACardTheDriverDoesNotNameStillFails)
-{
-    const auto reason = inference::cuda_probe::no_kernel_reason(
-      "cudaErrorNoKernelImageForDevice", [] { return std::optional<std::string>{}; });
-    ASSERT_TRUE(reason.has_value());
-    EXPECT_NE(reason->find("this NVIDIA GPU"), std::string::npos) << *reason;
-}
-
-TEST(CudaProbe, EveryOtherOutcomeIsLeftToTheRealSession)
-{
-    const auto never = []() -> std::optional<std::string> {
-        ADD_FAILURE() << "only a missing kernel asks for the card";
-        return std::nullopt;
-    };
-    EXPECT_FALSE(inference::cuda_probe::no_kernel_reason("", never).has_value());
-    EXPECT_FALSE(inference::cuda_probe::no_kernel_reason("CUDA failure 999: Unknown error", never).has_value());
-}
-
-TEST(CudaProbe, NoDriverOrOneWithoutTheSymbolsNamesNothing)
-{
-    EXPECT_FALSE(inference::cuda_probe::card_on("libnot-a-cuda-driver.so", 0).has_value());
-#if !defined(_WIN32)
-    EXPECT_FALSE(inference::cuda_probe::card_on("libc.so.6", 0).has_value());
-#endif
-}
-
-TEST(CudaProbe, TheModelRunsItsOneKernelOnTheCpu)
-{
-    const auto bytes = inference::cuda_probe::one_kernel();
-    const TempFile model(
-      "kataglyphis-one-kernel", ".onnx", std::string_view(reinterpret_cast<const char *>(bytes.data()), bytes.size()));
-    auto engine = initialized_engine(model);
-    const std::vector<float> input{ -1.0F };
-    const auto output = engine.run_inference(input, shape({ 1 }), "x");
-    ASSERT_TRUE(output.has_value());
-    EXPECT_EQ(output->outputs[0].data, (std::vector<float>{ 0.0F }));
-}
-
-#if !defined(_WIN32)
 namespace {
-
-namespace plugin = inference::ort_plugin;
-using Paths = std::vector<std::filesystem::path>;
 
 // A plugin root as the image lays it out: the module, where there is one, is lib/libmigraphx-ep.so.
 struct PluginRoot : kataglyphis::test::TempFolder
@@ -628,8 +528,6 @@ auto count_of(std::string_view text, std::string_view part) -> std::size_t
     for (auto at = text.find(part); at != std::string_view::npos; at = text.find(part, at + part.size())) { ++found; }
     return found;
 }
-
-auto migraphx_row() -> const plugin::Plugin & { return *plugin::plugin_for(inference::ExecutionProvider::MigraphX); }
 
 auto migraphx_config(const TempFile &model, int device_id = 0) -> inference::SessionConfig
 {
@@ -676,7 +574,12 @@ template<typename Case> void in_a_child(Case scenario)
 {
     EXPECT_EXIT(
       {
-          scenario();
+          {
+              // MIGraphX keeps its compiled models in the user's cache, which no test may fill.
+              const kataglyphis::test::TempFolder cache("kataglyphis-plugin-cache");
+              setenv("XDG_CACHE_HOME", cache.path().c_str(), 1);
+              scenario();
+          }
           std::exit(::testing::Test::HasFailure() ? 1 : 0);
       },
       ::testing::ExitedWithCode(0),
@@ -698,32 +601,6 @@ template<typename Case> void in_a_child_with_cuda(Case scenario)
 
 }// namespace
 
-TEST(OrtPlugin, MigraphXIsThePluginRowAndRegistersAsMIGraphX)
-{
-    const auto *row = plugin::plugin_for(inference::ExecutionProvider::MigraphX);
-    ASSERT_NE(row, nullptr);
-    EXPECT_EQ(row->name, "MIGraphX");
-    EXPECT_EQ(row->root_variable, "ORT_AMDGPU_EP_ROOT");
-    EXPECT_EQ(row->linux_filename, "libmigraphx-ep.so");
-    // A registration name that ends in .virtual switches ONNX Runtime's virtual devices on.
-    EXPECT_FALSE(std::string_view(row->name).ends_with(".virtual"));
-    for (const auto provider : { inference::ExecutionProvider::Cpu,
-           inference::ExecutionProvider::DirectML,
-           inference::ExecutionProvider::Xnnpack,
-           inference::ExecutionProvider::Dnnl }) {
-        EXPECT_EQ(plugin::plugin_for(provider), nullptr);
-    }
-}
-
-TEST(OrtPlugin, CudaIsAPluginRowWithoutARootVariable)
-{
-    const auto *row = plugin::plugin_for(inference::ExecutionProvider::Cuda);
-    ASSERT_NE(row, nullptr);
-    EXPECT_EQ(row->name, "CUDAExecutionProvider");
-    EXPECT_TRUE(row->root_variable.empty());
-    EXPECT_EQ(row->linux_filename, "libonnxruntime_providers_cuda.so");
-}
-
 TEST(OrtPlugin, WithoutAModuleMigraphXFailsAndTheCpuStillRuns)
 {
     in_a_child([] {
@@ -736,15 +613,14 @@ TEST(OrtPlugin, WithoutAModuleMigraphXFailsAndTheCpuStillRuns)
         ASSERT_EQ(setenv("ORT_AMDGPU_EP_ROOT", "", 1), 0);
         EXPECT_FALSE(inference::provider_available(inference::ExecutionProvider::MigraphX));
         expect_unavailable(migraphx_config(model),
-          { "MIGraphX is not available: $ORT_AMDGPU_EP_ROOT is empty and there is no libmigraphx-ep.so beside the "
-            "loaded ONNX Runtime library in "
-              + beside.string(),
+          { "MIGraphX has no module libmigraphx-ep.so: $ORT_AMDGPU_EP_ROOT is empty or unset and "
+              + (beside / "libmigraphx-ep.so").string() + " does not exist",
             "The cpu device runs on the CPU" });
         // A root that names no module is an error, never a fallback to one beside the runtime.
         ASSERT_EQ(setenv("ORT_AMDGPU_EP_ROOT", root.path().c_str(), 1), 0);
         EXPECT_FALSE(inference::provider_available(inference::ExecutionProvider::MigraphX));
         expect_unavailable(migraphx_config(model),
-          { "MIGraphX is not available: Cannot resolve plugin module " + root.module_path().string() });
+          { "MIGraphX Cannot resolve plugin module " + root.module_path().string() });
         {
             inference::OnnxInferenceEngine engine;
             EXPECT_FALSE(engine.initialize(migraphx_config(model)).has_value());
@@ -766,13 +642,13 @@ TEST(OrtPlugin, AModuleThatCannotLoadFailsTheSameWayEachTime)
         // ONNX Runtime rolls a failed registration back, so the second request fails as the first did.
         for (int attempt = 0; attempt < 2; ++attempt) {
             expect_unavailable(migraphx_config(model),
-              { "MIGraphX from " + std::filesystem::canonical(root.module_path()).string() + " cannot run: " });
+              { "MIGraphX failed to register: " + std::filesystem::canonical(root.module_path()).string() + ": " });
         }
         expect_relu_runs(inference::create_default_session_config(model.path()));
     });
 }
 
-TEST(OrtPlugin, ARegisteredPluginGetsOneDeviceAndOnlyTheDeviceId)
+TEST(OrtPlugin, ARegisteredPluginGetsOneDeviceItsNumberAndACache)
 {
     in_a_child([] {
         const TempFile model("kataglyphis-relu", ".onnx", kataglyphis::test::relu_model());
@@ -784,7 +660,9 @@ TEST(OrtPlugin, ARegisteredPluginGetsOneDeviceAndOnlyTheDeviceId)
         // No engine is left here: the registration must outlive them, and a second one would be refused.
         expect_relu_runs(migraphx_config(model, 0));
         expect_unavailable(migraphx_config(model, 2), { "MIGraphX device index 2 is unavailable; found 2" });
-        EXPECT_EQ(read_file(log.path()), "devices=1 device_id=1\ndevices=1 device_id=0\n");
+        EXPECT_EQ(read_file(log.path()),
+          "devices=1 cache_dir=a-folder device_id=1\n"
+          "devices=1 cache_dir=a-folder device_id=0\n");
     });
 }
 
@@ -862,7 +740,7 @@ TEST(OrtPlugin, APluginThatOffersNoDeviceIsProviderUnavailable)
         ASSERT_EQ(setenv("KATAGLYPHIS_STUB_EP_LOG", log.path().c_str(), 1), 0);
         for (int attempt = 0; attempt < 2; ++attempt) {
             expect_unavailable(migraphx_config(model),
-              { "MIGraphX from " + std::filesystem::canonical(stub_module()).string() + " cannot run: ",
+              { "MIGraphX failed to register: " + std::filesystem::canonical(stub_module()).string() + ": ",
                 "MIGraphX device index 0 is unavailable; found 0" });
         }
         EXPECT_TRUE(read_file(log.path()).empty());
@@ -892,8 +770,8 @@ TEST(OrtPlugin, ThreadsRegisterTheModuleOnceAndEachGetsItsDevice)
         start.count_down();
         for (auto &thread : threads) { thread.join(); }
         const auto seen = read_file(log.path());
-        EXPECT_EQ(count_of(seen, "devices=1 device_id=0\n"), requests / 2) << seen;
-        EXPECT_EQ(count_of(seen, "devices=1 device_id=1\n"), requests / 2) << seen;
+        EXPECT_EQ(count_of(seen, " device_id=0\n"), requests / 2) << seen;
+        EXPECT_EQ(count_of(seen, " device_id=1\n"), requests / 2) << seen;
         EXPECT_EQ(std::ranges::count(seen, '\n'), requests) << seen;
     });
 }
@@ -912,13 +790,13 @@ TEST(OrtPlugin, ANameAnotherLibraryRegisteredIsUsedAndNotRegisteredAgain)
         OrtEnv *other = nullptr;
         ASSERT_EQ(api->CreateEnv(ORT_LOGGING_LEVEL_WARNING, "another-library", &other), nullptr);
         ASSERT_EQ(
-          api->RegisterExecutionProviderLibrary(other, std::string(migraphx_row().name).c_str(), stub_module().c_str()),
+          api->RegisterExecutionProviderLibrary(other, "MIGraphX", stub_module().c_str()),
           nullptr);
         expect_relu_runs(migraphx_config(model));
         // The engine keeps its own reference, so the registration outlives the library that made it.
         api->ReleaseEnv(other);
         expect_relu_runs(migraphx_config(model));
-        EXPECT_EQ(read_file(log.path()), "devices=1 device_id=0\ndevices=1 device_id=0\n");
+        EXPECT_EQ(count_of(read_file(log.path()), " device_id=0\n"), 2U);
     });
 }
 #endif
@@ -962,6 +840,25 @@ TEST(OnnxEngine, DirectMLRequestOnNonWindowsFails)
     EXPECT_FALSE(engine.is_initialized());
 }
 #endif
+
+// The two NPUs exist on arm64 and riscv64 only; elsewhere a request fails by name, as every missing provider does.
+TEST(OnnxEngine, AnNpuThisMachineLacksIsProviderUnavailable)
+{
+    const TempFile model("kataglyphis-relu", ".onnx", kataglyphis::test::relu_model());
+    for (const auto npu : { inference::ExecutionProvider::Qnn, inference::ExecutionProvider::SpacemiT }) {
+        auto config = inference::create_default_session_config(model.path());
+        config.execution_provider = npu;
+        inference::OnnxInferenceEngine engine;
+        if (!inference::provider_available(npu)) {
+            EXPECT_EQ(kataglyphis::test::error_of(engine.initialize(config)), inference::OnnxError::ProviderUnavailable);
+            EXPECT_FALSE(engine.provider_error().empty());
+        }
+        config.device_id = 1;
+        EXPECT_EQ(kataglyphis::test::error_of(engine.initialize(config)), inference::OnnxError::ProviderUnavailable);
+        EXPECT_NE(engine.provider_error().find("one NPU"), std::string::npos) << engine.provider_error();
+        EXPECT_FALSE(engine.is_initialized());
+    }
+}
 
 TEST(OnnxEngine, TheCpuProviderIsAlwaysAvailable)
 { EXPECT_TRUE(inference::provider_available(inference::ExecutionProvider::Cpu)); }

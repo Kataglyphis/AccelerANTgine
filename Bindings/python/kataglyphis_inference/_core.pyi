@@ -205,6 +205,10 @@ class ExecutionProvider(enum.Enum):
 
     Dnnl = 5
 
+    Qnn = 6
+
+    SpacemiT = 7
+
 class FinishReason(enum.Enum):
     STOP = 0
 

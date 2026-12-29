@@ -34,7 +34,9 @@ register, such as DNNL without `libdnnl.so.3`, is `ProviderUnavailable` too, wit
 ## The plugin providers: CUDA and MIGraphX
 
 The hub's `ort_plugin_eps.hpp` holds each plugin's names and the path and registration policy.
-`Src/ort_plugin.hpp` only maps a provider to its hub row.
+OxidANT's `crates/ort` holds the same rules in Rust and carries them out; `Src/onnx_inference_engine.cpp` adapts it.
+`Src/linked_runtime.hpp` first names the ONNX Runtime that this library links. Without the name, OxidANT searches for one
+and can load a second copy, whose environment knows none of the first one's plugins.
 
 - CUDA's module is ONNX Runtime's own `libonnxruntime_providers_cuda.so` or `onnxruntime_providers_cuda.dll`. No
   variable names a place for it: it lies beside the loaded ONNX Runtime file. The NVIDIA images build it without
@@ -45,7 +47,7 @@ The hub's `ort_plugin_eps.hpp` holds each plugin's names and the path and regist
   `:latest-rocm` sets the variable to nothing, so test the value, never whether it is set.
 - AMD's module takes the name `MIGraphX` as its own, so devices, sessions and ONNX Runtime profiles say
   `MIGraphX`, no longer `MIGraphXExecutionProvider`. CUDA's stays `CUDAExecutionProvider`.
-- A registration ends with the process's last `Ort::Env`. The engine keeps one reference for good after the
+- A registration ends with the process's last environment. OxidANT keeps one reference for good after the
   first one, and that reference owns the one `PluginRegistry`. A name another library of the process registered
   first is used as it is (`reuse_existing`). One loaded ONNX Runtime has one environment for all of them, and it
   refuses a name a second time.
@@ -57,7 +59,7 @@ The hub's `ort_plugin_eps.hpp` holds each plugin's names and the path and regist
   `provider_available()` answers with the module on disk, which says nothing about a card. A missing module, a
   failed registration and a device that is not offered are each `ProviderUnavailable`, with what was looked for
   in `provider_error()`.
-- `Test/common/plugin_ep_stub.cpp` stands in for both modules. It proves the engine's calls against the real
+- `Test/common/plugin_ep_stub.cpp` stands in for CUDA's and AMD's module. It proves the engine's calls against the real
   ONNX Runtime on every Linux lane and nothing about a card. CUDA's tests start the program anew with a copy of
   the runtime that has the stand-in beside it, the only place the module is looked for.
 - Package checks unset `ORT_AMDGPU_EP_ROOT`, since inside the rocm image they would otherwise load the

@@ -437,7 +437,10 @@ TEST(TextGenerationSetup, AnUninitializedGeneratorRefuses)
 
 TEST(TextGenerationSetup, AProviderGenAiHasNoRouteToIsUnavailableBeforeAnyLoad)
 {
-    std::vector providers{ text::ExecutionProvider::Xnnpack, text::ExecutionProvider::Dnnl };
+    std::vector providers{ text::ExecutionProvider::Xnnpack,
+        text::ExecutionProvider::Dnnl,
+        text::ExecutionProvider::Qnn,
+        text::ExecutionProvider::SpacemiT };
     // GenAI takes MIGraphX where ONNX Runtime has its plugin.
     if (!kataglyphis::inference::provider_available(text::ExecutionProvider::MigraphX)) {
         providers.push_back(text::ExecutionProvider::MigraphX);

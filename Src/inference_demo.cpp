@@ -356,7 +356,7 @@ static void print_usage(const char *program_name)
               << "  --onnx-only        Run only ONNX inference example\n"
               << "  --config <toml>    Model path, output layout and detector settings (default: the shipped "
                  "inference_config.toml)\n"
-              << "  --device <name>    cpu, cuda, migraphx, directml, xnnpack or dnnl (default: "
+              << "  --device <name>    cpu, cuda, migraphx, directml, xnnpack, dnnl, qnn or spacemit (default: "
               << kataglyphis::demo::default_device << ")\n"
               << "  --device-id <id>   Provider device index (default: 0)\n"
               << "  --threads <n>      ONNX Runtime intra-op threads, 0 for its own default (default: the config's, "

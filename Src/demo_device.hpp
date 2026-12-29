@@ -19,6 +19,8 @@ template<typename Provider> constexpr auto parse_device(std::string_view name) -
     if (name == "directml") { return Provider::DirectML; }
     if (name == "xnnpack") { return Provider::Xnnpack; }
     if (name == "dnnl") { return Provider::Dnnl; }
+    if (name == "qnn") { return Provider::Qnn; }
+    if (name == "spacemit") { return Provider::SpacemiT; }
     return std::nullopt;
 }
 

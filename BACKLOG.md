@@ -14,15 +14,6 @@ says what each means). Effort S/M/L, impact ★ … ★★★.
   MSIX carry `gst-plugin-scanner.exe`: `windows-gpu-candidates.yml` run 41738334240 built them and `Test-WindowsGpuPackages.ps1`
   checked the bytes. Left: one of those packages must stream on that forced order; `scripts/windows` has no such check yet.
 
-- [b] **DNNL cannot run in `:latest`** (S, ★★; blocked on the hub image, CON191). The chain ORT
-  lists `DnnlExecutionProvider` on amd64, but `libonnxruntime_providers_dnnl.so` needs
-  `libdnnl.so.3`, which the image does not ship (its RUNPATH names the build directory), so
-  `ExecutionProvider::Dnnl` is `ProviderUnavailable` there; arm64 does not build it. Second
-  trap: a process that resolves `libonnxruntime.so.1` through `/opt/opencv5/lib` makes ORT look
-  for every provider library in that directory. `Golden.DnnlMatchesCpuOrIsProviderUnavailable`
-  and `OnnxEngine.DnnlRunsOnlyWhenItsLibraryLoads` switch to the CPU-parity branch on their own
-  once `libdnnl.so.3` loads.
-
 - [ ] **A sporadic segfault in the CLI's WebRTC workload** (M, ★★). On 2026-10-15 the Linux
   arm64 gcc job (release, LTO) of a82d9bf, run 38672470256 attempt 1, died in
   `scripts/linux/ci-profile-bench.sh`: `bin/AccelerANTgine` streaming `videotestsrc ! … !
@@ -82,11 +73,13 @@ says what each means). Effort S/M/L, impact ★ … ★★★.
   fresh build folder compiles it.
 
 - [ ] **Oxidation: what is left in C++** (L, ★★; owner 2026-12-29: as much Rust as possible, no feature twice). The
-  text engine and the detector's maths are done: `Src/text_generation.cpp` and `Src/yolo_math.cpp` are adapters over
-  `kataglyphis_accel_bridge`, and the detector-math fuzz target went with the C++ it was for. Still in both languages:
-  the ONNX Runtime session with its providers (`onnx_inference_engine.cpp` and OxidANT's `inference` crate), the start of
-  a bundled GStreamer, and the WebRTC stream. The session is next. It needs OxidANT's `ort` crate on the chain's
-  plugin EPs (CUDA, MIGraphX), a frame path without a second copy, and the GPU receipts again.
+  text engine, the detector's maths and the ONNX Runtime session are done: `Src/text_generation.cpp`, `Src/yolo_math.cpp`
+  and `Src/onnx_inference_engine.cpp` are adapters over `kataglyphis_accel_bridge`. Still in both languages: the start of
+  a bundled GStreamer, and the WebRTC stream.
+
+- [ ] **The two NPUs have not run through this library** (S, ★★; needs the hardware). `ExecutionProvider::Qnn` and
+  `ExecutionProvider::SpacemiT` go through OxidANT's session, which ran on a Snapdragon X under Windows only. Left: the
+  demo with `--profile` and `--device qnn` on that machine, and `--device spacemit` on a SpacemiT K3.
 
 - [ ] **The hub's live check for the browser demos** (S, ★). `check-live-site.js` waits for a Flutter view, so the two
   demos pass no `live-url` and are checked in Chrome before the upload only. When the hub waits for another app's

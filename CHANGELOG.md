@@ -16,6 +16,18 @@ an embedder has to change.
 
 ## [Unreleased]
 
+### 2026-12-29 — One ONNX Runtime session, in Rust
+
+- `OnnxInferenceEngine` runs OxidANT's session. The C++ session, the plugin registration and the checks of a CUDA and an
+  AMD card are gone from `Src/`. The C ABI does not change.
+- **Added:** `ExecutionProvider::Qnn` (a Snapdragon's NPU) and `ExecutionProvider::SpacemiT` (a K3's AI cores), in C++,
+  Python and the demo's `--device`. Neither has run through this library on its hardware yet.
+- **Changed:** `run_inference` borrows the caller's buffer. `run_inference_in_place` is gone; call `run_inference`.
+- **Changed:** MIGraphX keeps the compiled model in the user's cache folder, so only the first load is slow.
+- **Changed:** DNNL computes with `intra_op_num_threads` threads. It took one per physical core before.
+- **Changed:** a DirectML that cannot start is `ProviderUnavailable`, no longer `SessionCreationFailed`. The texts of
+  `provider_error()` are OxidANT's.
+
 ### 2026-12-29 — The detector runs in the browser
 
 - Two demo pages find objects in a picture or the camera on the visitor's own machine: the

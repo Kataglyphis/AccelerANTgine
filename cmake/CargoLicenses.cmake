@@ -4,11 +4,11 @@ include(CargoLicenseStager)
 set(_accelerantgine_oxidant "${PROJECT_SOURCE_DIR}/third_party/OxidANT")
 set(_accelerantgine_cargo_licenses "${PROJECT_BINARY_DIR}/cargo-licenses")
 # The graph's own size per platform; Windows adds the console and system crates. Raise one only when reviewed.
-set(_accelerantgine_cargo_budget 75)
+set(_accelerantgine_cargo_budget 80)
 if(WIN32)
-  set(_accelerantgine_cargo_budget 82)
+  set(_accelerantgine_cargo_budget 87)
 endif()
-# No GPU, window, GUI, async, media or ONNX crate: the engine loads the chain's ONNX Runtime and GenAI itself.
+# No GPU, window, GUI, async or media crate, and nothing that stands in for the chain's ONNX Runtime: `ort` only loads that.
 kataglyphis_cargo_license_command(
   _accelerantgine_cargo_stager
   WORKSPACE
@@ -28,8 +28,10 @@ kataglyphis_cargo_license_command(
   "egui*"
   "tokio*"
   "gstreamer*"
-  ort
-  "ort-*"
+  "ort-candle*"
+  "ort-tract*"
+  "ort-web*"
+  "tract*"
   MAX_RUNTIME_PACKAGES
   ${_accelerantgine_cargo_budget}
 )

@@ -67,8 +67,7 @@ in the log.
 The camera factory keeps one frame at most between capture and the detector (a leaky queue and
 ``appsink max-buffers=1 drop=true``), so a detector slower than the camera sees the newest
 frame, not a growing backlog. ``detect_frame`` runs the model on its own preprocessed buffer
-through ``OnnxInferenceEngine::run_inference_in_place``, which skips the copy ``run_inference``
-makes of a read-only input.
+through ``OnnxInferenceEngine::run_inference``, which borrows it without a copy.
 
 Decoding
 --------

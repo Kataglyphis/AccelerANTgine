@@ -258,7 +258,7 @@ auto YoloDetector::detect_frame(const gstreamer::BufferInfo &frame, Preprocessed
         return std::unexpected(done.error());
     }
     inference::TensorShape shape{ { 1, 3, impl_->config.input_height, impl_->config.input_width } };
-    auto result = impl_->engine.run_inference_in_place(scratch.data, shape, "images");
+    auto result = impl_->engine.run_inference(scratch.data, shape, "images");
     if (!result) { return std::unexpected(result.error()); }
     return post_process(*result, scratch.mapping);
 }

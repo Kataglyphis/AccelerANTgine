@@ -112,7 +112,16 @@ def test_onnx_uninitialized_inference_raises():
 
 @needs_onnx
 def test_session_config_defaults():
-    assert [p.name for p in ki.ExecutionProvider] == ["Cpu", "Cuda", "MigraphX", "DirectML", "Xnnpack", "Dnnl"]
+    assert [p.name for p in ki.ExecutionProvider] == [
+        "Cpu",
+        "Cuda",
+        "MigraphX",
+        "DirectML",
+        "Xnnpack",
+        "Dnnl",
+        "Qnn",
+        "SpacemiT",
+    ]
     cfg = ki.SessionConfig()
     assert cfg.intra_op_num_threads == cfg.inter_op_num_threads == ki.shipped_ort_threads()
     if hasattr(os, "sched_getaffinity"):
