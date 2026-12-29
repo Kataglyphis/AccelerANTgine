@@ -99,7 +99,9 @@ auto create_ep(OrtEpFactory *,
     if (const char *log = std::getenv("KATAGLYPHIS_STUB_EP_LOG")) { std::ofstream(log, std::ios::app) << seen << "\n"; }
     if (device_count > 1) { return refuse("the stand-in plugin, as AMD's, takes a single device"); }
     for (const auto &[key, value] : options) {
-        if (key != "device_id" && (key != "cache_dir" || is_cuda())) { return refuse("Unknown provider option: " + key); }
+        if (key != "device_id" && (key != "cache_dir" || is_cuda())) {
+            return refuse("Unknown provider option: " + key);
+        }
     }
     if (const char *failure = std::getenv("KATAGLYPHIS_STUB_EP_FAILURE")) { return refuse(failure); }
     *ep = new StubEp;

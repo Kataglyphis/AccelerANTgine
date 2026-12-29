@@ -459,9 +459,7 @@ TEST(OnnxEngine, RejectsConflictingProvidersAndInvalidDevice)
 
     for (int wrong = 0; wrong < 3; ++wrong) {
         config = inference::create_default_session_config(model.path());
-        (wrong == 0   ? config.device_id
-          : wrong == 1 ? config.intra_op_num_threads
-                       : config.inter_op_num_threads) = -1;
+        (wrong == 0 ? config.device_id : wrong == 1 ? config.intra_op_num_threads : config.inter_op_num_threads) = -1;
         EXPECT_EQ(kataglyphis::test::error_of(engine.initialize(config)), inference::OnnxError::SessionCreationFailed);
         EXPECT_FALSE(engine.is_initialized());
         EXPECT_NE(engine.last_error().find("negative"), std::string::npos) << engine.last_error();
@@ -619,8 +617,8 @@ TEST(OrtPlugin, WithoutAModuleMigraphXFailsAndTheCpuStillRuns)
         // A root that names no module is an error, never a fallback to one beside the runtime.
         ASSERT_EQ(setenv("ORT_AMDGPU_EP_ROOT", root.path().c_str(), 1), 0);
         EXPECT_FALSE(inference::provider_available(inference::ExecutionProvider::MigraphX));
-        expect_unavailable(migraphx_config(model),
-          { "MIGraphX Cannot resolve plugin module " + root.module_path().string() });
+        expect_unavailable(
+          migraphx_config(model), { "MIGraphX Cannot resolve plugin module " + root.module_path().string() });
         {
             inference::OnnxInferenceEngine engine;
             EXPECT_FALSE(engine.initialize(migraphx_config(model)).has_value());
@@ -789,9 +787,7 @@ TEST(OrtPlugin, ANameAnotherLibraryRegisteredIsUsedAndNotRegisteredAgain)
         ASSERT_NE(api, nullptr);
         OrtEnv *other = nullptr;
         ASSERT_EQ(api->CreateEnv(ORT_LOGGING_LEVEL_WARNING, "another-library", &other), nullptr);
-        ASSERT_EQ(
-          api->RegisterExecutionProviderLibrary(other, "MIGraphX", stub_module().c_str()),
-          nullptr);
+        ASSERT_EQ(api->RegisterExecutionProviderLibrary(other, "MIGraphX", stub_module().c_str()), nullptr);
         expect_relu_runs(migraphx_config(model));
         // The engine keeps its own reference, so the registration outlives the library that made it.
         api->ReleaseEnv(other);
@@ -850,7 +846,8 @@ TEST(OnnxEngine, AnNpuThisMachineLacksIsProviderUnavailable)
         config.execution_provider = npu;
         inference::OnnxInferenceEngine engine;
         if (!inference::provider_available(npu)) {
-            EXPECT_EQ(kataglyphis::test::error_of(engine.initialize(config)), inference::OnnxError::ProviderUnavailable);
+            EXPECT_EQ(
+              kataglyphis::test::error_of(engine.initialize(config)), inference::OnnxError::ProviderUnavailable);
             EXPECT_FALSE(engine.provider_error().empty());
         }
         config.device_id = 1;
