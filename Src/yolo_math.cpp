@@ -81,6 +81,32 @@ namespace {
             .class_id = found.class_id,
             .class_name = class_label(found.class_id, config) };
     }
+
+    auto decoded(const inference::TensorData &output,
+      const YoloConfig &config,
+      const FrameMapping &mapping,
+      bool one_per_object) -> std::expected<std::vector<BoundingBox>, OnnxError>
+    {
+        const auto &dims = output.shape.dimensions;
+        const bridge::Options options{ .layout = static_cast<bridge::Layout>(config.output_layout),
+            .score_threshold = config.confidence_threshold,
+            .iou_threshold = config.nms_threshold,
+            .class_count = static_cast<std::size_t>(std::max(config.num_classes, 0)),
+            .one_per_object = one_per_object };
+        const bridge::Mapping fitted{ .scale_x = mapping.scale_x,
+            .scale_y = mapping.scale_y,
+            .pad_x = mapping.pad_x,
+            .pad_y = mapping.pad_y,
+            .frame_width = mapping.frame_width,
+            .frame_height = mapping.frame_height };
+        const auto found =
+          bridge::decode({ dims.data(), dims.size() }, { output.data.data(), output.data.size() }, options, fitted);
+        if (auto done = checked(found.status); !done) { return std::unexpected(done.error()); }
+        std::vector<BoundingBox> boxes;
+        boxes.reserve(found.detections.size());
+        for (const auto &detection : found.detections) { boxes.push_back(labelled_box(detection, config)); }
+        return boxes;
+    }
 }// namespace
 
 auto layout_from_metadata(std::string_view value) -> std::optional<YoloOutputLayout>
@@ -93,26 +119,11 @@ auto layout_from_metadata(std::string_view value) -> std::optional<YoloOutputLay
 
 auto decode_detections(const inference::TensorData &output, const YoloConfig &config, const FrameMapping &mapping)
   -> std::expected<std::vector<BoundingBox>, OnnxError>
-{
-    const auto &dims = output.shape.dimensions;
-    const bridge::Options options{ .layout = static_cast<bridge::Layout>(config.output_layout),
-        .score_threshold = config.confidence_threshold,
-        .iou_threshold = config.nms_threshold,
-        .class_count = static_cast<std::size_t>(std::max(config.num_classes, 0)) };
-    const bridge::Mapping fitted{ .scale_x = mapping.scale_x,
-        .scale_y = mapping.scale_y,
-        .pad_x = mapping.pad_x,
-        .pad_y = mapping.pad_y,
-        .frame_width = mapping.frame_width,
-        .frame_height = mapping.frame_height };
-    const auto decoded =
-      bridge::decode({ dims.data(), dims.size() }, { output.data.data(), output.data.size() }, options, fitted);
-    if (auto done = checked(decoded.status); !done) { return std::unexpected(done.error()); }
-    std::vector<BoundingBox> boxes;
-    boxes.reserve(decoded.detections.size());
-    for (const auto &found : decoded.detections) { boxes.push_back(labelled_box(found, config)); }
-    return boxes;
-}
+{ return decoded(output, config, mapping, false); }
+
+auto decode_objects(const inference::TensorData &output, const YoloConfig &config, const FrameMapping &mapping)
+  -> std::expected<std::vector<BoundingBox>, OnnxError>
+{ return decoded(output, config, mapping, true); }
 
 auto preprocess_frame(const gstreamer::BufferInfo &buffer,
   std::uint32_t width,

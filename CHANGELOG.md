@@ -22,6 +22,13 @@ an embedder has to change.
   [stable one](https://hardwareacceleratedai.jonasheinle.de/stable/app/) from each release and the
   [develop one](https://hardwareacceleratedai.jonasheinle.de/develop/app/) ([how](docs/source/webassembly.rst)).
 
+### 2026-12-29 — One box per object
+
+- The detector drops a box that overlaps a better one of its class by more than half. DEIM-D-FINE-N often boxed one animal
+  twice. Programs that count or draw boxes get fewer; no interface changes
+  ([the rule](docs/source/inference_preprocessing.rst)).
+- `decode_objects` in the C++ module does it. `decode_detections` still gives every row.
+
 ### 2026-12-29 — A release is built once
 
 - `release.yml` with `candidate=true` builds a release on `develop` and keeps its files. `main` then publishes them for

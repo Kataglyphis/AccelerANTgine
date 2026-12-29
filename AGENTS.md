@@ -61,7 +61,7 @@ the couplings below.
 Each rule's why: [`engineering_notes.md`](docs/source/engineering_notes.md), unless another page is named.
 
 - Pass GStreamer bytes through `preprocess_frame` and `detect_frame`; never reinterpret them as floats ([inference](docs/source/inference_preprocessing.rst)).
-- Map raw rows to boxes only with `decode_detections`; never cut, sort or filter outside it.
+- Map raw rows to boxes only with `decode_detections` or `decode_objects`. Never cut, sort or filter outside them.
 - The engine returns dense FLOAT outputs; check kind, type, shape and pointer before a copy.
 - Append new error enum values, and export them in the Python bindings.
 - Keep asynchronous errors observable: `last_error()`, `set_error_callback`, `has_ended()`, `stream_error()`.

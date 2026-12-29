@@ -16,6 +16,22 @@
   "why": "The config's own overlap threshold decides which boxes of a raw head are one object."
  },
  {
+  "id": "cxx.detector-extra-box-drawn",
+  "target": "Src/yolo_detector.cpp",
+  "find": "auto boxes = decode_objects(raw_output.outputs[0]",
+  "replace": "auto boxes = decode_detections(raw_output.outputs[0]",
+  "test": "bash scripts/linux/cxx-mutation-test.sh '^YoloDetector\\.'",
+  "why": "The model often boxes one animal twice; the detector gives each object once."
+ },
+ {
+  "id": "cxx.decode-rows-lost",
+  "target": "Src/yolo_math.cpp",
+  "find": "{ return decoded(output, config, mapping, false); }",
+  "replace": "{ return decoded(output, config, mapping, true); }",
+  "test": "bash scripts/linux/cxx-mutation-test.sh '^YoloDecoder\\.'",
+  "why": "ModelANT's contract keeps every row of the decode; one box per object is the step after it."
+ },
+ {
   "id": "cxx.decode-far-corner-as-size",
   "target": "Src/yolo_math.cpp",
   "find": "            .width = found.x2 - found.x1,\n",

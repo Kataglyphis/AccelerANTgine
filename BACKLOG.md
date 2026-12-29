@@ -6,12 +6,6 @@ says what each means). Effort S/M/L, impact ★ … ★★★.
 
 ## Open
 
-- [ ] **The detector still boxes one animal twice** (S, ★★). DEIM-D-FINE-N often gives two rows for one animal. OxidANT drops a
-  box since 2026-12-29 when it overlaps a better one of its class by more than half
-  ([how it was chosen](https://github.com/Kataglyphis/OxidANT/blob/develop/docs/running.md#one-box-per-object)): 12 instead of 16
-  false boxes on 50 labelled photos, no cat lost. Here every row is drawn. Do it after the decode, since ModelANT's contract
-  keeps all rows. Done when the engine draws two boxes on ModelANT's `two_cats.png` at score 0.25.
-
 - [ ] **LAI-A4: a GStreamer audio appsink and Whisper captions** (L, ★★). Captions as `textoverlay`
   and WebRTC data, from the hub's language-AI milestone 3 (`docs/language-ai.md`).
 

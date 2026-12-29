@@ -73,8 +73,9 @@ makes of a read-only input.
 Decoding
 --------
 
-``decode_detections(output, config, mapping)`` is the one function from a model's raw output to
-boxes in frame pixels; ``detect`` and ``detect_frame`` call it and add nothing to its boxes.
+``decode_detections(output, config, mapping)`` maps a model's raw output to boxes in frame pixels and
+keeps every row, as ModelANT's contract asks. ``decode_objects`` is the same with one box per object.
+``detect`` and ``detect_frame`` return its boxes and add nothing to them.
 
 - ``FrameMapping`` says how the frame was fitted into the input (``scale_x``, ``scale_y``,
   ``pad_x``, ``pad_y``) and names the frame (``frame_width``, ``frame_height``).
@@ -82,7 +83,11 @@ boxes in frame pixels; ``detect`` and ``detect_frame`` call it and add nothing t
   ``InvalidInputShape``: the decoder has no edge to cut at, so it refuses the call.
 - A corner row (``CornersScoreClass``) is a box only with a finite score of at least the
   threshold, a class from 0 up to, not including, ``num_classes`` (the number cut to an integer)
-  and finite corners in order; a point stays. Corner rows are never suppressed.
+  and finite corners in order; a point stays. ``decode_detections`` never suppresses corner rows.
+- ``decode_objects`` drops a corner row that overlaps a better one of its class by more than half (IoU above 0.5). The model
+  often boxes one animal twice (`how the limit was chosen
+  <https://github.com/Kataglyphis/OxidANT/blob/develop/docs/running.md#one-box-per-object>`__). ``nms_threshold`` does not
+  change this limit.
 - The two raw layouts suppress overlaps of one class at ``nms_threshold`` first. A box with a negative side is none.
 - Every box is then mapped back, ``(x - pad_x) / scale_x`` and ``(y - pad_y) / scale_y``, and cut
   to the frame: x into ``[0, frame_width]``, y into ``[0, frame_height]``. The raw layouts are cut

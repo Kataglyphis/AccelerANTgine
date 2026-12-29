@@ -6,11 +6,11 @@ this page holds the detail behind them.
 
 ## Detection
 
-`decode_detections` is the one way from raw rows to boxes, and it cuts them to the frame. `FrameMapping`
+`decode_detections` maps raw rows to boxes and cuts them to the frame. `FrameMapping`
 carries the frame's size beside the scale and padding. `preprocess_frame` and `detect` fill it, and a
-mapping with a zero size is `InvalidInputShape`. Corner rows are never suppressed. The two raw layouts are
-suppressed first and cut after. `post_process` adds nothing to the boxes, so ModelANT's decode cases keep
-describing what a frame gets.
+mapping with a zero size is `InvalidInputShape`. It never suppresses corner rows. The two raw layouts are
+suppressed first and cut after. `post_process` calls `decode_objects`, which then leaves one box per object.
+ModelANT's decode cases describe the step before, so they replay through `decode_detections`.
 
 `VideoDetectorPipeline` records `last_error()` and calls the callback of `set_error_callback` for failed
 frames. `start()` resets the stored error; a successful frame does not erase it. Without a callback the

@@ -1,6 +1,6 @@
 # <page> | <metric> | <value>: a value may only fall. verify_doc_prose.py --write lowers the rows.
-AGENTS.md | avg-sentence | 11.7
-AGENTS.md | long-share | 1.2
+AGENTS.md | avg-sentence | 11.6
+AGENTS.md | long-share | 1.1
 AGENTS.md | ids-per-k | 0.0
 AGENTS.md | bold-per-k | 0.0
 README.md | avg-sentence | 11.4
@@ -15,8 +15,8 @@ docs/source/getting_started.rst | avg-sentence | 14.6
 docs/source/getting_started.rst | long-share | 10.0
 docs/source/getting_started.rst | ids-per-k | 0.0
 docs/source/getting_started.rst | bold-per-k | 0.0
-docs/source/inference_preprocessing.rst | avg-sentence | 17.1
-docs/source/inference_preprocessing.rst | long-share | 12.5
+docs/source/inference_preprocessing.rst | avg-sentence | 16.7
+docs/source/inference_preprocessing.rst | long-share | 11.7
 docs/source/inference_preprocessing.rst | ids-per-k | 0.0
 docs/source/inference_preprocessing.rst | bold-per-k | 0.0
 docs/source/overview.rst | avg-sentence | 11.9

@@ -105,8 +105,13 @@ struct YoloConfig
 [[nodiscard]] KATAGLYPHIS_CPP_API auto yolo_config_from(const config::ModelConfig &model)
   -> std::expected<YoloConfig, config::ConfigError>;
 
-// Raw rows to boxes cut to mapping's frame; the two raw layouts suppress overlaps first, corner rows are one per object.
+// Raw rows to boxes cut to mapping's frame; the two raw layouts suppress overlaps first, every corner row stays.
 [[nodiscard]] KATAGLYPHIS_CPP_API auto decode_detections(const inference::TensorData &output,
+  const YoloConfig &config,
+  const FrameMapping &mapping) -> std::expected<std::vector<BoundingBox>, OnnxError>;
+
+// The same with one box per object, as the detector gives it: a corner row on a better one of its class goes.
+[[nodiscard]] KATAGLYPHIS_CPP_API auto decode_objects(const inference::TensorData &output,
   const YoloConfig &config,
   const FrameMapping &mapping) -> std::expected<std::vector<BoundingBox>, OnnxError>;
 
