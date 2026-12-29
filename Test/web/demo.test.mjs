@@ -1,0 +1,123 @@
+// The built demo in headless Chrome, served as the site serves it: it must find the boxes the native demo recorded.
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { createRequire } from 'node:module';
+import path from 'node:path';
+import { after, before, test } from 'node:test';
+
+const { WEB_DEMO_APP: app, ANTFRASTRUCTURE_DIR: hub } = process.env;
+const { findChrome, launch, sleep } = createRequire(import.meta.url)(path.resolve(hub, 'linux/scripts/check-docs-sidebars.js'));
+const golden = JSON.parse(readFileSync('Test/golden/two_cats_cpu.json', 'utf8'));
+// The PNG, as the golden suite reads it: a JPEG's pixels differ from decoder to decoder.
+const photo = readFileSync('third_party/ModelANT/contracts/fixtures/two_cats.png').toString('base64');
+const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.mjs': 'text/javascript',
+  '.json': 'application/json', '.wasm': 'application/wasm', '.jpg': 'image/jpeg' };
+const errors = [];
+const hosts = new Set();
+let server;
+let browser;
+
+// The two headers the hub's .htaccess gives an isolated app; ONNX Runtime Web has threads only with them.
+function answer(request, response) {
+  const { pathname } = new URL(request.url, 'http://x');
+  const file = path.join(app, decodeURIComponent(pathname.endsWith('/') ? `${pathname}index.html` : pathname));
+  try {
+    const body = readFileSync(file);
+    response.writeHead(200, { 'Content-Type': TYPES[path.extname(file)] ?? 'application/octet-stream',
+      'Cross-Origin-Opener-Policy': 'same-origin', 'Cross-Origin-Embedder-Policy': 'require-corp' }).end(body);
+  } catch {
+    response.writeHead(404).end();
+  }
+}
+
+const described = (details) => details.exception?.description ?? details.text;
+
+function onEvent({ method, params }) {
+  if (method === 'Runtime.exceptionThrown') errors.push(described(params.exceptionDetails));
+  if (method === 'Runtime.consoleAPICalled' && params.type === 'error') errors.push(params.args.map((a) => a.value ?? a.description).join(' '));
+  if (method === 'Network.requestWillBeSent' && /^https?:/.test(params.request.url)) hosts.add(new URL(params.request.url).host);
+  if (method === 'Network.responseReceived' && params.response.status >= 400) errors.push(`HTTP ${params.response.status}: ${params.response.url}`);
+}
+
+async function run(expression) {
+  const { result } = await browser.send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }, 120000);
+  if (result.exceptionDetails) throw new Error(described(result.exceptionDetails));
+  return result.result.value;
+}
+
+const text = (selector) => run(`document.querySelector('${selector}').textContent`);
+
+async function until(expression, what) {
+  for (let i = 0; i < 600; i++) {
+    if (await run(expression)) return;
+    await sleep(100);
+  }
+  assert.fail(`${what}; the page says: ${await text('#status')}`);
+}
+
+const idle = "document.querySelector('#sample')?.disabled === false";
+const rows = "document.querySelectorAll('#found tr').length";
+const detect = (bytes) => run(`self.kataglyphisLiveCheck({ task: 'detect', image: ${bytes} })`);
+
+before(async () => {
+  server = createServer(answer);
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  browser = await launch(findChrome(), ['--disable-gpu', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'], onEvent);
+  await browser.send('Network.enable');
+  await browser.send('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/` });
+  await until(idle, 'the detector never got ready');
+});
+
+after(async () => {
+  await browser?.close();
+  server?.close();
+});
+
+test('the page runs ONNX Runtime on several threads', async () => {
+  assert.equal(await run('self.crossOriginIsolated'), true);
+  assert.match(await text('#engine'), /runs on the CPU, [2-9] threads/);
+});
+
+test('the photo gives the boxes the native demo recorded', async () => {
+  const { detections } = await detect(`Uint8Array.from(atob('${photo}'), (c) => c.charCodeAt(0))`);
+  assert.deepEqual(detections.map((d) => d.class), golden.detections.map((d) => d.class));
+  golden.detections.forEach((wanted, i) => {
+    const { score, box } = detections[i];
+    assert.ok(Math.abs(score - wanted.score) < 1e-3, `score ${i}: ${score}, recorded ${wanted.score}`);
+    wanted.box.forEach((edge, side) => {
+      assert.ok(Math.abs(box[side] - edge) < 0.5, `box ${i} side ${side}: ${box[side]}, recorded ${edge}`);
+    });
+  });
+  assert.equal(detections[0].label, 'cat');
+});
+
+test('the sample button shows the cats, and a higher minimum confidence shows fewer', async () => {
+  await run("document.querySelector('#sample').click()");
+  await until(`${idle} && ${rows} > 1`, 'the sample gave no rows');
+  assert.match(await text('#found tr'), /^cat/);
+  assert.equal(await run("document.querySelector('#steps').hidden"), false);
+  await run("Object.assign(document.querySelector('#confidence'), { value: 0.8 }).dispatchEvent(new Event('change'))");
+  await until(`${idle} && ${rows} === 1`, 'the minimum confidence changed nothing');
+});
+
+test('a file that is no picture is refused, and the page goes on', async () => {
+  await assert.rejects(detect('new Uint8Array([1, 2, 3])'), /decode/);
+  await run("document.querySelector('#sample').click()");
+  await until(`${idle} && document.querySelector('#status').textContent === '1 found: cat'`, 'the page did not recover');
+});
+
+test('the camera runs until it is stopped', async () => {
+  const camera = "document.querySelector('#camera')";
+  await run(`${camera}.click()`);
+  // Chrome's simulated camera is 640 wide, the sample picture is not.
+  await until(`${idle} && document.querySelector('#view').width === 640`, 'no camera frame arrived');
+  assert.equal(await text('#camera'), 'Stop camera');
+  await run(`${camera}.click()`);
+  await until(`${idle} && ${camera}.textContent === 'Start camera'`, 'the camera did not stop');
+});
+
+test('nothing failed on the way, and no other host was asked', () => {
+  assert.deepEqual(errors, []);
+  assert.equal(hosts.size, 1);
+});

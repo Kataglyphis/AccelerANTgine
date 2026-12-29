@@ -10,24 +10,21 @@ The same calls are reachable from C++, C, Python and the CLI.
 Loading
 -------
 
-The module compiles against GenAI's C header, found by ``cmake/SystemLibDependencies.cmake`` under
-``ONNXRUNTIME_GENAI_ROOT``, ``ONNX_GENAI_ROOT`` on Windows, or ``/usr/local/lib/onnxruntime-genai``.
-It loads ``libonnxruntime-genai.so`` or ``onnxruntime-genai.dll`` at run time through the system
-loader, which finds the chain install through ``ld.so.conf`` in the Linux image and through ``PATH``
-in the Windows image. The library therefore does not link GenAI, and the packages are unchanged.
-Where no GenAI is reachable, ``initialize`` returns ``LibraryUnavailable``. At configure time
-``accelerantgine_find_chain_genai`` (``cmake/OrtPackageVariant.cmake``) refuses a GenAI library under
-that root that the family did not build, with `ANTfrastructure's proof
-<https://github.com/Kataglyphis/ANTfrastructure/blob/develop/docs/chain-onnxruntime-in-cmake.md>`__. The
-library loaded at run time is still found by name, and the image builds and the hub's G6 census prove
-the shipped trees.
+The library links no GenAI. It loads ``libonnxruntime-genai.so`` or ``onnxruntime-genai.dll`` at run time.
+OxidANT looks beside the program, beside this library, under ``ONNX_GENAI_ROOT`` and in the
+image's ``/usr/local/lib/onnxruntime-genai``, in this order. For the Python module the family's ``onnxruntime_genai``
+wheel beside it is the last place. OxidANT takes only a library the family built. Where there is none, ``initialize``
+returns ``LibraryUnavailable``. The configure makes the same check early:
+``accelerantgine_assert_chain_genai`` (``cmake/OrtPackageVariant.cmake``) refuses a foreign GenAI under
+``ONNXRUNTIME_GENAI_ROOT``, ``ONNX_GENAI_ROOT`` on Windows, or the image's folder, with `ANTfrastructure's proof
+<https://github.com/Kataglyphis/ANTfrastructure/blob/develop/docs/chain-onnxruntime-in-cmake.md>`__.
 
 ``initialize(model_dir, provider)`` reads a GenAI model directory: ``genai_config.json``, the ONNX
 files and the tokenizer. ``ExecutionProvider::Cpu`` clears the providers the config names;
 ``Cuda`` and ``DirectML`` append ``cuda`` or ``dml`` and fail with ``ProviderUnavailable`` where the
 library lacks them. GenAI's ``cuda`` takes ONNX Runtime's CUDA plugin. ``Cuda`` therefore registers
 that module first. Without the module or a card it is ``ProviderUnavailable``, and ``last_error()``
-says why. The enum is the detector's (``kataglyphis.execution_provider``); ``MigraphX``, ``Xnnpack``
+says why; ``MigraphX`` does the same with its own. The enum is the detector's (``kataglyphis.execution_provider``); ``Xnnpack``
 and ``Dnnl``, which GenAI has no route to, return ``ProviderUnavailable`` before any library is loaded.
 
 Generating
@@ -71,68 +68,27 @@ Three options shape the reply:
 
 Not yet: images or audio as input.
 
-.. _text-engines:
+.. _text-engine:
 
-The two engines
----------------
+The engine
+----------
 
-The library holds two implementations of these calls: the C++ one and OxidANT's, in Rust
-(``third_party/OxidANT``). The environment variable ``KATAGLYPHIS_TEXT_ENGINE`` picks one for the whole
-process, and it is read once, at the first generator:
+OxidANT's ``kataglyphis_text`` (``third_party/OxidANT``), in Rust, is the one implementation of these calls.
+``Src/text_generation.cpp`` is an adapter. It registers ONNX Runtime's plugin for the provider and pulls OxidANT's
+generation piece by piece on the calling thread. It passes the log records on.
+Older releases had a C++ engine for this. The C++, C, Python and CLI calls are the same. These answers differ:
 
-- unset, empty or ``cpp``: the C++ engine
-- ``oxidant``: OxidANT's engine
-- anything else: a warning in the log, and the C++ engine
+- A ``<think>`` block is left out of the pieces and the text; the token ids keep it. When ``</think>`` comes without
+  its start, the text drops everything before it, although the pieces already held it.
+- These are ``InvalidOptions`` now: a negative ``top_k`` in a greedy call, a message with an encoded surrogate or an
+  overlong UTF-8 sequence of three or four bytes, and a JSON schema nested deeper than 128.
+- ``MigraphX`` goes to GenAI where ONNX Runtime has its plugin. Without the plugin it is ``ProviderUnavailable``, and
+  ``last_error()`` says why.
+- A provider's plugin is checked before the model, so ``Cuda`` without either is ``ProviderUnavailable``.
+- A Linux model path that is not UTF-8 is ``ModelLoadFailed``.
+- A negative ``intra_op_num_threads`` in ``genai_config.json`` counts as the model's own setting.
 
-The C++, C, Python and CLI calls are the same on both. ``Src/oxidant_text_engine.cpp`` pulls OxidANT's
-generation piece by piece on the calling thread. The C++ engine is frozen: new features go into OxidANT.
-
-``Test/commit/text_engine_test.cpp`` runs the same requests through both engines, each in its own
-process. Text, pieces, token ids, finish reasons, errors and ``last_error()`` must agree, except in
-these cases, which the test pins on both sides:
-
-.. list-table::
-   :header-rows: 1
-
-   * - Case
-     - C++
-     - OxidANT
-   * - A ``tool`` message
-     - accepted
-     - ``InvalidOptions``: the bridge cannot name the call it answers
-   * - A ``<think>`` block
-     - part of the text
-     - left out of the pieces and the text; the token ids keep it
-   * - ``</think>`` without its start
-     - part of the text
-     - the text drops everything before it, although the pieces already held it
-   * - A negative ``top_k`` in a greedy call
-     - ignored
-     - ``InvalidOptions``
-   * - An encoded surrogate or an overlong sequence of three or four bytes in a message
-     - accepted
-     - ``InvalidOptions``
-   * - A JSON schema nested deeper than 128
-     - ``GenerationFailed``, by GenAI
-     - ``InvalidOptions``
-   * - ``Xnnpack`` or ``Dnnl`` after a failed load
-     - ``last_error()`` still holds the failed load's words
-     - ``last_error()`` is empty
-   * - ``MigraphX``
-     - always ``ProviderUnavailable``, without words
-     - goes to GenAI; without the plugin ``ProviderUnavailable``, with words
-   * - ``Cuda`` without its plugin and without a model
-     - ``ModelLoadFailed``
-     - ``ProviderUnavailable``
-   * - A Linux model path that is not UTF-8
-     - loads
-     - ``ModelLoadFailed``
-   * - A negative ``intra_op_num_threads`` in ``genai_config.json``
-     - the engine's thread rule applies
-     - taken as the model's own setting
-
-One more difference has no test: the C++ engine finds GenAI by its bare name through the system loader,
-and OxidANT's loads it from fixed places and checks first that it is the chain build.
+A message has a role and a text and names no tool call, so a ``tool`` message goes to the chat template as it is.
 
 C API
 -----

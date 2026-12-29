@@ -20,7 +20,7 @@ A `yes` is limited to the feature title and its named test. It does not prove a 
 | T1 Text generation C++ and CLI contract | yes | yes | yes | yes | yes |
 | T2 C ABI sized options, schema, stop and cancel | yes | yes | yes | yes | yes |
 | P1 CPU/XNNPACK choice and explicit provider refusal | yes | yes | yes | yes | yes |
-| R1 Rust bridge to OxidANT's text engine | yes | yes | yes | yes | yes |
+| R1 Rust bridge to OxidANT's text engine and detector maths | yes | yes | yes | yes | yes |
 | G1 nnstreamer tensor pipeline builders | part | part | part | part | part |
 | S1 GStreamer audio appsink and Whisper captions | no | no | no | no | no |
 

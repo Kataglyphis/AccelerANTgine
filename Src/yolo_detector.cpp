@@ -271,7 +271,7 @@ auto YoloDetector::post_process(const inference::InferenceResult &raw_output, co
     result.original_height = mapping.frame_height;
     result.inference_time_ms = raw_output.inference_time_ms;
     if (raw_output.outputs.empty()) { return result; }
-    auto boxes = decode_detections(raw_output.outputs[0], impl_->config, mapping);
+    auto boxes = decode_objects(raw_output.outputs[0], impl_->config, mapping);
     if (!boxes) { return std::unexpected(boxes.error()); }
     result.boxes = std::move(*boxes);
     return result;

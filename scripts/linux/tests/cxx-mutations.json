@@ -1,99 +1,75 @@
 [
  {
-  "id": "cxx.decode-cut-to-frame-removed",
+  "id": "cxx.decode-refusal-misnamed",
   "target": "Src/yolo_math.cpp",
-  "find": "    cut_to_frame(boxes, mapping);\n    return boxes;",
-  "replace": "    static_cast<void>(&cut_to_frame);\n    return boxes;",
+  "find": "        case bridge::Status::InvalidOutput:\n            return std::unexpected(OnnxError::InvalidOutputShape);\n",
+  "replace": "        case bridge::Status::InvalidOutput:\n            return std::unexpected(OnnxError::InvalidInputShape);\n",
   "test": "bash scripts/linux/cxx-mutation-test.sh '^YoloDecoder\\.'",
-  "why": "Boxes are cut to the picture in all three detectors (owner decision 2026-11-12)."
+  "why": "A model whose output does not fit its layout is told apart from a frame without a size."
  },
  {
-  "id": "cxx.decode-corner-rows-suppressed",
+  "id": "cxx.decode-suppression-threshold-lost",
   "target": "Src/yolo_math.cpp",
-  "find": "    if (config.output_layout != YoloOutputLayout::CornersScoreClass) { apply_nms(boxes, config.nms_threshold); }\n",
-  "replace": "    apply_nms(boxes, config.nms_threshold);\n",
+  "find": "        .iou_threshold = config.nms_threshold,\n",
+  "replace": "        .iou_threshold = config.confidence_threshold,\n",
   "test": "bash scripts/linux/cxx-mutation-test.sh '^YoloDecoder\\.'",
-  "why": "Corner rows of an end-to-end model get no overlap suppression (owner decision 2026-11-12)."
+  "why": "The config's own overlap threshold decides which boxes of a raw head are one object."
  },
  {
-  "id": "cxx.decode-cut-before-suppression",
-  "target": "Src/yolo_math.cpp",
-  "find": "    if (config.output_layout != YoloOutputLayout::CornersScoreClass) { apply_nms(boxes, config.nms_threshold); }\n    cut_to_frame(boxes, mapping);\n",
-  "replace": "    cut_to_frame(boxes, mapping);\n    if (config.output_layout != YoloOutputLayout::CornersScoreClass) { apply_nms(boxes, config.nms_threshold); }\n",
-  "test": "bash scripts/linux/cxx-mutation-test.sh '^YoloDecoder\\.'",
-  "why": "Raw-head boxes are suppressed on the model's own boxes, then cut to the frame."
+  "id": "cxx.detector-extra-box-drawn",
+  "target": "Src/yolo_detector.cpp",
+  "find": "auto boxes = decode_objects(raw_output.outputs[0]",
+  "replace": "auto boxes = decode_detections(raw_output.outputs[0]",
+  "test": "bash scripts/linux/cxx-mutation-test.sh '^YoloDetector\\.'",
+  "why": "The model often boxes one animal twice; the detector gives each object once."
  },
  {
-  "id": "cxx.decode-corner-order-unchecked",
+  "id": "cxx.decode-rows-lost",
   "target": "Src/yolo_math.cpp",
-  "find": "        return finite && row[2] >= row[0] && row[3] >= row[1];",
-  "replace": "        return finite;",
+  "find": "{ return decoded(output, config, mapping, false); }",
+  "replace": "{ return decoded(output, config, mapping, true); }",
   "test": "bash scripts/linux/cxx-mutation-test.sh '^YoloDecoder\\.'",
-  "why": "A row whose corners are swapped is no box."
+  "why": "ModelANT's contract keeps every row of the decode; one box per object is the step after it."
  },
  {
-  "id": "cxx.decode-frame-not-required",
+  "id": "cxx.decode-far-corner-as-size",
   "target": "Src/yolo_math.cpp",
-  "find": "    if (mapping.frame_width == 0 || mapping.frame_height == 0) { return std::unexpected(OnnxError::InvalidInputShape); }\n",
-  "replace": "",
+  "find": "            .width = found.x2 - found.x1,\n",
+  "replace": "            .width = found.x2,\n",
   "test": "bash scripts/linux/cxx-mutation-test.sh '^YoloDecoder\\.'",
-  "why": "Without a frame there is no edge to cut at; the caller gets an error, not uncut boxes."
+  "why": "OxidANT gives corners, the engine's box a size: the far corner is no width."
  },
  {
-  "id": "cxx.decode-class-range-unchecked",
+  "id": "cxx.decode-labels-ignored",
   "target": "Src/yolo_math.cpp",
-  "find": "        if (!(row[5] >= 0.0F) || !(row[5] < static_cast<float>(config.num_classes))) { return false; }\n",
-  "replace": "",
-  "test": "bash scripts/linux/cxx-mutation-test.sh '^YoloDecoder\\.'",
-  "why": "A row of a class the model does not have is no detection."
+  "find": "        if (config.labels.empty()) { return std::string(YoloDetector::get_coco_class_name(class_id)); }\n",
+  "replace": "        if (class_id >= 0) { return std::string(YoloDetector::get_coco_class_name(class_id)); }\n",
+  "test": "bash scripts/linux/cxx-mutation-test.sh '^Yolo'",
+  "why": "A model of its own classes names them itself; COCO names would be wrong ones."
  },
  {
-  "id": "cxx.decode-score-finiteness-unchecked",
+  "id": "cxx.preprocess-letterbox-dropped",
   "target": "Src/yolo_math.cpp",
-  "find": "        if (!(row[4] >= config.confidence_threshold) || !std::isfinite(row[4])) { return false; }",
-  "replace": "        if (!(row[4] >= config.confidence_threshold)) { return false; }",
-  "test": "bash scripts/linux/cxx-mutation-test.sh '^YoloDecoder\\.'",
-  "why": "An infinite score is no detection."
- },
- {
-  "id": "cxx.decode-strict-threshold",
-  "target": "Src/yolo_math.cpp",
-  "find": "        if (!(row[4] >= config.confidence_threshold) || !std::isfinite(row[4])) { return false; }",
-  "replace": "        if (!(row[4] > config.confidence_threshold) || !std::isfinite(row[4])) { return false; }",
-  "test": "bash scripts/linux/cxx-mutation-test.sh '^YoloDecoder\\.'",
-  "why": "A score equal to the threshold is kept, as the contract says."
- },
- {
-  "id": "cxx.preprocess-red-blue-swapped",
-  "target": "Src/yolo_math.cpp",
-  "find": "            red[destination + x] = kNormalisedByte[std::to_integer<unsigned char>(pixel[0])];",
-  "replace": "            red[destination + x] = kNormalisedByte[std::to_integer<unsigned char>(pixel[2])];",
+  "find": ".letterbox = mode == FramePreprocessMode::Letterbox }",
+  "replace": ".letterbox = mode == FramePreprocessMode::Stretch }",
   "test": "bash scripts/linux/cxx-mutation-test.sh '^(FramePreprocessing|YoloDetector)\\.'",
-  "why": "The model reads RGB; a swapped channel shifts every score without an error."
+  "why": "A letterboxed model gets a letterboxed picture; its boxes are mapped back by the same padding."
  },
  {
-  "id": "cxx.preprocess-letterbox-pad-dropped",
+  "id": "cxx.preprocess-mapping-sides-swapped",
   "target": "Src/yolo_math.cpp",
-  "find": "        const auto destination = static_cast<std::size_t>(y + pad_y) * width + pad_x;",
-  "replace": "        const auto destination = static_cast<std::size_t>(y) * width;",
-  "test": "bash scripts/linux/cxx-mutation-test.sh '^(FramePreprocessing|YoloDetector)\\.'",
-  "why": "A letterboxed picture sits in the middle; its boxes are mapped back by the same offset."
- },
- {
-  "id": "cxx.preprocess-frame-sides-swapped",
-  "target": "Src/yolo_math.cpp",
-  "find": "        static_cast<float>(content_height) / static_cast<float>(meta.height),\n",
-  "replace": "        static_cast<float>(content_width) / static_cast<float>(meta.height),\n",
+  "find": "        .scale_y = mapping.scale_y,\n        .pad_x = mapping.pad_x,\n        .pad_y = mapping.pad_y,\n        .frame_width = mapping.frame_width,\n        .frame_height = mapping.frame_height };\n    return {};",
+  "replace": "        .scale_y = mapping.scale_x,\n        .pad_x = mapping.pad_x,\n        .pad_y = mapping.pad_y,\n        .frame_width = mapping.frame_width,\n        .frame_height = mapping.frame_height };\n    return {};",
   "test": "bash scripts/linux/cxx-mutation-test.sh '^(FramePreprocessing|YoloDetector)\\.'",
   "why": "Each axis of the mapping uses its own side; a square test picture would hide the swap."
  },
  {
-  "id": "cxx.preprocess-height-bound-removed",
+  "id": "cxx.preprocess-stated-size-trusted",
   "target": "Src/yolo_math.cpp",
-  "find": "        || buffer.data.size() < buffer.size\n        || static_cast<std::size_t>(meta.height - 1) > (buffer.size - meta.plane_offset_bytes - row_bytes) / stride) {",
-  "replace": "        || buffer.data.size() < buffer.size) {",
+  "find": "buffer.data.size() < buffer.size",
+  "replace": "false",
   "test": "bash scripts/linux/cxx-mutation-test.sh '^PreprocessFuzz\\.'",
-  "why": "A frame whose rows run past its buffer is refused, never read."
+  "why": "A buffer that says it is longer than its bytes is refused, never read past its end."
  },
  {
   "id": "cxx.pipeline-quote-unescaped",
@@ -152,35 +128,27 @@
   "why": "GenAI's cuda fails on the plugin module unless ONNX Runtime knows it already."
  },
  {
-  "id": "cxx.text-engine-unknown-value",
-  "target": "Src/oxidant_text_engine.cpp",
-  "find": "if (value == \"oxidant\") { return true; }",
-  "replace": "if (!value.empty() && value != \"cpp\") { return true; }",
-  "test": "bash scripts/linux/cxx-mutation-test.sh '^TextEngines\\.'",
-  "why": "A misspelt engine name must not switch the engine of a program."
- },
- {
   "id": "cxx.oxidant-cancel-dropped",
-  "target": "Src/oxidant_text_engine.cpp",
+  "target": "Src/text_generation.cpp",
   "find": "{ impl_->cancel->cancel(); }",
   "replace": "{}",
-  "test": "bash scripts/linux/cxx-mutation-test.sh '^TextEngines\\.'",
+  "test": "bash scripts/linux/cxx-mutation-test.sh '^TextGeneration\\.'",
   "why": "A cancel reaches OxidANT only through its own handle, not the lock a running generation holds."
  },
  {
   "id": "cxx.oxidant-last-error-dropped",
-  "target": "Src/oxidant_text_engine.cpp",
+  "target": "Src/text_generation.cpp",
   "find": "    failure = std::string(failed.genai);\n",
   "replace": "    failure.clear();\n",
-  "test": "bash scripts/linux/cxx-mutation-test.sh '^TextEngines\\.'",
-  "why": "last_error gives GenAI's own words on both engines."
+  "test": "bash scripts/linux/cxx-mutation-test.sh '^TextGeneration\\.'",
+  "why": "last_error gives GenAI's own words, which the status alone does not."
  },
  {
   "id": "cxx.oxidant-status-shifted",
-  "target": "Src/oxidant_text_engine.cpp",
+  "target": "Src/text_generation.cpp",
   "find": "static_cast<int>(status) - 1)",
   "replace": "static_cast<int>(status))",
-  "test": "bash scripts/linux/cxx-mutation-test.sh '^TextEngines\\.'",
+  "test": "bash scripts/linux/cxx-mutation-test.sh '^TextGeneration\\.'",
   "why": "The bridge counts its statuses from the C ABI's success, one above the C++ enum."
  },
  {

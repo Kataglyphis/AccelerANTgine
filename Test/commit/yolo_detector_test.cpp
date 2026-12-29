@@ -415,14 +415,14 @@ TEST(YoloDetector, CornerRowsDecodeScoreClassAndScale)
       { 1, 0.5F, 3, 1.5F, 0.9F, 15 },// cat: kept
       { 1, 0.5F, 3, 1.5F, 0.3F, 15 },// under the threshold: dropped
       { 4, 0, 5, 1, 0.7F, 0 },// person: kept
-      { 4, 0, 5, 1, 0.6F, 0 },// a second person in the same place: kept, an end-to-end row is one object
+      { 4, 0, 5, 1, 0.6F, 0 },// a second person in the same place: dropped, one object has one box
       { 0, 0, 1, 1, 0.8F, 80 },// no such class: dropped
       { 2, 0, 1, 1, 0.8F, 2 },// x2 before x1: dropped
     });
     // The frame is twice the input's size each way.
     const auto result = detector.detect(rows, 12, 4);
     ASSERT_TRUE(result.has_value());
-    ASSERT_EQ(result->boxes.size(), 3U);
+    ASSERT_EQ(result->boxes.size(), 2U);
     const auto &cat = result->boxes[0];
     EXPECT_EQ(cat.class_id, 15);
     EXPECT_EQ(cat.class_name, "cat");
@@ -433,8 +433,6 @@ TEST(YoloDetector, CornerRowsDecodeScoreClassAndScale)
     EXPECT_FLOAT_EQ(cat.height, 2.0F);
     EXPECT_EQ(result->boxes[1].class_name, "person");
     EXPECT_FLOAT_EQ(result->boxes[1].confidence, 0.7F);
-    EXPECT_EQ(result->boxes[2].class_name, "person");
-    EXPECT_FLOAT_EQ(result->boxes[2].confidence, 0.6F);
 }
 
 TEST(YoloDetector, BoxesAreCutToTheFrame)
@@ -1288,6 +1286,26 @@ TEST(YoloDecoder, RawHeadBoxesAreCutToTheFrameAfterSuppression)
     ASSERT_TRUE(cut.has_value());
     ASSERT_EQ(cut->size(), 1U);
     expect((*cut)[0], 50.0F, 50.0F, 14.0F, 14.0F);
+}
+
+TEST(YoloDecoder, OneBoxPerObjectIsAStepAfterTheDecode)
+{
+    // Two cats, and a second box on the first.
+    const kataglyphis::inference::TensorData rows{
+        flatten_corners(
+          { { 0, 495, 822, 959, 0.93F, 15 }, { 376, 502, 819, 958, 0.33F, 15 }, { 64, 75, 547, 761, 0.52F, 15 } }),
+        { { 1, 3, 6 } }
+    };
+    detection::YoloConfig config;
+    config.output_layout = detection::YoloOutputLayout::CornersScoreClass;
+    const auto every_row = detection::decode_detections(rows, config, frame_of(900, 967));
+    ASSERT_TRUE(every_row.has_value());
+    EXPECT_EQ(every_row->size(), 3U);
+    const auto cats = detection::decode_objects(rows, config, frame_of(900, 967));
+    ASSERT_TRUE(cats.has_value());
+    ASSERT_EQ(cats->size(), 2U);
+    EXPECT_FLOAT_EQ((*cats)[0].confidence, 0.93F);
+    EXPECT_FLOAT_EQ((*cats)[1].confidence, 0.52F);
 }
 
 TEST(YoloDecoder, AMappingWithoutAFrameIsInvalidInputShape)

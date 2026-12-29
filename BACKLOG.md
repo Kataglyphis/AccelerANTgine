@@ -6,12 +6,6 @@ says what each means). Effort S/M/L, impact ★ … ★★★.
 
 ## Open
 
-- [ ] **The detector still boxes one animal twice** (S, ★★). DEIM-D-FINE-N often gives two rows for one animal. OxidANT drops a
-  box since 2026-12-29 when it overlaps a better one of its class by more than half
-  ([how it was chosen](https://github.com/Kataglyphis/OxidANT/blob/develop/docs/running.md#one-box-per-object)): 12 instead of 16
-  false boxes on 50 labelled photos, no cat lost. Here every row is drawn. Do it after the decode, since ModelANT's contract
-  keeps all rows. Done when the engine draws two boxes on ModelANT's `two_cats.png` at score 0.25.
-
 - [ ] **LAI-A4: a GStreamer audio appsink and Whisper captions** (L, ★★). Captions as `textoverlay`
   and WebRTC data, from the hub's language-AI milestone 3 (`docs/language-ai.md`).
 
@@ -85,27 +79,18 @@ says what each means). Effort S/M/L, impact ★ … ★★★.
   11 (owner hardware). (13) is done with the first real bridge
   (2026-12-27) but for scoped cargo gates here; OxidANT's own lanes lint and test the crate. (14), no
   configure-time `cargo install cxxbridge-cmd`, is done (2026-12-25); without the tool in the image (hub CON145), each
-  fresh build folder compiles it. Beyond the detector-math target the owner placed
-  after the add demo (below), no new C++ fuzz targets or mutation recipes for `yolo_math.cpp`, which moves to OxidANT
-  later.
+  fresh build folder compiles it.
 
-- [ ] **The detector's math has no target of its own** (S, ★). Since 2026-11-16 `Src/yolo_math.cpp` holds it as a unit
-  of `kataglyphis.yolo_detector`. A separate static target is wanted for coverage-guided fuzzing; its flags must match
-  on every compiler and the riscv64 cross build. Unblocked: the owner placed it after OmniAccelerANT drops this
-  submodule (2026-11-21), which it did in ce9f9db91 (2026-11-23), taking the Flutter plugin's build out of those
-  conditions. The detector stays in C++ for months (the oxidation item below), and the fuzz target then serves as an
-  oracle against the Rust port.
+- [ ] **Oxidation: what is left in C++** (L, ★★; owner 2026-12-29: as much Rust as possible, no feature twice). The
+  text engine and the detector's maths are done: `Src/text_generation.cpp` and `Src/yolo_math.cpp` are adapters over
+  `kataglyphis_accel_bridge`, and the detector-math fuzz target went with the C++ it was for. Still in both languages:
+  the ONNX Runtime session with its providers (`onnx_inference_engine.cpp` and OxidANT's `inference` crate), the start of
+  a bundled GStreamer, and the WebRTC stream. The session is next. It needs OxidANT's `ort` crate on the chain's
+  plugin EPs (CUDA, MIGraphX), a frame path without a second copy, and the GPU receipts again.
 
-- [ ] **Oxidation: the text engine is the pilot** (L, ★★; owner D2 to D4, D6, D16, D17, 2026-11-21). The oxidation
-  review found one subsystem OxidANT already does in full: `kataglyphis_text` matches `text_generation.cpp` call for
-  call and checks more strictly, and no family program calls this text path. Until the pilot the C++ engine is
-  frozen: new text features go into OxidANT only. Order: (1) is done, OmniAccelerANT dropped this submodule
-  (ce9f9db91, 2026-11-23). (2) and (3) are done (2026-12-27): `kataglyphis_accel_bridge` from
-  `third_party/OxidANT` replaced `Src/rusty_code`, `KATAGLYPHIS_TEXT_ENGINE=oxidant` picks its engine, and
-  `Test/commit/text_engine_test.cpp` compares both. (4) The flip on evidence. Before it, OxidANT must take a `tool`
-  message through the bridge, and the `<think>` rows of `text_generation.rst`'s table need a decision. Then about 735 lines of `text_generation.cpp` go; the `.ixx`, the C ABI
-  and the nanobind wheel stay as adapters. The detector's decode and preprocessing stay here until OxidANT has a crate
-  without ORT for them; ModelANT's raw-head cases replay here and NMS sorts stably (cedb886, D6).
+- [ ] **The hub's live check for the browser demos** (S, ★). `check-live-site.js` waits for a Flutter view, so the two
+  demos pass no `live-url` and are checked in Chrome before the upload only. When the hub waits for another app's
+  element too, pass it in `web-demo.yml` and `release.yml`; the page already has the `kataglyphisLiveCheck` hook.
 
 ## Recorded probes
 

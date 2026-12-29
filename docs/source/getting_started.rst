@@ -129,7 +129,7 @@ The Rust Crate
 
 ``kataglyphis_accel_bridge`` of the ``third_party/OxidANT`` submodule is built and linked into every
 build, on every platform and preset; the commit suite calls it through cxx. There is no switch. It
-carries OxidANT's text engine (:ref:`text-engines`). Debug builds take Cargo's ``dev`` profile, the
+carries the :ref:`text engine <text-engine>` and the :doc:`detector's maths <inference_preprocessing>`. Debug builds take Cargo's ``dev`` profile, the
 others OxidANT's ``bridge`` profile. Both unwind, so the bridge catches a Rust panic. The configure
 stops on a ``bridge`` profile that aborts (``cmake/OxidantBridge.cmake``).
 

@@ -12,6 +12,7 @@ module;
 
 #include "environment.hpp"
 #include "log_level.hpp"
+#include "oxidant_bridge/diagnostics.h"
 #include "spdlog/logger.h"
 #include "spdlog/sinks/base_sink.h"
 #include "spdlog/sinks/callback_sink.h"
@@ -136,6 +137,28 @@ void write(Level message_level, std::string_view message)
     const std::scoped_lock lock(g_sink_mutex);
     backend()->log(antfrastructure::log_level::to_spdlog<spdlog::level::level_enum>(message_level),
       spdlog::string_view_t(message.data(), message.size()));
+}
+
+void drain_oxidant()
+{
+    namespace diagnostics = kataglyphis::oxidant::accel::diagnostics;
+    const auto level_of = [](diagnostics::LogLevel logged) -> Level {
+        switch (logged) {
+        case diagnostics::LogLevel::Error:
+            return Level::Error;
+        case diagnostics::LogLevel::Warn:
+            return Level::Warning;
+        case diagnostics::LogLevel::Info:
+            return Level::Info;
+        case diagnostics::LogLevel::Debug:
+        case diagnostics::LogLevel::Trace:
+            break;
+        }
+        return Level::Debug;
+    };
+    for (const auto &record : diagnostics::take_log_records()) {
+        write(level_of(record.level), { record.message.data(), record.message.size() });
+    }
 }
 
 auto path_text(const std::filesystem::path &path) -> std::string
