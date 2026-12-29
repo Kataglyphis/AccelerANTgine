@@ -1,7 +1,7 @@
 WebAssembly
 ===========
 
-The detector also runs in a browser, on the visitor's own machine. Two demos are online:
+The detector also runs in a browser, on the visitor's own machine, and a small chat beside it. Two demos are online:
 
 - `Stable <https://hardwareacceleratedai.jonasheinle.de/stable/app/>`__: the latest release, from ``main``.
 - `Develop <https://hardwareacceleratedai.jonasheinle.de/develop/app/>`__: every push to ``develop`` that changes the demo.
@@ -29,7 +29,8 @@ What Runs In The Browser
      - Nothing: they need native libraries, devices and sockets a page does not have
    * - Text generation
      - Rust, C++
-     - Not in this demo; OxidANT's ``text_web`` crate runs it in OmniAccelerANT
+     - OxidANT's ``text_web`` crate and the hub's ``ort-web-generate.mjs``, on ONNX Runtime Web's CPU build. OmniAccelerANT's
+       chat is made of the same parts
 
 The Page
 --------
@@ -47,6 +48,20 @@ The Page
 
 A technical error, such as a failed download, stands in English inside the translated sentence.
 
+The Chat
+--------
+
+The chat answers with SmolLM2-135M-Instruct, ModelANT's export for browsers.
+
+- **It loads on a click.** The button names the size, about 140 MB. Before the click the page fetches nothing of the chat.
+- **It answers in English.** The model is small, speaks English and is often wrong; the page says so in its own language.
+- **It has a worker of its own**, so the detector goes on while an answer is written. It runs on the CPU: the model's
+  8-bit steps are made for it, and the detector keeps the GPU.
+- **Limits.** An answer ends after 256 tokens. The model is given the last nine lines of the conversation.
+- **Nothing is kept.** A reload forgets the conversation.
+
+``Web/chat.mjs`` is the page's part and ``Web/chat-worker.mjs`` the worker's. ``models/web-chat.lock`` pins the model.
+
 Building C++ And Rust For WebAssembly
 -------------------------------------
 
@@ -54,6 +69,7 @@ The two languages become **two modules** that JavaScript joins:
 
 1. ``cargo build --target wasm32-unknown-unknown`` and ``wasm-bindgen`` make the Rust module.
    ``third_party/OxidANT/scripts/linux/vision-core-web.sh`` does both, then replays ModelANT's contract on the module.
+   The chat has a second Rust module, which ``web-demo-site.sh`` builds with OxidANT's own functions.
 2. Emscripten makes the C++ module. That is ONNX Runtime Web, which the image build compiles once for the whole family.
 3. ``Web/detector-worker.mjs`` hands the Rust module's tensor to ONNX Runtime and the answer back to Rust.
 
@@ -73,15 +89,18 @@ Build And Check
 
 The folder must be new or empty. The script runs on amd64 only, as the image has ONNX Runtime Web's JavaScript there alone:
 
-1. It builds and checks the Rust module.
-2. It copies the page, the family's design files, ``ort-web-loader.mjs``, the object names, and ModelANT's sample picture.
-3. It stages ONNX Runtime Web and the model of ``models/models.lock``, each under a path that holds its hash.
+1. It builds the two Rust modules and checks the detector's.
+2. It copies the page, the object names, ModelANT's sample picture, and the family's design files and scripts for ONNX
+   Runtime Web.
+3. It stages ONNX Runtime Web and the models of ``models/models.lock`` and ``models/web-chat.lock``, each under a path
+   that holds its hash.
 4. It collects the license texts of all of it, on one page.
 5. It writes ``about.json``: the version, the commit, and the detector's settings from
    ``resources/configs/inference_config.toml``.
 6. ``Test/web/demo.test.mjs`` opens the page in headless Chrome. The page must find the boxes that
    ``Test/golden/two_cats_cpu.json`` records for the native demo: scores to 0.001 and edges to half a pixel. It also
-   opens the page as a German browser and changes the language.
+   opens the page as a German browser and changes the language. The chat must give the tokens that ModelANT's
+   ``text-generation-v1.json`` records for the native engine, then answer, stop and start anew in the page.
 
 A site that fails the last step is never published. To see it, serve ``build-web/develop`` with the two headers below.
 
@@ -99,7 +118,8 @@ The Two Demos
      - When
    * - ``/develop/app/``
      - ``web-demo.yml``
-     - A push to ``develop`` that changes the page, a submodule, the model or the config. A PR with such a change only builds it
+     - A push to ``develop`` that changes the page, a submodule, a model or the config. A PR with such a change only
+       builds it
    * - ``/stable/app/``
      - The ``stable-demo`` job of ``release.yml``
      - After a release of ``main`` is out

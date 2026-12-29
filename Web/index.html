@@ -53,11 +53,30 @@
     </table>
   </section>
 </main>
+<section class="chat" aria-labelledby="chat-title">
+  <h2 id="chat-title" data-text="chat">Chat</h2>
+  <p class="lead" data-text="chat-lead">A small language model answers on your own device too. It speaks English and is often wrong.</p>
+  <p id="chat-memory" data-text="chat-memory" hidden>This device has little memory, so the browser may close the page while the chat loads.</p>
+  <button id="chat-load" class="kg-button" type="button" disabled></button>
+  <progress id="chat-progress" aria-labelledby="chat-status" hidden></progress>
+  <div id="chat-room" hidden>
+    <ol id="talk" role="log" aria-labelledby="chat-title"></ol>
+    <form id="chat-form">
+      <label for="question" data-text="question">Your question, in English</label>
+      <input id="question" maxlength="500" autocomplete="off" lang="en" required>
+      <button id="chat-send" class="kg-button kg-button--primary" type="submit" data-text="chat-send">Ask</button>
+      <button id="chat-stop" class="kg-button" type="button" data-text="chat-stop" disabled>Stop</button>
+      <button id="chat-new" class="kg-button" type="button" data-text="chat-new">New conversation</button>
+    </form>
+  </div>
+  <p id="chat-status" role="status"></p>
+</section>
 <footer>
   <a href="../index.html" data-page data-text="about">About this demo</a>
   <a href="licenses/index.html" data-page data-text="licenses">Licenses</a>
 </footer>
 <script src="javascript/sky-compass.js" defer></script>
 <script type="module" src="app.mjs"></script>
+<script type="module" src="chat.mjs"></script>
 </body>
 </html>

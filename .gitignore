@@ -30,6 +30,7 @@ __pycache__/
 /models/*
 !/models/README.md
 !/models/models.lock
+!/models/web-chat.lock
 *.bmp
 !images/Engine_logo.bmp
 

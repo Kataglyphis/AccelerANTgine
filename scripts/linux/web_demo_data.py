@@ -32,7 +32,7 @@ PAGE = """<!doctype html>
     <option value="fr" lang="fr">Français</option>
   </select>
 </header>
-<p data-text="licenses-lead">This demo ships AccelerANTgine, OxidANT and its crates, ONNX Runtime Web, the model, the Roboto font and the sample picture.</p>
+<p data-text="licenses-lead">This demo ships AccelerANTgine, OxidANT and its crates, ONNX Runtime Web, the two models, the Roboto font and the sample picture.</p>
 <ul>
 {rows}
 </ul>

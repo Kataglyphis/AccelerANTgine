@@ -1,15 +1,15 @@
 // The demo page: hands a picture or the camera to the detector's worker, and draws the boxes and the time each step took.
-import { language } from './language.mjs';
-import { MESSAGES, REASONS } from './texts.mjs';
+import { language, say } from './language.mjs';
+import { fetched } from './site.mjs';
+import { REASONS } from './texts.mjs';
+import { startWorker } from './worker-calls.mjs';
 
 const element = (id) => document.getElementById(id);
 const [view, status, steps, sample, file, camera] = ['view', 'status', 'steps', 'sample', 'file', 'camera'].map(element);
 const [confidence, backend, engine, found, sky] = ['confidence', 'backend', 'engine', 'found', 'sky'].map(element);
 const context = view.getContext('2d');
 
-let worker = null;
-let asked = 0;
-const waiting = new Map();
+let detector = null;
 let about = null;
 // What the page last showed and said, so another language can say it again.
 let running = null;
@@ -21,8 +21,6 @@ let names = null;
 let picture = null;
 let stream = null;
 let following = Promise.resolve();
-
-const say = (key, ...values) => MESSAGES[language][key](...values);
 
 function tell(message) {
   told = message;
@@ -39,12 +37,6 @@ function showCamera() {
   camera.textContent = say(stream ? 'stop-camera' : 'start-camera');
 }
 
-async function fetched(address, options) {
-  const response = await fetch(address, options);
-  if (!response.ok) throw new Error(`${address}: HTTP ${response.status}`);
-  return response;
-}
-
 async function loadNames() {
   names = language === 'en' ? null : (await (await fetched(`names/coco-classes.${language}.txt`)).text()).split('\n');
 }
@@ -52,31 +44,11 @@ async function loadNames() {
 const nameOf = (detection) => names?.[detection.class] || detection.label;
 const namesOf = (detections) => detections.map(nameOf).join(', ');
 
-function ask(request, transfer = []) {
-  return new Promise((resolve, reject) => {
-    waiting.set(++asked, { resolve, reject });
-    worker.postMessage({ id: asked, ...request }, transfer);
-  });
-}
-
-function dropWaiting(message) {
-  for (const { reject } of waiting.values()) reject(new Error(message));
-  waiting.clear();
-}
-
 async function startDetector(build) {
-  worker?.terminate();
-  dropWaiting('The detector was restarted');
-  worker = new Worker(new URL('detector-worker.mjs', import.meta.url), { type: 'module' });
-  worker.onmessage = ({ data: { id, result, error } }) => {
-    const { resolve, reject } = waiting.get(id);
-    waiting.delete(id);
-    if (error === undefined) resolve(result); else reject(new Error(error));
-  };
-  // A module the worker cannot load answers no request; without this the page would wait for ever.
-  worker.onerror = (event) => { event.preventDefault(); dropWaiting('a part of this page did not load; reload it'); };
+  detector?.close('The detector was restarted');
+  detector = startWorker('detector-worker.mjs');
   tell(() => say('loading'));
-  running = await ask({ task: 'load', settings: about.detector, build: build || null });
+  running = await detector.ask({ task: 'load', settings: about.detector, build: build || null });
   showEngine();
   tell(() => say('ready'));
 }
@@ -85,7 +57,7 @@ const toImage = (source) => createImageBitmap(source, { premultiplyAlpha: 'none'
 
 async function detect(source) {
   const image = await toImage(source);
-  return ask({ task: 'detect', image, confidence: confidence.valueAsNumber }, [image]);
+  return detector.ask({ task: 'detect', image, confidence: confidence.valueAsNumber }, { transfer: [image] });
 }
 
 const colorOf = (classId) => `hsl(${(classId * 47) % 360} 75% 32%)`;

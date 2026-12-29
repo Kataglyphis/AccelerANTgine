@@ -96,7 +96,7 @@ Each rule's why: [`engineering_notes.md`](docs/source/engineering_notes.md), unl
 - Never set `GST_REGISTRY_FORK=no` for a package with plugins.
 - Stage Windows media DLLs only through `Copy-BuildMediaRuntime`; never add a second copier.
 - The Linux GPU check covers the DEB, tarball and AppImage. No GPU package ships without its receipts.
-- Track no model and no LFS; models come through `models/models.lock`. `images/Engine_logo.bmp` is the one binary.
+- Track no model and no LFS; models come through the locks in `models/`. `images/Engine_logo.bmp` is the one binary.
 - Refactor a PowerShell function over the `powershell-quality.yml` limits; never raise a limit ([development workflow](docs/source/development_workflow.rst)).
 
 ## 5. Build, run, test
