@@ -1,18 +1,56 @@
 // The demo page: hands a picture or the camera to the detector's worker, and draws the boxes and the time each step took.
+import { language } from './language.mjs';
+import { MESSAGES, REASONS } from './texts.mjs';
+
 const element = (id) => document.getElementById(id);
 const [view, status, steps, sample, file, camera] = ['view', 'status', 'steps', 'sample', 'file', 'camera'].map(element);
-const [confidence, backend, engine, found] = ['confidence', 'backend', 'engine', 'found'].map(element);
+const [confidence, backend, engine, found, sky] = ['confidence', 'backend', 'engine', 'found', 'sky'].map(element);
 const context = view.getContext('2d');
-const PROVIDERS = { webgpu: 'the GPU through WebGPU', wasm: 'the CPU' };
 
 let worker = null;
 let asked = 0;
 const waiting = new Map();
 let about = null;
+// What the page last showed and said, so another language can say it again.
+let running = null;
+let frame = null;
+let told = () => '';
+// The object names in the page's language, by class number; null for English, which the detector itself speaks.
+let names = null;
 // The picture on show, so a new threshold or backend runs on it again; null while the camera runs.
 let picture = null;
 let stream = null;
 let following = Promise.resolve();
+
+const say = (key, ...values) => MESSAGES[language][key](...values);
+
+function tell(message) {
+  told = message;
+  status.textContent = told();
+}
+
+function showEngine() {
+  if (!running) return;
+  const { provider, reason, reasonText, threads, version } = running;
+  engine.textContent = say('because', say(`on-${provider}`, version, threads), REASONS[language]?.[reason] ?? reasonText);
+}
+
+function showCamera() {
+  camera.textContent = say(stream ? 'stop-camera' : 'start-camera');
+}
+
+async function fetched(address, options) {
+  const response = await fetch(address, options);
+  if (!response.ok) throw new Error(`${address}: HTTP ${response.status}`);
+  return response;
+}
+
+async function loadNames() {
+  names = language === 'en' ? null : (await (await fetched(`names/coco-classes.${language}.txt`)).text()).split('\n');
+}
+
+const nameOf = (detection) => names?.[detection.class] || detection.label;
+const namesOf = (detections) => detections.map(nameOf).join(', ');
 
 function ask(request, transfer = []) {
   return new Promise((resolve, reject) => {
@@ -37,11 +75,10 @@ async function startDetector(build) {
   };
   // A module the worker cannot load answers no request; without this the page would wait for ever.
   worker.onerror = (event) => { event.preventDefault(); dropWaiting('a part of this page did not load; reload it'); };
-  status.textContent = 'Loading the detector…';
-  const { provider, reason, threads, version } = await ask({ task: 'load', settings: about.detector, build: build || null });
-  const cores = provider === 'wasm' ? `, ${threads} ${threads === 1 ? 'thread' : 'threads'}` : '';
-  engine.textContent = `ONNX Runtime ${version} runs on ${PROVIDERS[provider]}${cores}: ${reason}.`;
-  status.textContent = 'Choose a picture, try the sample or start the camera.';
+  tell(() => say('loading'));
+  running = await ask({ task: 'load', settings: about.detector, build: build || null });
+  showEngine();
+  tell(() => say('ready'));
 }
 
 const toImage = (source) => createImageBitmap(source, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
@@ -63,8 +100,9 @@ function drawBoxes(detections) {
   }
   const height = 19 * unit;
   const labels = [];
-  for (const { box: [x, top], score, class: classId, label } of detections) {
-    const text = `${label} ${percent(score)}`;
+  for (const detection of detections) {
+    const { box: [x, top], score, class: classId } = detection;
+    const text = `${nameOf(detection)} ${percent(score)}`;
     const width = context.measureText(text).width + 8 * unit;
     let y = top;
     // The same sum as the move below: a difference can round to just under the height, and the search would never end.
@@ -80,12 +118,12 @@ function drawBoxes(detections) {
 }
 
 function listFound(detections) {
-  found.replaceChildren(...detections.map(({ score, class: classId, label }) => {
+  found.replaceChildren(...detections.map((detection) => {
     const row = document.createElement('tr');
     const swatch = Object.assign(document.createElement('span'), { className: 'swatch' });
-    swatch.style.background = colorOf(classId);
-    row.insertCell().append(swatch, label);
-    row.insertCell().append(percent(score));
+    swatch.style.background = colorOf(detection.class);
+    row.insertCell().append(swatch, nameOf(detection));
+    row.insertCell().append(percent(detection.score));
     return row;
   }));
 }
@@ -94,22 +132,28 @@ function showSteps(ms) {
   for (const [step, value] of Object.entries(ms)) {
     const item = element(step);
     item.style.setProperty('--share', value);
-    item.querySelector('output').textContent = `${value.toFixed(1)} ms`;
+    item.querySelector('output').textContent = `${value.toLocaleString(language, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} ms`;
   }
   steps.hidden = false;
 }
 
-async function show(source) {
-  const { image, detections, ms } = await detect(source);
+function paint({ image, detections, ms }) {
   if (view.width !== image.width || view.height !== image.height) Object.assign(view, { width: image.width, height: image.height });
   context.drawImage(image, 0, 0);
-  image.close();
   drawBoxes(detections);
   listFound(detections);
   showSteps(ms);
-  const names = detections.map(({ label }) => label).join(', ') || 'nothing';
-  status.textContent = `${detections.length} found: ${names}`;
-  view.setAttribute('aria-label', `The picture with ${detections.length} detections: ${names}`);
+  view.ariaLabel = say('shown', detections.length, namesOf(detections));
+}
+
+async function show(source) {
+  const next = await detect(source);
+  frame?.image.close();
+  frame = next;
+  sky.hidden = true;
+  paint(frame);
+  const { detections } = next;
+  tell(() => say(detections.length ? 'found' : 'nothing', detections.length, namesOf(detections)));
 }
 
 async function follow(active) {
@@ -124,19 +168,19 @@ async function follow(active) {
 async function stopCamera() {
   stream?.getTracks().forEach((track) => track.stop());
   stream = null;
-  camera.textContent = 'Start camera';
+  showCamera();
   await following;
 }
 
 async function startCamera() {
   stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
   picture = null;
-  camera.textContent = 'Stop camera';
+  showCamera();
   following = follow(stream).catch((error) => { stopCamera(); fail(error); });
 }
 
 function fail(error) {
-  status.textContent = `That did not work: ${error.message}`;
+  tell(() => say('failed', error.message));
 }
 
 // One action after another, the controls off meanwhile: a second one would race the first for the worker and the canvas.
@@ -162,11 +206,7 @@ async function open(source) {
   await show(picture);
 }
 
-async function fetchSample() {
-  const response = await fetch('sample/two_cats.jpg');
-  if (!response.ok) throw new Error(`the sample picture did not load (HTTP ${response.status})`);
-  return response.blob();
-}
+const fetchSample = async () => (await fetched('sample/two_cats.jpg')).blob();
 
 function showConfidence() {
   element('confidence-value').textContent = percent(confidence.valueAsNumber);
@@ -183,6 +223,13 @@ camera.addEventListener('click', () => act(() => (stream ? stopCamera() : startC
 confidence.addEventListener('input', showConfidence);
 // The camera's next frame reads the new value by itself.
 confidence.addEventListener('change', () => act(async () => { if (picture) await show(picture); }));
+document.addEventListener('languagechange', () => act(async () => {
+  await loadNames();
+  showEngine();
+  showCamera();
+  if (frame) paint(frame);
+  tell(told);
+}));
 backend.addEventListener('change', () => act(async () => {
   await stopCamera();
   await startDetector(backend.value);
@@ -196,12 +243,12 @@ self.kataglyphisLiveCheck = async ({ image }) => {
   return { detections };
 };
 
+showCamera();
 act(async () => {
-  const response = await fetch('about.json', { cache: 'no-cache' });
-  if (!response.ok) throw new Error(`about.json: HTTP ${response.status}`);
-  about = await response.json();
-  element('build').textContent = `${about.version}, ${about.channel} at ${about.commit}`;
+  about = await (await fetched('about.json', { cache: 'no-cache' })).json();
+  element('build').textContent = `${about.version} · ${about.channel} · ${about.commit}`;
   confidence.value = about.detector.confidence_threshold;
   showConfidence();
+  await loadNames();
   await startDetector(backend.value);
 });

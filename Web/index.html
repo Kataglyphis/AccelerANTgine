@@ -3,50 +3,61 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AccelerANTgine in the browser</title>
-<link rel="icon" href="data:,">
-<link rel="stylesheet" href="brand.css">
-<link rel="stylesheet" href="app.css">
+<title data-text="title">AccelerANTgine in the browser</title>
+<link rel="icon" type="image/svg+xml" href="logo.svg">
+<link rel="stylesheet" href="css/fonts.css">
+<link rel="stylesheet" href="css/brand.css">
+<link rel="stylesheet" href="css/app.css">
 </head>
 <body>
 <header>
+  <a class="home" href="https://hardwareacceleratedai.jonasheinle.de/" aria-label="To the documentation" data-label="documentation"><img src="logo.svg" alt=""></a>
   <h1>AccelerANTgine <span id="build"></span></h1>
-  <p>Object detection on your own device. Your pictures and camera frames never leave it.</p>
+  <select id="language" class="kg-button" aria-label="Language" data-label="language">
+    <option value="de" lang="de">Deutsch</option>
+    <option value="en" lang="en">English</option>
+    <option value="fr" lang="fr">Français</option>
+  </select>
 </header>
+<p class="lead" data-text="lead">Object detection on your own device. Your pictures and camera frames never leave it.</p>
 <main>
-  <section class="stage" aria-label="Picture">
-    <canvas id="view" width="960" height="600" role="img" aria-label="No picture yet"></canvas>
-    <p id="status" role="status">Loading the detector…</p>
-    <ol id="steps" aria-label="Time per step" hidden>
-      <li id="preprocess"><b>Prepare</b> <span>Rust</span> <output></output></li>
-      <li id="inference"><b>Run the model</b> <span>ONNX Runtime</span> <output></output></li>
-      <li id="decode"><b>Read the boxes</b> <span>Rust</span> <output></output></li>
+  <section class="stage" aria-label="Picture" data-label="picture">
+    <div class="picture" data-sky-area>
+      <canvas id="view" width="960" height="600" role="img" aria-label="No picture yet" data-label="no-picture"></canvas>
+      <kg-sky id="sky" azimuth="-60" elevation="25"></kg-sky>
+    </div>
+    <p id="status" role="status"></p>
+    <ol id="steps" aria-label="Time per step" data-label="times" hidden>
+      <li id="preprocess"><b data-text="prepare">Prepare</b> <span>Rust</span> <output></output></li>
+      <li id="inference"><b data-text="run">Run the model</b> <span>ONNX Runtime</span> <output></output></li>
+      <li id="decode"><b data-text="read">Read the boxes</b> <span>Rust</span> <output></output></li>
     </ol>
   </section>
-  <section class="controls" aria-label="Controls">
-    <button id="sample" class="kg-button kg-button--primary" type="button" disabled>Try the sample picture</button>
-    <label class="kg-button" for="file">Choose a picture</label>
+  <section class="controls" aria-label="Controls" data-label="controls">
+    <button id="sample" class="kg-button kg-button--primary" type="button" data-text="sample" disabled>Try the sample picture</button>
+    <label class="kg-button" for="file" data-text="choose">Choose a picture</label>
     <input id="file" type="file" accept="image/*" disabled>
-    <button id="camera" class="kg-button" type="button" disabled>Start camera</button>
-    <label for="confidence">Minimum confidence <output id="confidence-value" for="confidence"></output></label>
+    <button id="camera" class="kg-button" type="button" disabled></button>
+    <label for="confidence"><span data-text="confidence">Minimum confidence</span> <output id="confidence-value" for="confidence"></output></label>
     <input id="confidence" type="range" min="0.05" max="0.95" step="0.05">
-    <label for="backend">Run the model on</label>
-    <select id="backend">
-      <option value="">Best available</option>
+    <label for="backend" data-text="backend">Run the model on</label>
+    <select id="backend" class="kg-button">
+      <option value="" data-text="best">Best available</option>
       <option value="cpu">CPU</option>
     </select>
     <p id="engine"></p>
     <table>
-      <caption>Found</caption>
-      <thead><tr><th scope="col">Object</th><th scope="col">Confidence</th></tr></thead>
+      <caption data-text="found">Found</caption>
+      <thead><tr><th scope="col" data-text="object">Object</th><th scope="col" data-text="score">Confidence</th></tr></thead>
       <tbody id="found"></tbody>
     </table>
   </section>
 </main>
 <footer>
-  <a href="../index.html">About this demo</a>
-  <a href="licenses/index.html">Licenses</a>
+  <a href="../index.html" data-page data-text="about">About this demo</a>
+  <a href="licenses/index.html" data-page data-text="licenses">Licenses</a>
 </footer>
+<script src="javascript/sky-compass.js" defer></script>
 <script type="module" src="app.mjs"></script>
 </body>
 </html>

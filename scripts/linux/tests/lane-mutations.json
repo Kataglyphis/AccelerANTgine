@@ -654,5 +654,29 @@
   "replace": "!inputs.dry-run\n",
   "test": "bash scripts/linux/tests/test-web-demo.sh",
   "why": "The stable demo is the release's, never a candidate's."
+ },
+ {
+  "id": "web-demo.untranslated",
+  "target": "Web/texts.mjs",
+  "find": "    sample: 'Beispielbild ausprobieren',\n",
+  "replace": "",
+  "test": "node --test Test/web/texts.test.mjs",
+  "why": "A text without its German would stand in English on the German page, and nobody would hear of it."
+ },
+ {
+  "id": "web-demo.reason-untranslated",
+  "target": "Web/texts.mjs",
+  "find": "    'no-webgpu': 'le navigateur n’a pas WebGPU',\n",
+  "replace": "",
+  "test": "node --test Test/web/texts.test.mjs",
+  "why": "The hub's loader names its reasons by code; a code without its French would show the English sentence."
+ },
+ {
+  "id": "web-demo.whole-language-tag",
+  "target": "Web/texts.mjs",
+  "find": ".split('-')[0]",
+  "replace": ".slice(0, 2)",
+  "test": "node --test Test/web/texts.test.mjs",
+  "why": "North Frisian is frr: two letters of it would open the French page."
  }
 ]

@@ -3,20 +3,30 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AccelerANTgine browser demo</title>
-<link rel="icon" href="data:,">
-<link rel="stylesheet" href="app/brand.css">
-<link rel="stylesheet" href="app/app.css">
+<title data-text="site-title">AccelerANTgine browser demo</title>
+<link rel="icon" type="image/svg+xml" href="app/logo.svg">
+<link rel="stylesheet" href="app/css/fonts.css">
+<link rel="stylesheet" href="app/css/brand.css">
+<link rel="stylesheet" href="app/css/app.css">
 </head>
 <body>
-<h1>AccelerANTgine browser demo</h1>
-<p>AccelerANTgine finds objects in pictures and camera frames. This page runs the same detector in your browser.</p>
-<p><a class="kg-button kg-button--primary" href="app/index.html">Open this demo</a></p>
-<h2>Two versions</h2>
+<header>
+  <a class="home" href="https://hardwareacceleratedai.jonasheinle.de/" aria-label="To the documentation" data-label="documentation"><img src="app/logo.svg" alt=""></a>
+  <h1 data-text="site-title">AccelerANTgine browser demo</h1>
+  <select id="language" class="kg-button" aria-label="Language" data-label="language">
+    <option value="de" lang="de">Deutsch</option>
+    <option value="en" lang="en">English</option>
+    <option value="fr" lang="fr">Français</option>
+  </select>
+</header>
+<p data-text="site-lead">AccelerANTgine finds objects in pictures and camera frames. This page runs the same detector in your browser.</p>
+<p><a class="kg-button kg-button--primary" href="app/index.html" data-page data-text="site-open">Open the demo</a></p>
+<h2 data-text="site-versions">Two versions</h2>
 <ul>
-  <li><a href="https://hardwareacceleratedai.jonasheinle.de/stable/app/">Stable</a>: the latest release, from <code>main</code>.</li>
-  <li><a href="https://hardwareacceleratedai.jonasheinle.de/develop/app/">Develop</a>: every push to <code>develop</code>. Newer and less tested.</li>
+  <li><a href="https://hardwareacceleratedai.jonasheinle.de/stable/app/" data-page data-text="site-stable">Stable</a><br><span data-text="site-stable-text">The latest release.</span></li>
+  <li><a href="https://hardwareacceleratedai.jonasheinle.de/develop/app/" data-page data-text="site-develop">Develop</a><br><span data-text="site-develop-text">Every new state. Newer and less tested.</span></li>
 </ul>
-<p>How it is built: <a href="https://hardwareacceleratedai.jonasheinle.de/webassembly.html">WebAssembly</a> in the documentation.</p>
+<p><a href="https://hardwareacceleratedai.jonasheinle.de/webassembly.html" data-text="site-how">How it is built</a></p>
+<script type="module" src="app/language.mjs"></script>
 </body>
 </html>

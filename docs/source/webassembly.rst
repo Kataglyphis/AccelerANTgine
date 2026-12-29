@@ -31,6 +31,22 @@ What Runs In The Browser
      - Rust, C++
      - Not in this demo; OxidANT's ``text_web`` crate runs it in OmniAccelerANT
 
+The Page
+--------
+
+``Web/`` is plain HTML, CSS and JavaScript modules: no framework, no package manager and no build step.
+
+- **Design.** Colours, buttons, the sky compass and the Roboto font are the family's own files. The build copies them from
+  the hub and its docs theme. ``Web/app.css`` holds the layout alone and names no colour. The page follows the browser's
+  light or dark mode.
+- **Languages.** English, German and French. The browser's language decides, and the menu at the top changes it. The menu
+  writes ``?lang=fr`` into the address, so a link keeps its language and the page stores nothing.
+- **Where the words are.** The HTML holds the English text, and ``Web/texts.mjs`` the German and French one by the
+  ``data-text`` key, with the messages of the script. The names of the 80 object classes come from the hub's
+  ``coco-classes.de.txt`` and ``coco-classes.fr.txt``. ``Test/web/texts.test.mjs`` fails when a language lacks a text.
+
+A technical error, such as a failed download, stands in English inside the translated sentence.
+
 Building C++ And Rust For WebAssembly
 -------------------------------------
 
@@ -58,13 +74,14 @@ Build And Check
 The folder must be new or empty. The script runs on amd64 only, as the image has ONNX Runtime Web's JavaScript there alone:
 
 1. It builds and checks the Rust module.
-2. It copies the page, the hub's ``brand.css`` and ``ort-web-loader.mjs``, and ModelANT's sample picture.
+2. It copies the page, the family's design files, ``ort-web-loader.mjs``, the object names, and ModelANT's sample picture.
 3. It stages ONNX Runtime Web and the model of ``models/models.lock``, each under a path that holds its hash.
 4. It collects the license texts of all of it, on one page.
 5. It writes ``about.json``: the version, the commit, and the detector's settings from
    ``resources/configs/inference_config.toml``.
 6. ``Test/web/demo.test.mjs`` opens the page in headless Chrome. The page must find the boxes that
-   ``Test/golden/two_cats_cpu.json`` records for the native demo: scores to 0.001 and edges to half a pixel.
+   ``Test/golden/two_cats_cpu.json`` records for the native demo: scores to 0.001 and edges to half a pixel. It also
+   opens the page as a German browser and changes the language.
 
 A site that fails the last step is never published. To see it, serve ``build-web/develop`` with the two headers below.
 
