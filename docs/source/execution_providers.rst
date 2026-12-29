@@ -35,7 +35,8 @@ key sets it from ``resources/configs/inference_config.toml`` (0 or absent keeps 
 ``--threads <n>`` overrides both. ``applied_intra_op_num_threads()`` reports what the session
 options received. ONNX Runtime may still run
 unsupported model operations on its CPU provider. DirectML sessions use sequential execution,
-disable memory patterns and serialize inference calls as required by ONNX Runtime.
+disable memory patterns and serialize inference calls as required by ONNX Runtime. MIGraphX sessions
+serialize the calls too: two threads in its first run would crash it.
 
 Profiling A Provider
 --------------------

@@ -22,6 +22,8 @@ an embedder has to change.
   AMD card are gone from `Src/`. The C ABI does not change.
 - **Added:** `ExecutionProvider::Qnn` (a Snapdragon's NPU) and `ExecutionProvider::SpacemiT` (a K3's AI cores), in C++,
   Python and the demo's `--device`. Neither has run through this library on its hardware yet.
+- **Fixed:** two threads that ran one engine on MIGraphX crashed the process, if the model has dynamic sides. An engine
+  on MIGraphX now takes one run at a time, as on DirectML.
 - **Changed:** `run_inference` borrows the caller's buffer. `run_inference_in_place` is gone; call `run_inference`.
 - **Changed:** MIGraphX keeps the compiled model in the user's cache folder, so only the first load is slow.
 - **Changed:** DNNL computes with `intra_op_num_threads` threads. It took one per physical core before.
