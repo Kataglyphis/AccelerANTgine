@@ -140,6 +140,10 @@ jobs:
       contents: read
       actions: read
     uses: Kataglyphis/ANTfrastructure/.github/workflows/gpu-promote.yml@develop
+    # The owner ships 0.0.7 without a check on an NVIDIA card; every other version needs all its receipts.
+    with:
+      untested-version: '0.0.7'
+      version-file: CMakeLists.txt
 
   # needs: every lane, so one red or cancelled lane means no tag and no release; only a dry run goes on without the promotion.
   release:
