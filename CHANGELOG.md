@@ -16,6 +16,14 @@ an embedder has to change.
 
 ## [Unreleased]
 
+## [0.0.7] - 2026-12-30
+
+### 2026-12-30 — The NVIDIA packages ran on no card
+
+- **No NVIDIA package of 0.0.7 has run on an NVIDIA card.** They are built and start on the CPU of a clean machine. The
+  owner ships this one version without that check; the next one needs it again. 0.0.6 is the last version tested on one.
+- The AMD packages run on an RX 9070 XT before this version goes to `main`: DirectML on Windows, MIGraphX on Linux.
+
 ### 2026-12-29 — One ONNX Runtime session, in Rust
 
 - `OnnxInferenceEngine` runs OxidANT's session. The C++ session, the plugin registration and the checks of a CUDA and an
