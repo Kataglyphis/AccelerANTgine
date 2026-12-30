@@ -26,10 +26,10 @@ if [[ $device != cpu ]]; then
   printf '%s %s\n' "${KATAGLYPHIS_BUNDLED_GLIBC:-host}" "$device" >>"$PROOF_DIR/modes"
   case "${BAD_PLUGIN:-}" in
     cpu) echo 'Output 0 shape: [1, 300, 6] (1800 elements)'; exit 0 ;;
-    fallback) echo "[accelerantgine:error] $provider from $module cannot run: no card" >&2; exit 0 ;;
-    image) echo "[accelerantgine:error] $provider from /image/lib/$name cannot run: no card" >&2 ;;
+    fallback) echo "[accelerantgine:error] $provider failed to register: $module: no card" >&2; exit 0 ;;
+    image) echo "[accelerantgine:error] $provider failed to register: /image/lib/$name: no card" >&2 ;;
     silent) ;;
-    *) echo "[accelerantgine:error] $provider from $module cannot run: Failed to load library $module with error: vendor.so: cannot open shared object file" >&2 ;;
+    *) echo "[accelerantgine:error] $provider failed to register: $module: Failed to load library $module with error: vendor.so: cannot open shared object file" >&2 ;;
   esac
   exit 1
 fi

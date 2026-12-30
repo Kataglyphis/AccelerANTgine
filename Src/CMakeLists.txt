@@ -83,6 +83,7 @@ corrosion_add_cxxbridge(
   kataglyphis_accel_bridge
   FILES
   diagnostics.rs
+  session.rs
   text.rs
   vision.rs
 )

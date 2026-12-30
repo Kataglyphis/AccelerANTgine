@@ -225,9 +225,9 @@ void BM_OnnxRunInferenceInPlace(benchmark::State &state)
     auto input = float_input(static_cast<std::size_t>(elements));
     const inference::TensorShape shape{ { 1, static_cast<std::size_t>(elements) } };
     for ([[maybe_unused]] const auto iteration : state) {
-        auto result = engine.run_inference_in_place(input, shape, "X");
+        auto result = engine.run_inference(input, shape, "X");
         if (!result) {
-            fail_benchmark(state, "run_inference_in_place failed");
+            fail_benchmark(state, "run_inference failed");
             break;
         }
         benchmark::DoNotOptimize(result);

@@ -6,9 +6,11 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
+#include <filesystem>
 #include <fstream>
 #include <map>
 #include <string>
+#include <system_error>
 #include <thread>
 
 namespace {
@@ -88,11 +90,18 @@ auto create_ep(OrtEpFactory *,
     // CUDA's module takes the card from here, not from the option.
     const char *card = device_count == 0 ? nullptr : api->GetKeyValue(metadata[0], card_key);
     if (card != nullptr) { seen += std::string(" ") + card_key + "=" + card; }
+    // AMD's module keeps its compiled models in cache_dir, a folder whose name each run of the tests changes.
+    if (const auto cache = options.find("cache_dir"); cache != options.end() && !is_cuda()) {
+        std::error_code ignored;
+        cache->second = std::filesystem::is_directory(cache->second, ignored) ? "a-folder" : "no-folder";
+    }
     for (const auto &[key, value] : options) { seen += " " + key + "=" + value; }
     if (const char *log = std::getenv("KATAGLYPHIS_STUB_EP_LOG")) { std::ofstream(log, std::ios::app) << seen << "\n"; }
     if (device_count > 1) { return refuse("the stand-in plugin, as AMD's, takes a single device"); }
     for (const auto &[key, value] : options) {
-        if (key != "device_id") { return refuse("Unknown provider option: " + key); }
+        if (key != "device_id" && (key != "cache_dir" || is_cuda())) {
+            return refuse("Unknown provider option: " + key);
+        }
     }
     if (const char *failure = std::getenv("KATAGLYPHIS_STUB_EP_FAILURE")) { return refuse(failure); }
     *ep = new StubEp;

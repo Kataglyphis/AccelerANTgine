@@ -68,13 +68,15 @@ Each rule's why: [`engineering_notes.md`](docs/source/engineering_notes.md), unl
 - The C API (`Src/kataglyphis_c_api.h`, `kataglyphis_export.h`) is the ABI. Append to `kataglyphis_text_options`, guard by `struct_size`, update the `Test/compile` asserts ([text generation](docs/source/text_generation.rst)).
 - Note every C ABI change in `CHANGELOG.md`.
 - A missing execution provider is `ProviderUnavailable`, never a silent CPU session.
-- `third_party/ANTfrastructure/shared/native/ort_plugin_eps.hpp` is the plugin policy, CUDA and MIGraphX. Register each once, never unregister it.
+- OxidANT's `crates/ort` registers the plugin modules by the hub's policy. Never register one from `Src/`.
+- Call `name_linked_runtime()` before Rust loads ONNX Runtime.
 - Edit the COCO names in the hub. Quote every pipeline path with `quote_pipeline_value`.
 - Log from `Src/` through `kataglyphis::log`; never `g_print`, `printf` or `std::cout`.
 - ONNX Runtime is required and must be the family's chain build; never add a fallback or a download hint.
 - Rust is in every build; never add a switch or a Rust-less preset.
-- Never write a feature twice. [Text generation](docs/source/text_generation.rst) and the
-  [detector's maths](docs/source/inference_preprocessing.rst) are OxidANT's; `Src/` only adapts them.
+- Never write a feature twice. [Text generation](docs/source/text_generation.rst), the
+  [detector's maths](docs/source/inference_preprocessing.rst) and the [ONNX Runtime session](docs/source/execution_providers.rst)
+  are OxidANT's; `Src/` only adapts them.
 - Treat `.ixx` files as C++ sources in every tool that globs sources.
 - Keep `nlohmann_json_modules` and `tomlplusplus_modules` PIC.
 - Use the compiler's own LLVM tools, such as the `clang-tidy.exe` beside `CMAKE_CXX_COMPILER`.

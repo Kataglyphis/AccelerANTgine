@@ -9,7 +9,8 @@ Choosing A Provider
 
 The library API defaults to CPU. Embedders can choose ``ExecutionProvider::Cuda`` for NVIDIA,
 ``ExecutionProvider::MigraphX`` for AMD on Linux, ``ExecutionProvider::DirectML`` for a
-DirectX 12 GPU on Windows, or the CPU providers ``ExecutionProvider::Xnnpack`` and
+DirectX 12 GPU on Windows, ``ExecutionProvider::Qnn`` or ``ExecutionProvider::SpacemiT`` for an NPU
+(see below), or the CPU providers ``ExecutionProvider::Xnnpack`` and
 ``ExecutionProvider::Dnnl`` in either ``SessionConfig`` or ``YoloConfig``. The Python bindings
 expose these values as ``ExecutionProvider``, the one enum the detector and the text generator share,
 with ``execution_provider`` and ``device_id`` fields.
@@ -19,22 +20,23 @@ The existing ``enable_cuda`` field remains supported. A conflicting provider and
 negative device ID fails initialization with ``SessionCreationFailed``. A provider the loaded ONNX
 Runtime was not built with, or one it lists but cannot load, fails with ``ProviderUnavailable``
 and ``OnnxInferenceEngine::provider_error()`` holds ONNX Runtime's reason; ``provider_available()``
-asks the runtime first. CUDA and MIGraphX are plugin modules: for them ``provider_available()`` says
+asks the runtime first. CUDA, MIGraphX and the two NPUs are plugin modules: for them ``provider_available()`` says
 whether the module is on disk, and a missing module, a failed registration or a device the plugin does
 not offer is ``ProviderUnavailable`` as well (see below).
 The chain ONNX Runtime in ``:latest`` builds XNNPACK on every architecture,
-so ``xnnpack`` runs on amd64 and arm64. It lists DNNL on amd64 only, and the image ships no
-``libdnnl.so.3``, so ``dnnl`` is ``ProviderUnavailable`` on both (``BACKLOG.md``).
+so ``xnnpack`` runs on amd64 and arm64. It builds DNNL on amd64 only, and a host without oneDNN's
+library (``libdnnl.so.3``, on Windows ``dnnl.dll``) answers ``ProviderUnavailable``.
 A process that finds ``libonnxruntime.so.1`` through ``/opt/opencv5/lib`` cannot load any
 provider library either: ONNX Runtime looks for them beside the path it was loaded from.
 
 ``SessionConfig::intra_op_num_threads`` (``YoloConfig`` too) sets ONNX Runtime's intra-op thread
-count, and XNNPACK's own pool gets the same number. The ``[model]`` table's ``intra_op_threads``
+count, and the pools of XNNPACK and DNNL get the same number. The ``[model]`` table's ``intra_op_threads``
 key sets it from ``resources/configs/inference_config.toml`` (0 or absent keeps 4), and the demo's
 ``--threads <n>`` overrides both. ``applied_intra_op_num_threads()`` reports what the session
 options received. ONNX Runtime may still run
 unsupported model operations on its CPU provider. DirectML sessions use sequential execution,
-disable memory patterns and serialize inference calls as required by ONNX Runtime.
+disable memory patterns and serialize inference calls as required by ONNX Runtime. MIGraphX sessions
+serialize the calls too: two threads in its first run would crash it.
 
 Profiling A Provider
 --------------------
@@ -44,8 +46,8 @@ locked model as described in ``models/README.md``, then run, for example::
 
    AccelerANTgine_demo --onnx-only --model models/deim_dfine_n_coco.onnx --device cuda --device-id 0 --profile ort-profile
 
-Use ``directml`` on Windows AMD GPUs, ``migraphx`` on Linux AMD GPUs, or ``xnnpack`` and ``dnnl``
-for the CPU providers. The demo reads its model path, output layout and detector settings from a ``[model]`` table:
+Use ``directml`` on Windows AMD GPUs, ``migraphx`` on Linux AMD GPUs, ``qnn`` or ``spacemit`` on an NPU, or
+``xnnpack`` and ``dnnl`` for the CPU providers. The demo reads its model path, output layout and detector settings from a ``[model]`` table:
 the shipped ``resources/configs/inference_config.toml``, compiled in, or the file ``--config <toml>`` names.
 ``output_layout`` takes ``auto`` or a ``kataglyphis.output`` metadata name (``xyxy_score_class``,
 ``cxcywh_objectness_scores``, ``cxcywh_scores_by_anchor``); an unknown name fails. A packaged demo
@@ -123,13 +125,15 @@ built into ONNX Runtime; the ``:latest-rocm`` image carries no other.
 - **Where the module is looked for:** ``$ORT_AMDGPU_EP_ROOT/lib/libmigraphx-ep.so`` when that variable
   is not empty (``:latest-rocm`` sets it; every other image sets it to nothing); a root without the module
   is an error, never a fallback. With the variable empty: beside the loaded ONNX Runtime file, where a
-  package carries it. The policy is the hub's ``ort_plugin_eps.hpp``.
+  package carries it. The policy is the hub's; OxidANT carries it out.
 - **Registration:** once per process, under the name ``MIGraphX``. AMD's module takes that name as its
   own, so a session and its profile say ``MIGraphX``, no longer ``MIGraphXExecutionProvider``. The
   registration stays until the process ends. When another library of the process has registered that
   name in the same ONNX Runtime, the engine uses its devices and does not register again.
 - **The session:** one device the plugin offers and the option ``device_id``; ``--device-id N`` is the
   N-th offered device. The plugin has no memory-limit option.
+- **The first load** compiles the model for the card, which can take ten minutes. The result stays in the user's
+  cache folder, in ``kataglyphis/migraphx``, so a later load is quick. OxidANT's apps use the same folder.
 - **Before it registers,** the engine copies a few bytes to the selected GPU; after 30 seconds without
   an answer the request fails.
 - **What fails:** a missing module, a registration that fails (the module needs the host's ROCm and
@@ -138,6 +142,19 @@ built into ONNX Runtime; the ``:latest-rocm`` image carries no other.
   does not become a CPU session. Which operators the plugin then takes is what a profile from a card shows.
 
 The packages of 0.0.6 ran on an RX 9070 XT: all model operators ran there, and the detections match the CPU's.
+
+NPUs
+----
+
+Two NPUs have a plugin too. No package of ours carries one, and this library has not run on either yet. OxidANT's
+session, the same code, ran on a Snapdragon X under Windows, and nowhere on a K3.
+
+- ``qnn`` is the NPU of a Snapdragon, on arm64 Windows and Linux. The module is Qualcomm's, below ``$ORT_QNN_EP_ROOT``
+  or beside ONNX Runtime.
+- ``spacemit`` is the AI cores of a SpacemiT K3, on riscv64 Linux. The module is SpacemiT's, below
+  ``$ORT_SPACEMIT_EP_ROOT`` or beside ONNX Runtime.
+
+A machine has one NPU, so only ``device_id`` 0 is valid. Everywhere else both are ``ProviderUnavailable``.
 For a local investigation on AMD hardware, run:
 
 .. code-block:: sh

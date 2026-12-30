@@ -88,8 +88,8 @@ the Flatpak and the Windows install proof get the list of exactly what they pack
   of ``kataglyphis_accel_bridge``'s Cargo graph offline. The reviewed policy is OxidANT's,
   ``third_party/OxidANT/packaging/cargo-license-policy.json``. The graph includes the build-time ``cxx``
   macro crates, so the list is conservative. Every build also runs the collector
-  (``cmake/CargoLicenses.cmake``). A GPU, window, async, media or ONNX crate fails it. So does a
-  graph over the reviewed budget.
+  (``cmake/CargoLicenses.cmake``). A GPU, window, async or media crate fails it. So does a second
+  ONNX engine. So does a graph over the reviewed budget.
 
 **The step fails the install** when a shipped binary matches neither the project, the inventory nor
 a Debian package, when a text is missing or empty, or when a version variable is undefined.

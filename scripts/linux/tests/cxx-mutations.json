@@ -80,44 +80,36 @@
   "why": "A quote in a file name cannot end the pipeline string's quotes early."
  },
  {
-  "id": "cxx.plugin-cuda-row-removed",
-  "target": "Src/ort_plugin.hpp",
-  "find": "    std::pair{ Provider::Cuda, antfrastructure::ort_plugins::cuda },\n",
+  "id": "cxx.linked-runtime-unnamed",
+  "target": "Src/linked_runtime.hpp",
+  "find": "        return !path.empty()\n",
+  "replace": "        return path.empty()\n",
+  "test": "bash scripts/linux/cxx-mutation-test.sh '^(OnnxEngine|OrtPlugin)\\.'",
+  "why": "OxidANT would search for an ONNX Runtime and load a second one beside the linked one."
+ },
+ {
+  "id": "cxx.session-refused-config-keeps-the-model",
+  "target": "Src/onnx_inference_engine.cpp",
+  "find": "        impl_->session = bridge::new_session();\n",
   "replace": "",
   "test": "bash scripts/linux/cxx-mutation-test.sh '^(OnnxEngine|OrtPlugin)\\.'",
-  "why": "Without its row CUDA is asked for by name, and the NVIDIA images' module has no entry for that."
+  "why": "A refused configuration must not leave the model before running."
  },
  {
-  "id": "cxx.plugin-cuda-kernel-probe-skipped",
+  "id": "cxx.session-output-type-misnamed",
   "target": "Src/onnx_inference_engine.cpp",
-  "find": "            if (provider != ExecutionProvider::Cuda) { return {}; }\n",
-  "replace": "            if (provider != ExecutionProvider::Cpu) { return {}; }\n",
+  "find": "            return OnnxError::InvalidOutputType;\n",
+  "replace": "            return OnnxError::InferenceFailed;\n",
   "test": "bash scripts/linux/cxx-mutation-test.sh '^(OnnxEngine|OrtPlugin)\\.'",
-  "why": "A card without a CUDA kernel is named before the model loads, not at its first node."
+  "why": "A model whose output is no float tensor is another mistake than a run that failed."
  },
  {
-  "id": "cxx.plugin-empty-variable-named",
+  "id": "cxx.session-reason-dropped",
   "target": "Src/onnx_inference_engine.cpp",
-  "find": "plugin.root_variable.empty() ? std::string{} : ",
-  "replace": "",
+  "find": ".reason = std::string(opened.reason) };",
+  "replace": ".reason = {} };",
   "test": "bash scripts/linux/cxx-mutation-test.sh '^(OnnxEngine|OrtPlugin)\\.'",
-  "why": "CUDA's plugin has no root variable, and a message about an empty name helps nobody."
- },
- {
-  "id": "cxx.cuda-probe-plugin-text",
-  "target": "Src/cuda_probe.hpp",
-  "find": "!antfrastructure::ort_plugins::lacks_cuda_kernel(run_error)",
-  "replace": "run_error.find(\"cudaErrorNoKernelImageForDevice\") == std::string_view::npos",
-  "test": "bash scripts/linux/cxx-mutation-test.sh '^(CudaProbe|OrtPlugin)\\.'",
-  "why": "The CUDA plugin's error does not hold the error's name, only CUDA's sentence."
- },
- {
-  "id": "cxx.cuda-probe-error-name",
-  "target": "Src/cuda_probe.hpp",
-  "find": "!antfrastructure::ort_plugins::lacks_cuda_kernel(run_error)",
-  "replace": "run_error.find(\"no kernel image is available\") == std::string_view::npos",
-  "test": "bash scripts/linux/cxx-mutation-test.sh '^(CudaProbe|OrtPlugin)\\.'",
-  "why": "The error's name alone also says that the card has no kernel."
+  "why": "provider_error says what was looked for and where, which the code alone does not."
  },
  {
   "id": "cxx.text-cuda-plugin-unregistered",

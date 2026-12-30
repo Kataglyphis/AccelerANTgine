@@ -69,7 +69,7 @@ for mode in host bundled; do
   [[ -n "$plugin" ]] || continue
   # A clean host has no GPU runtime: the named device must fail on the packaged module and never run on the CPU.
   if (cd "$work" && "${args[@]}" "$demo" --onnx-only "${model_args[@]}" --device "$device") >"$work/$mode-gpu.log" 2>&1 ||
-    ! grep -Fq "$provider from $plugin cannot run: " "$work/$mode-gpu.log"; then
+    ! grep -Fq "$provider failed to register: $plugin: " "$work/$mode-gpu.log"; then
     cat "$work/$mode-gpu.log" >&2
     echo "The $mode runtime did not refuse $device on its packaged plugin module" >&2
     exit 1
