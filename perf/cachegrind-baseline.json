@@ -192,192 +192,192 @@
     },
     "x64-clang": {
       "BM_DetectFrame": {
-        "instructions": 1139241438,
+        "instructions": 1138398112,
         "runs": [
           {
-            "cpu_model": "AMD EPYC 7763 64-Core Processor",
-            "instructions": 1139241438,
-            "run_id": "48139689260"
-          },
-          {
             "cpu_model": "AMD EPYC 9V74 80-Core Processor",
-            "instructions": 1139241530,
-            "run_id": "48139927254"
-          },
-          {
-            "cpu_model": "AMD EPYC 7763 64-Core Processor",
-            "instructions": 1139241403,
-            "run_id": "48139935780"
+            "instructions": 1138398096,
+            "run_id": "52673868909"
           },
           {
             "cpu_model": "AMD EPYC 9V45 96-Core Processor",
-            "instructions": 1139241437,
-            "run_id": "48139942066"
+            "instructions": 1138398112,
+            "run_id": "52673869087"
           },
           {
             "cpu_model": "AMD EPYC 7763 64-Core Processor",
-            "instructions": 1139241465,
-            "run_id": "48147498087"
+            "instructions": 1138398126,
+            "run_id": "52673869106"
+          },
+          {
+            "cpu_model": "Intel(R) Xeon(R) 6975P-C",
+            "instructions": 1138397166,
+            "run_id": "52673869107"
+          },
+          {
+            "cpu_model": "AMD EPYC 9V45 96-Core Processor",
+            "instructions": 1138398117,
+            "run_id": "52673869190"
           }
         ],
-        "spread": 1.1147768661132566e-07
+        "spread": 8.43290224992924e-07
       },
       "BM_OnnxRunInferenceInPlace": {
-        "instructions": 1479917,
+        "instructions": 1479587,
         "runs": [
           {
-            "cpu_model": "AMD EPYC 7763 64-Core Processor",
-            "instructions": 1479917,
-            "run_id": "48139689260"
-          },
-          {
             "cpu_model": "AMD EPYC 9V74 80-Core Processor",
-            "instructions": 1479942,
-            "run_id": "48139927254"
-          },
-          {
-            "cpu_model": "AMD EPYC 7763 64-Core Processor",
-            "instructions": 1479905,
-            "run_id": "48139935780"
+            "instructions": 1479587,
+            "run_id": "52673868909"
           },
           {
             "cpu_model": "AMD EPYC 9V45 96-Core Processor",
-            "instructions": 1484302,
-            "run_id": "48139942066"
+            "instructions": 1479603,
+            "run_id": "52673869087"
           },
           {
             "cpu_model": "AMD EPYC 7763 64-Core Processor",
-            "instructions": 1479874,
-            "run_id": "48147498087"
+            "instructions": 1479642,
+            "run_id": "52673869106"
+          },
+          {
+            "cpu_model": "Intel(R) Xeon(R) 6975P-C",
+            "instructions": 1479258,
+            "run_id": "52673869107"
+          },
+          {
+            "cpu_model": "AMD EPYC 9V45 96-Core Processor",
+            "instructions": 1479583,
+            "run_id": "52673869190"
           }
         ],
-        "spread": 0.002992059689833957
+        "spread": 0.00025953188288353437
       },
       "BM_PreprocessFrame": {
-        "instructions": 9734135,
+        "instructions": 8900007,
         "runs": [
           {
-            "cpu_model": "AMD EPYC 7763 64-Core Processor",
-            "instructions": 9734135,
-            "run_id": "48139689260"
-          },
-          {
             "cpu_model": "AMD EPYC 9V74 80-Core Processor",
-            "instructions": 9734085,
-            "run_id": "48139927254"
-          },
-          {
-            "cpu_model": "AMD EPYC 7763 64-Core Processor",
-            "instructions": 9734148,
-            "run_id": "48139935780"
+            "instructions": 8899983,
+            "run_id": "52673868909"
           },
           {
             "cpu_model": "AMD EPYC 9V45 96-Core Processor",
-            "instructions": 9734103,
-            "run_id": "48139942066"
+            "instructions": 8900017,
+            "run_id": "52673869087"
           },
           {
             "cpu_model": "AMD EPYC 7763 64-Core Processor",
-            "instructions": 9734203,
-            "run_id": "48147498087"
+            "instructions": 8900007,
+            "run_id": "52673869106"
+          },
+          {
+            "cpu_model": "Intel(R) Xeon(R) 6975P-C",
+            "instructions": 8900022,
+            "run_id": "52673869107"
+          },
+          {
+            "cpu_model": "AMD EPYC 9V45 96-Core Processor",
+            "instructions": 8899953,
+            "run_id": "52673869190"
           }
         ],
-        "spread": 1.21222892429579e-05
+        "spread": 7.752802891053905e-06
       }
     },
     "x64-gcc": {
       "BM_DetectFrame": {
-        "instructions": 1140012913,
+        "instructions": 1138402322,
         "runs": [
           {
-            "cpu_model": "AMD EPYC 9V74 80-Core Processor",
-            "instructions": 1140012949,
-            "run_id": "48128637829"
+            "cpu_model": "AMD EPYC 7763 64-Core Processor",
+            "instructions": 1138402318,
+            "run_id": "52673868909"
           },
           {
-            "cpu_model": "AMD EPYC 9V45 96-Core Processor",
-            "instructions": 1140012905,
-            "run_id": "48139689260"
+            "cpu_model": "Intel(R) Xeon(R) 6975P-C",
+            "instructions": 1138396874,
+            "run_id": "52673869087"
           },
           {
             "cpu_model": "AMD EPYC 7763 64-Core Processor",
-            "instructions": 1140012924,
-            "run_id": "48139927254"
+            "instructions": 1138402375,
+            "run_id": "52673869106"
           },
           {
             "cpu_model": "AMD EPYC 9V74 80-Core Processor",
-            "instructions": 1140012897,
-            "run_id": "48139935780"
+            "instructions": 1138402384,
+            "run_id": "52673869107"
           },
           {
             "cpu_model": "AMD EPYC 9V74 80-Core Processor",
-            "instructions": 1140012913,
-            "run_id": "48139942066"
+            "instructions": 1138402322,
+            "run_id": "52673869190"
           }
         ],
-        "spread": 4.561351841459361e-08
+        "spread": 4.840116620914622e-06
       },
       "BM_OnnxRunInferenceInPlace": {
-        "instructions": 1479635,
+        "instructions": 1479612,
         "runs": [
           {
-            "cpu_model": "AMD EPYC 9V74 80-Core Processor",
-            "instructions": 1481159,
-            "run_id": "48128637829"
+            "cpu_model": "AMD EPYC 7763 64-Core Processor",
+            "instructions": 1479615,
+            "run_id": "52673868909"
           },
           {
-            "cpu_model": "AMD EPYC 9V45 96-Core Processor",
-            "instructions": 1478124,
-            "run_id": "48139689260"
+            "cpu_model": "Intel(R) Xeon(R) 6975P-C",
+            "instructions": 1483905,
+            "run_id": "52673869087"
           },
           {
             "cpu_model": "AMD EPYC 7763 64-Core Processor",
-            "instructions": 1479635,
-            "run_id": "48139927254"
+            "instructions": 1479588,
+            "run_id": "52673869106"
           },
           {
             "cpu_model": "AMD EPYC 9V74 80-Core Processor",
-            "instructions": 1479591,
-            "run_id": "48139935780"
+            "instructions": 1479612,
+            "run_id": "52673869107"
           },
           {
             "cpu_model": "AMD EPYC 9V74 80-Core Processor",
-            "instructions": 1479646,
-            "run_id": "48139942066"
+            "instructions": 1479566,
+            "run_id": "52673869190"
           }
         ],
-        "spread": 0.0020511815413936543
+        "spread": 0.0029325255539965882
       },
       "BM_PreprocessFrame": {
-        "instructions": 10537936,
+        "instructions": 8900021,
         "runs": [
           {
-            "cpu_model": "AMD EPYC 9V74 80-Core Processor",
-            "instructions": 10537926,
-            "run_id": "48128637829"
+            "cpu_model": "AMD EPYC 7763 64-Core Processor",
+            "instructions": 8900070,
+            "run_id": "52673868909"
           },
           {
-            "cpu_model": "AMD EPYC 9V45 96-Core Processor",
-            "instructions": 10537984,
-            "run_id": "48139689260"
+            "cpu_model": "Intel(R) Xeon(R) 6975P-C",
+            "instructions": 8900017,
+            "run_id": "52673869087"
           },
           {
             "cpu_model": "AMD EPYC 7763 64-Core Processor",
-            "instructions": 10537936,
-            "run_id": "48139927254"
+            "instructions": 8900024,
+            "run_id": "52673869106"
           },
           {
             "cpu_model": "AMD EPYC 9V74 80-Core Processor",
-            "instructions": 10537923,
-            "run_id": "48139935780"
+            "instructions": 8900021,
+            "run_id": "52673869107"
           },
           {
             "cpu_model": "AMD EPYC 9V74 80-Core Processor",
-            "instructions": 10537960,
-            "run_id": "48139942066"
+            "instructions": 8899958,
+            "run_id": "52673869190"
           }
         ],
-        "spread": 5.788609837827825e-06
+        "spread": 1.2584239969770858e-05
       }
     }
   },
