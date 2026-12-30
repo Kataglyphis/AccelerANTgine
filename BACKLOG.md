@@ -40,7 +40,8 @@ says what each means). Effort S/M/L, impact ★ … ★★★.
   Done when every lane builds both wheels from the image's interpreters and passes
   `Test/python` on each, Windows arm64 on the `windows-11-arm` device.
 
-- [ ] **Four GPU cases are unproven** (S, ★★). The four GPU packages of 0.0.6 passed on an RTX 2080 and an RX 9070 XT.
+- [ ] **Four GPU cases are unproven** (S, ★★). The NVIDIA packages of 0.0.6 passed on an RTX 2080,
+  those of 0.0.7 ran on no card, and the AMD packages of 0.0.7 passed on an RX 9070 XT.
   Open: `--device-id 1` on a host with two cards, a card without a kernel, the text generator with `Cuda`, and DirectML
   on an NVIDIA card.
 

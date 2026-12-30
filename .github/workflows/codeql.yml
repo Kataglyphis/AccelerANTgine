@@ -23,5 +23,5 @@ jobs:
       actions: read
     uses: Kataglyphis/ANTfrastructure/.github/workflows/codeql.yml@develop
     with:
-      # The languages GitHub's default setup analysed here.
-      languages: "actions c-cpp python rust"
+      # The Rust is OxidANT's, which analyses it; the JavaScript is the web demo.
+      languages: "actions c-cpp javascript-typescript python"

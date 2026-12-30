@@ -53,7 +53,7 @@ Files are kebab-case, one per platform and arch, with display names `<Platform> 
 | `on-request.yml` | Starts the lanes a commit message's `[ci <lane>]` asks for |
 | `nightly.yml` | Tier 2 through the hub's `nightly-gate.yml`, ending in the `Nightly verdict` job |
 | `release.yml` | By hand on `develop`: a release candidate. Every push to `main`, with the stable browser demo at the end |
-| `codeql.yml` | The hub's reusable CodeQL workflow for `actions`, `c-cpp`, `python` and `rust`: Sundays at 04:07 UTC, every push to `main` and by hand |
+| `codeql.yml` | The hub's reusable CodeQL workflow for `actions`, `c-cpp`, `javascript-typescript` and `python`: Sundays at 04:07 UTC, every push to `main` and by hand |
 | `mutations.yml`, `cxx-mutations.yml`, `fuzz.yml` | The mutation and fuzzing lanes below |
 | `docs-linkcheck.yml` | Sphinx's external link check, Mondays and by hand |
 | `web-demo.yml` | Builds the browser demo, checks it in Chrome and publishes it from `develop` ([how](webassembly.rst)) |

@@ -31,8 +31,9 @@ provider library either: ONNX Runtime looks for them beside the path it was load
 
 ``SessionConfig::intra_op_num_threads`` (``YoloConfig`` too) sets ONNX Runtime's intra-op thread
 count, and the pools of XNNPACK and DNNL get the same number. The ``[model]`` table's ``intra_op_threads``
-key sets it from ``resources/configs/inference_config.toml`` (0 or absent keeps 4), and the demo's
-``--threads <n>`` overrides both. ``applied_intra_op_num_threads()`` reports what the session
+key sets it from ``resources/configs/inference_config.toml``, and the demo's ``--threads <n>`` overrides both.
+Without either, or with 0 in the file, a session takes one thread less than the usable CPUs, at least 1 and at
+most 8. ``applied_intra_op_num_threads()`` reports what the session
 options received. ONNX Runtime may still run
 unsupported model operations on its CPU provider. DirectML sessions use sequential execution,
 disable memory patterns and serialize inference calls as required by ONNX Runtime. MIGraphX sessions
@@ -114,6 +115,7 @@ CUDA is ONNX Runtime's own plugin execution provider. The NVIDIA images carry no
   ``provider_error()`` and the log.
 
 The packages of 0.0.6 ran on an RTX 2080: all model operators ran there, and the detections match the CPU's.
+Those of 0.0.7 ran on no card.
 
 MIGraphX On Linux
 -----------------
@@ -141,7 +143,7 @@ built into ONNX Runtime; the ``:latest-rocm`` image carries no other.
   ``provider_error()`` and the log name the paths looked at and ONNX Runtime's reason. Such a request
   does not become a CPU session. Which operators the plugin then takes is what a profile from a card shows.
 
-The packages of 0.0.6 ran on an RX 9070 XT: all model operators ran there, and the detections match the CPU's.
+The packages of 0.0.7 ran on an RX 9070 XT: all model operators ran there, and the detections match the CPU's.
 
 NPUs
 ----
