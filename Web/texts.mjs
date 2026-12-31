@@ -163,6 +163,7 @@ export const REASONS = {
     'adapter-error': 'die Anfrage nach dem WebGPU-Adapter ist fehlgeschlagen',
     'adapter-timeout': 'der WebGPU-Adapter hat nicht rechtzeitig geantwortet',
     requested: 'so ausgewählt',
+    webnn: 'WebNN ist ausgewählt, und der Browser hat einen Kontext dafür geliefert',
   },
   fr: {
     'jspi-webgpu': 'WebAssembly JSPI est disponible et un adaptateur WebGPU a répondu',
@@ -173,6 +174,7 @@ export const REASONS = {
     'adapter-error': 'la demande d’un adaptateur WebGPU a échoué',
     'adapter-timeout': 'l’adaptateur WebGPU n’a pas répondu à temps',
     requested: 'selon votre choix',
+    webnn: 'WebNN est choisi et le navigateur a fourni un contexte pour cela',
   },
 };
 
