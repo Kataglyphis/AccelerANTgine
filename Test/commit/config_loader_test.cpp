@@ -40,7 +40,7 @@ TEST(WebRtcConfig, DefaultsPointAtALocalSignallingServer)
 {
     const auto config = cfg::get_default_webrtc_config();
     EXPECT_EQ(config.signaling_server_url, "ws://127.0.0.1:8443");
-    EXPECT_EQ(config.stun_servers, (std::vector<std::string>{ "stun://stun.l.google.com:19302" }));
+    EXPECT_TRUE(config.stun_servers.empty());
     EXPECT_TRUE(config.turn_servers.empty());
     EXPECT_EQ(config.video.default_width, 1280U);
     EXPECT_EQ(config.video.default_height, 720U);
@@ -64,7 +64,6 @@ TEST(WebRtcConfig, EmptyObjectKeepsTheStructDefaultsWithoutStun)
     ASSERT_TRUE(config.has_value());
     EXPECT_EQ(config->signaling_server_url, "ws://127.0.0.1:8443");
     EXPECT_EQ(config->video.default_width, 1280U);
-    // Unlike get_default_webrtc_config(), parsing starts from no STUN server.
     EXPECT_TRUE(config->stun_servers.empty());
 }
 

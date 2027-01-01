@@ -194,9 +194,9 @@ auto webrtc_pipeline_description(const StreamConfig &config) -> std::string
     }
     constexpr std::uint64_t bits_per_kilobit = 1000;
     ss << " start-bitrate=" << (std::uint64_t{ config.bitrate_kbps } * bits_per_kilobit);
+    // webrtcsink asks a Google server unless the property is NULL.
     ss << " stun-server="
-       << quote_pipeline_value(
-            config.stun_servers.empty() ? std::string{ kDefaultStunServer } : config.stun_servers.front());
+       << (config.stun_servers.empty() ? std::string{ "NULL" } : quote_pipeline_value(config.stun_servers.front()));
     if (!config.turn_servers.empty()) {
         ss << " turn-servers=" << quote_pipeline_value(value_array(config.turn_servers));
     }
