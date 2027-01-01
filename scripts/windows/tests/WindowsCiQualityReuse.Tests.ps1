@@ -4,18 +4,18 @@
 Describe 'Windows CI quality reuse' {
     BeforeAll {
         $workflows = Join-Path $PSScriptRoot '../../../.github/workflows'
-        $script:quality = Get-Content -Raw -LiteralPath (Join-Path $workflows 'powershell-quality.yml')
+        $script:quality = Get-Content -Raw -LiteralPath (Join-Path $workflows 'lint-gates.yml')
         $script:lane = Get-Content -Raw -LiteralPath (Join-Path $workflows 'windows-x64.yml')
     }
 
-    It 'calls the reusable PowerShell quality workflow' {
-        ($script:quality -match 'uses: Kataglyphis/ANTfrastructure/\.github/workflows/powershell-quality\.yml@develop') | Should -Be $true
+    It 'calls the reusable lint workflow' {
+        ($script:quality -match 'uses: Kataglyphis/ANTfrastructure/\.github/workflows/lint-gates\.yml@develop') | Should -Be $true
     }
 
-    It 'retains the scripts scope and advisory analyzer policy' {
-        ($script:quality -match 'lint-path: scripts') | Should -Be $true
-        ($script:quality -match 'analyzer-strict: \$\{\{ inputs\.strict == true \}\}') | Should -Be $true
-        ($script:quality -match '(?s)strict:.*?type: boolean\s+default: false') | Should -Be $true
+    It 'checks the PowerShell under scripts, strict on complexity and advisory on the analyzer' {
+        ($script:quality -match '(?m)^\s+powershell-path: scripts\s*$') | Should -Be $true
+        ($script:quality -match '(?m)^\s+powershell-analyzer-strict: false\s*$') | Should -Be $true
+        ($script:quality -notmatch 'powershell-strict:') | Should -Be $true
     }
 
     It 'does not install Gallery modules directly in the lane' {

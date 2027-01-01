@@ -44,7 +44,7 @@ reuse the hub first, one-line why-comments, `rg`, PRs against `develop`, Renovat
 
 Builds are supported only against the recorded submodule gitlinks.
 `git submodule update --checkout --recursive` restores every pin. If you want a drifted submodule,
-update the gitlink and fix the fallout in the same change. `submodule-pins.yml` checks the pins, not
+update the gitlink and fix the fallout in the same change. `lint-gates.yml` checks the pins, not
 the couplings below.
 
 - The hub's `FamilyDependencies.cmake` pins Abseil; keep it at or above the `absl_TAG` of
@@ -66,7 +66,7 @@ Each rule's why: [`engineering_notes.md`](docs/source/engineering_notes.md), unl
 - Append new error enum values, and export them in the Python bindings.
 - Keep asynchronous errors observable: `last_error()`, `set_error_callback`, `has_ended()`, `stream_error()`.
 - The C API (`Src/kataglyphis_c_api.h`, `kataglyphis_export.h`) is the ABI. Append to `kataglyphis_text_options`, guard by `struct_size`, update the `Test/compile` asserts ([text generation](docs/source/text_generation.rst)).
-- Note every C ABI change in `CHANGELOG.md`.
+- Note every C ABI change in the changelog. A change adds a file to `changelog.d/` and leaves `CHANGELOG.md` alone ([how](third_party/ANTfrastructure/docs/changelog-entries.md)).
 - A missing execution provider is `ProviderUnavailable`, never a silent CPU session.
 - OxidANT's `crates/ort` registers the plugin modules by the hub's policy. Never register one from `Src/`.
 - Call `name_linked_runtime()` before Rust loads ONNX Runtime.
@@ -99,7 +99,7 @@ Each rule's why: [`engineering_notes.md`](docs/source/engineering_notes.md), unl
 - Stage Windows media DLLs only through `Copy-BuildMediaRuntime`; never add a second copier.
 - The Linux GPU check covers the DEB, tarball and AppImage. No GPU package ships without its receipts.
 - Track no model and no LFS; models come through the locks in `models/`. `images/Engine_logo.bmp` is the one binary.
-- Refactor a PowerShell function over the `powershell-quality.yml` limits; never raise a limit ([development workflow](docs/source/development_workflow.rst)).
+- Refactor a PowerShell function over the lint job's limits; never raise a limit ([development workflow](docs/source/development_workflow.rst)).
 
 ## 5. Build, run, test
 
@@ -130,10 +130,10 @@ Each rule's why: [`engineering_notes.md`](docs/source/engineering_notes.md), unl
 Programs: `AccelerANTgine_cli` and `AccelerANTgine_demo`. Workflows, each described in
 [`ci.md`](docs/source/ci.md): `linux-x64.yml`, `linux-arm64.yml`, `reusable-linux.yml`,
 `linux-riscv64.yml`, `windows-x64.yml`, `windows-pgo.yml`, `windows-arm64-cross.yml`, `lint-gates.yml`,
-`submodule-pins.yml`, `powershell-quality.yml`, `on-request.yml`, `nightly.yml`, `release.yml`,
+`on-request.yml`, `nightly.yml`, `release.yml`,
 `codeql.yml`, `mutations.yml`, `cxx-mutations.yml`, `fuzz.yml`, `docs-linkcheck.yml`, `retry-disk-refusal.yml`,
-`code-quality-report.yml`, `security-audit.yml`, `python-static.yml`, `python-refactor.yml`,
-`renovate-entrypoint.yml`, `linux-gpu-candidate.yml`, `windows-gpu-candidates.yml`, `gpu-receipt.yml`, `web-demo.yml`.
+`code-quality-report.yml`, `security-audit.yml`, `python-refactor.yml`,
+`linux-gpu-candidate.yml`, `windows-gpu-candidates.yml`, `gpu-receipt.yml`, `web-demo.yml`.
 
 ## 6. Docs owned by this repo
 

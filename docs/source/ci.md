@@ -48,8 +48,7 @@ Files are kebab-case, one per platform and arch, with display names `<Platform> 
 | `windows-x64.yml` | The container build through the hub's `container-ci-windows.yml`, and a `pester-tests` job over `scripts/windows/tests/` plus the hub's `Repo.GeneratedArtifacts.Tests.ps1` and `CMakePresets.Integrity.Tests.ps1` |
 | `windows-arm64-cross.yml` | The arm64 cross build, then the `windows-11-arm` run job |
 | `linux-riscv64.yml` | The riscv64 cross build and its QEMU run |
-| `lint-gates.yml`, `submodule-pins.yml` | One `uses:` line each onto the hub's reusable workflows |
-| `powershell-quality.yml` | The hub's PowerShell lint and complexity workflow on every push, strict on push and PR |
+| `lint-gates.yml` | The hub's lint gates and, [in the same job](https://github.com/Kataglyphis/ANTfrastructure/blob/develop/docs/one-lint-job.md), strict Ruff and ty, PowerShell with strict complexity, the lockfile audit, the Renovate wrapper and the submodule pins |
 | `on-request.yml` | Starts the lanes a commit message's `[ci <lane>]` asks for |
 | `nightly.yml` | Tier 2 through the hub's `nightly-gate.yml`, ending in the `Nightly verdict` job |
 | `release.yml` | By hand on `develop`: a release candidate. Every push to `main`, with the stable browser demo at the end |
@@ -60,9 +59,7 @@ Files are kebab-case, one per platform and arch, with display names `<Platform> 
 | `retry-disk-refusal.yml` | Re-runs one job that `prepare-linux-ci-host` refused for runner disk |
 | `code-quality-report.yml` | `quality-report.sh`, nightly and by hand |
 | `security-audit.yml` | The audit lane below |
-| `python-static.yml` | Strict Ruff and ty |
 | `python-refactor.yml` | An on-demand preview that publishes nothing |
-| `renovate-entrypoint.yml` | Checks the Renovate wrapper and config |
 | `linux-gpu-candidate.yml`, `windows-gpu-candidates.yml` | GPU package candidates, by hand and in a release, checked on the CPU of a clean runner |
 | `gpu-receipt.yml` | Files the receipt of a check on the owner's GPU, which a release needs ([how](execution_providers.rst)) |
 
@@ -197,8 +194,8 @@ entry inside its 7 unused days. A finding's reproducers are uploaded.
 
 ## Security audit
 
-`security-audit.yml` calls the hub's reusable `security-audit.yml` on push, pull request, Mondays and
-dispatch. It scans `uv.lock` with the hub-pinned osv-scanner. The Rust bridge's lock,
+The lint job audits the lockfile on push and pull request, and `security-audit.yml` on Mondays and by
+hand. Both scan `uv.lock` with the hub-pinned osv-scanner. The Rust bridge's lock,
 `third_party/OxidANT/Cargo.lock`, is a submodule's: OxidANT's own audit reads it. A push or PR that adds a HIGH or CRITICAL advisory absent
 from the base commit fails. The weekly and dispatched runs list every finding and upload
 `security-audit.json`. Locally: `bash third_party/ANTfrastructure/linux/scripts/security-audit.sh`. The lint
