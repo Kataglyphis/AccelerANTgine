@@ -23,3 +23,10 @@ jobs:
     uses: Kataglyphis/ANTfrastructure/.github/workflows/lint-gates.yml@develop
     with:
       script-suites: true
+      # Each took a runner of its own for a check of seconds (hub one-lint-job.md).
+      python-static: strict
+      security-audit: true
+      renovate-entrypoint: true
+      powershell-path: scripts
+      powershell-analyzer-strict: false
+      submodule-pins: true

@@ -342,11 +342,10 @@ Static Analysis And Formatting
 
 One entry point per platform, and CI runs exactly these:
 
-Every push and PR runs ``powershell-quality.yml``, which calls ANTfrastructure's reusable
-``powershell-quality.yml`` over ``scripts`` with ``strict: true``: a unit above 15 cyclomatic, 5 nesting
-or 80 function lines fails it. Analyzer warnings stay advisory unless a dispatch sets ``strict``;
-a dispatch without it only measures complexity. Split a step into a named function rather than
-raising a limit. Its shared bootstrap reads the hub's
+On every push and PR the lint job checks the PowerShell under ``scripts``. A unit above 15 cyclomatic,
+5 nesting or 80 function lines fails it. Analyzer warnings stay advisory and a malformed script fails.
+Split a step into a named function rather than raising a limit. The same job runs Ruff and ty, the
+lockfile audit, the Renovate check and the submodule pins. Its shared bootstrap reads the hub's
 version pin and retries transient PowerShell Gallery failures; parser failures stay fatal.
 The Windows build-wiring Pester suite imports ANTfrastructure's AST reader, which rejects a
 malformed build script before checking its build steps.

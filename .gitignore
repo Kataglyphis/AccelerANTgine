@@ -51,6 +51,8 @@ build-*/
 
 # Prerequisites
 *.d
+# Not a dependency file: the changelog entries.
+!/changelog.d/
 
 # Compiled Object files
 *.slo
