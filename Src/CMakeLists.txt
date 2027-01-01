@@ -174,6 +174,11 @@ target_sources(
     FILE_SET CXX_MODULES BASE_DIRS ${PROJECT_SRC_DIR} ${CMAKE_CURRENT_BINARY_DIR} FILES ${KataglyphisCppProject_MODULES}
 )
 
+# The one file that imports toml++: lld-link refuses its LTO code (docs/source/engineering_notes.md, "LLVM tools").
+if(MSVC AND CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
+  set_property(SOURCE ${CMAKE_CURRENT_SOURCE_DIR}/toml_config.cpp APPEND PROPERTY COMPILE_OPTIONS -fno-lto)
+endif()
+
 target_link_libraries(
   ${PROJECT_NAME}
   PUBLIC
