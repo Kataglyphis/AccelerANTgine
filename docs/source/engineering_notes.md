@@ -118,6 +118,12 @@ Windows has the same trap with a different pair. The image compiles with its pat
 `'(?!)'` and analyses every `Src/` TU, module importers included. A compiler with no sibling tidy keeps the
 broad BMI skip, because the PATH tidy cannot read them.
 
+`Src/toml_config.cpp` compiles without LTO under clang-cl. toml++ 3.5.3 uses `FE_DFL_ENV`, which Windows
+defines as the `__declspec(selectany)` constant `_Fenv1`. Clang 23.1.7 gives a file that imports such a
+constant from a module a declaration inside a COMDAT, and `lld-link` stops with `Declaration may not be in a
+Comdat! ptr @_Fenv1`. A second file with `import tomlplusplus;` needs the same flag. Try without it after
+each LLVM update.
+
 ## Module targets and PIC
 
 `nlohmann_json_modules` and `tomlplusplus_modules` (`third_party/CMakeLists.txt`) are static libraries
