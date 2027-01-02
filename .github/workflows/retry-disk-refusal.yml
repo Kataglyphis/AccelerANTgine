@@ -3,12 +3,18 @@ name: CI · retry a runner disk refusal
 
 on:
   workflow_run:
+    # Every workflow that reaches prepare-linux-ci-host but the GPU candidates: their packages are named after the attempt, so one job's re-run fails the others' checks.
     workflows:
       - 'Linux x64 · build \+ test'
       - 'Linux arm64 · build \+ test'
       - 'Linux riscv64 · cross build \+ test'
-      - "Security audit"
-      - "Nightly · develop when it moved"
+      - 'Linux x64 · C\+\+ mutation gates (weekly)'
+      - 'Linux x64 · coverage-guided fuzzing (twice a week, by hand, before a release)'
+      - 'Docs · external link check (weekly)'
+      - 'Web demo · develop'
+      - 'On request · \[ci <lane>\] in a commit message'
+      - 'Nightly · develop when it moved'
+      - 'Release · every lane, then v<version>'
     types: [completed]
 
 permissions:

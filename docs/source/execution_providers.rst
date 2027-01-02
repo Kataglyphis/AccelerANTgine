@@ -237,7 +237,7 @@ that wheel, as does the NVIDIA check when the image includes DirectML. An image'
 The DirectML DLL is checked against the image copy and covered by the vendor-license notice.
 The candidate build verifies the finished ZIP, MSI and MSIX provider bytes.
 Linux and Windows candidate uploads use attempt-specific names and are not
-overwritten; rerun the producer as well when repeating a downstream-only check. The MSI upgrade identity and MSIX
+overwritten; a re-run of single jobs does not find the others' uploads, so choose *Re-run all jobs*. The MSI upgrade identity and MSIX
 package identity are shared with the CPU build, so switching variants replaces or requires
 uninstalling the existing installation; they cannot be installed side by side. Windows ARM
 GPU packages are excluded. Neither these checks nor a package build prove GPU inference.

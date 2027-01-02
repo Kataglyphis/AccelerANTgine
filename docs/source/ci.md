@@ -57,15 +57,19 @@ Files are kebab-case, one per platform and arch, with display names `<Platform> 
 | `docs-linkcheck.yml` | Sphinx's external link check, Mondays and by hand |
 | `web-demo.yml` | Builds the browser demo, checks it in Chrome and publishes it from `develop` ([how](webassembly.rst)) |
 | `retry-disk-refusal.yml` | Re-runs one job that `prepare-linux-ci-host` refused for runner disk |
-| `code-quality-report.yml` | `quality-report.sh`, nightly and by hand |
+| `code-quality-report.yml` | `quality-report.sh`, nightly after the Linux x64 lane, and by hand |
 | `security-audit.yml` | The audit lane below |
 | `python-refactor.yml` | An on-demand preview that publishes nothing |
 | `linux-gpu-candidate.yml`, `windows-gpu-candidates.yml` | GPU package candidates, by hand and in a release, checked on the CPU of a clean runner |
 | `gpu-receipt.yml` | Files the receipt of a check on the owner's GPU, which a release needs ([how](execution_providers.rst)) |
 
-`retry-disk-refusal.yml` acts in the plain Linux, nightly and audit lanes only, never on `On request`, `release.yml`
-or a GPU candidate. Both Windows container callers request `submodules: 'true'`: their build inputs are
-direct submodules, while a recursive checkout follows ANTfrastructure's documentation cycle.
+`retry-disk-refusal.yml` lists every workflow that reaches `prepare-linux-ci-host`, `on-request.yml` and `release.yml`
+included, and a new one gets a row. The one exception is `linux-gpu-candidate.yml`: a GPU package is named after the
+run's attempt, so one job's re-run fails the checks of the other packages. After a refused GPU job, also inside a
+release or an on-request run, choose *Re-run all jobs*.
+
+Both Windows container callers request `submodules: 'true'`: their build inputs are direct submodules, while a
+recursive checkout follows ANTfrastructure's documentation cycle.
 
 Only the `on:` filters stay local, `script-suites` in `lint-gates.yml`, and the `[lint-gates]` table in
 `quality-report.toml`. Every Pester
@@ -103,7 +107,8 @@ Coverage has a floor per compiler. `ci-coverage.sh` fails below 83 % lines and 6
 (llvm-cov over `libAccelerANTgine.so`). With GCC it fails below 69 % and 50 % (gcovr over `Src/`) through
 `check-coverage-floor.py`. The GCC summary is kept in `logs/coverage/`, since `ci-profile-bench.sh` wipes
 `build/`. Each Linux leg uploads `test-reports-<arch>-<compiler>` (every JUnit report, the coverage
-summary, the clang-tidy log), which `quality-report.toml` reads.
+summary, the clang-tidy log). `quality-report.toml` reads the x64 ones from the nightly run of the same commit:
+the report job runs inside `nightly.yml`, so it can wait for the reports of that run.
 
 ### Hardening
 
