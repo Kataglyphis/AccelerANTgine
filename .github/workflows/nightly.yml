@@ -46,9 +46,10 @@ jobs:
     uses: ./.github/workflows/mutations.yml
     secrets: inherit
 
+  # After the lane whose reports it reads (quality-report.toml); a red lane does not skip it.
   code-quality:
-    needs: changed
-    if: needs.changed.outputs.run == 'true'
+    needs: [changed, linux-x64]
+    if: ${{ !cancelled() && needs.changed.outputs.run == 'true' }}
     permissions:
       contents: read
     uses: ./.github/workflows/code-quality-report.yml

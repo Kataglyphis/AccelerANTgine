@@ -57,7 +57,7 @@ Files are kebab-case, one per platform and arch, with display names `<Platform> 
 | `docs-linkcheck.yml` | Sphinx's external link check, Mondays and by hand |
 | `web-demo.yml` | Builds the browser demo, checks it in Chrome and publishes it from `develop` ([how](webassembly.rst)) |
 | `retry-disk-refusal.yml` | Re-runs one job that `prepare-linux-ci-host` refused for runner disk |
-| `code-quality-report.yml` | `quality-report.sh`, nightly and by hand |
+| `code-quality-report.yml` | `quality-report.sh`, nightly after the Linux x64 lane, and by hand |
 | `security-audit.yml` | The audit lane below |
 | `python-refactor.yml` | An on-demand preview that publishes nothing |
 | `linux-gpu-candidate.yml`, `windows-gpu-candidates.yml` | GPU package candidates, by hand and in a release, checked on the CPU of a clean runner |
@@ -103,7 +103,8 @@ Coverage has a floor per compiler. `ci-coverage.sh` fails below 83 % lines and 6
 (llvm-cov over `libAccelerANTgine.so`). With GCC it fails below 69 % and 50 % (gcovr over `Src/`) through
 `check-coverage-floor.py`. The GCC summary is kept in `logs/coverage/`, since `ci-profile-bench.sh` wipes
 `build/`. Each Linux leg uploads `test-reports-<arch>-<compiler>` (every JUnit report, the coverage
-summary, the clang-tidy log), which `quality-report.toml` reads.
+summary, the clang-tidy log). `quality-report.toml` reads the x64 ones from the nightly run of the same commit:
+the report job runs inside `nightly.yml`, so it can wait for the reports of that run.
 
 ### Hardening
 

@@ -702,5 +702,29 @@
   "replace": "error.message",
   "test": "node --test Test/web/parts.test.mjs",
   "why": "ONNX Runtime's module throws bare numbers, and a failure without a text passed for an answer."
+ },
+ {
+  "id": "quality-report.reads-the-nightly-run",
+  "target": "quality-report.toml",
+  "find": "artifact = \"test-reports-x64-gcc\"\nworkflow = \"nightly.yml\"\n\n[[artifact]]\nname = \"ctest-tsan\"",
+  "replace": "artifact = \"test-reports-x64-gcc\"\nworkflow = \"linux-x64.yml\"\n\n[[artifact]]\nname = \"ctest-tsan\"",
+  "test": "bash scripts/linux/tests/test-quality-report-nightly.sh",
+  "why": "The nightly lane uploads into the nightly run, so a row that names the lane's own workflow reads nothing and only says so."
+ },
+ {
+  "id": "quality-report.waits-for-the-lane",
+  "target": ".github/workflows/nightly.yml",
+  "find": "    needs: [changed, linux-x64]\n",
+  "replace": "    needs: changed\n",
+  "test": "bash scripts/linux/tests/test-quality-report-nightly.sh",
+  "why": "A report that starts beside the lane reads the reports before they are uploaded."
+ },
+ {
+  "id": "quality-report.grades-a-red-lane",
+  "target": ".github/workflows/nightly.yml",
+  "find": "${{ !cancelled() && needs.changed.outputs.run == 'true' }}",
+  "replace": "needs.changed.outputs.run == 'true'",
+  "test": "bash scripts/linux/tests/test-quality-report-nightly.sh",
+  "why": "Without a status function a red lane skips the report of the night that needs it."
  }
 ]
