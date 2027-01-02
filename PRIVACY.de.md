@@ -22,12 +22,19 @@ Verantwortlich: Jonas Heinle, [contact@jonasheinle.de](mailto:contact@jonasheinl
 
 ## Verbindungen zu anderen Firmen
 
-| Wer | Wann | Was sie bekommen |
-| --- | --- | --- |
-| Microsoft | Unter Windows nutzt die Erkennung auf der Grafikkarte DirectML von Microsoft. Microsoft hat darin einen Nutzungsbericht eingebaut. | Technische Daten zur Nutzung, zum Beispiel Grafikkarte und Fehler. Laut Lizenz von Microsoft kannst du vieles davon abschalten, aber nicht alles. Die Windows-Einstellungen stehen unter *Einstellungen → Datenschutz und Sicherheit → Diagnose und Feedback*. Ich bekomme sie nicht. |
-| Google | Du startest eine Übertragung mit Version 0.0.7 oder älter. Dein Gerät fragt einen Server von Google nach seiner eigenen öffentlichen Adresse. Neuere Versionen fragen keinen Server, außer du gibst einen an. | Die IP-Adresse. Keine Bilder. |
+### Microsoft
 
-Für diese Daten gelten deren eigene Datenschutzerklärungen: [Microsoft](https://aka.ms/privacy), [Google](https://policies.google.com/privacy).
+- Wann: Unter Windows nutzt die Erkennung auf der Grafikkarte DirectML von Microsoft. Microsoft hat darin einen Nutzungsbericht eingebaut.
+- Sie bekommt: Technische Daten zur Nutzung, zum Beispiel Grafikkarte und Fehler. Laut Lizenz von Microsoft kannst du vieles davon abschalten, aber nicht alles. Die Windows-Einstellungen stehen unter *Einstellungen → Datenschutz und Sicherheit → Diagnose und Feedback*. Ich bekomme sie nicht.
+- [Ihre Datenschutzerklärung](https://aka.ms/privacy)
+
+### Google
+
+- Wann: Du startest eine Übertragung mit Version 0.0.7 oder älter. Dein Gerät fragt einen Server von Google nach seiner eigenen öffentlichen Adresse. Neuere Versionen fragen keinen Server, außer du gibst einen an.
+- Sie bekommt: Die IP-Adresse. Keine Bilder.
+- [Ihre Datenschutzerklärung](https://policies.google.com/privacy)
+
+Jede Firma behandelt diese Daten nach ihrer eigenen Datenschutzerklärung.
 
 ## Deine Daten löschen
 

@@ -22,12 +22,19 @@ Responsible: Jonas Heinle, [contact@jonasheinle.de](mailto:contact@jonasheinle.d
 
 ## Connections to other companies
 
-| Who | When | What they receive |
-| --- | --- | --- |
-| Microsoft | On Windows, detection on the graphics card uses Microsoft's DirectML. Microsoft built a usage report into it. | Technical data about its use, such as the graphics card and errors. Microsoft's licence says that you can turn off much of it, but not all. The Windows settings are under *Settings → Privacy & security → Diagnostics & feedback*. I do not receive it. |
-| Google | You start a stream with version 0.0.7 or older. Your device asks a Google server for its own public address. Newer versions ask no server unless you name one. | The IP address. No pictures. |
+### Microsoft
 
-They handle this data under their own privacy policies: [Microsoft](https://aka.ms/privacy), [Google](https://policies.google.com/privacy).
+- When: On Windows, detection on the graphics card uses Microsoft's DirectML. Microsoft built a usage report into it.
+- It receives: Technical data about its use, such as the graphics card and errors. Microsoft's licence says that you can turn off much of it, but not all. The Windows settings are under *Settings → Privacy & security → Diagnostics & feedback*. I do not receive it.
+- [Its privacy policy](https://aka.ms/privacy)
+
+### Google
+
+- When: You start a stream with version 0.0.7 or older. Your device asks a Google server for its own public address. Newer versions ask no server unless you name one.
+- It receives: The IP address. No pictures.
+- [Its privacy policy](https://policies.google.com/privacy)
+
+Each company handles this data under its own privacy policy.
 
 ## Deleting your data
 
