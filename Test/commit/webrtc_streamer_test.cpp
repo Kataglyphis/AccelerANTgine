@@ -95,6 +95,16 @@ TEST(WebRtcStreamConfig, CopiesEveryFieldFromTheSettings)
     EXPECT_EQ(config.turn_servers, (std::vector<std::string>{ "turn:c" }));
 }
 
+// webrtcsink's own default is a Google server, so leaving the property out is not enough.
+TEST(WebRtcStreamConfig, WithoutAStunServerNobodyOutsideIsAsked)
+{
+    webrtc::StreamConfig config;
+    config.source = webrtc::VideoSource::TestPattern;
+    EXPECT_NE(webrtc::webrtc_pipeline_description(config).find(" stun-server=NULL"), std::string::npos);
+    config.stun_servers = { "stun://stun.example:3478" };
+    EXPECT_EQ(webrtc::webrtc_pipeline_description(config).find("NULL"), std::string::npos);
+}
+
 // A field the pipeline text ignores is a setting that does nothing, as bitrate, TURN and the producer name once were.
 TEST(WebRtcStreamConfig, EveryStreamSettingChangesThePipelineText)
 {

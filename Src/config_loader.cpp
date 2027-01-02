@@ -71,13 +71,7 @@ namespace {
 
 }// namespace
 
-auto get_default_webrtc_config() -> WebRTCConfig
-{
-    WebRTCConfig config;
-    // The form webrtcsink parses, as the streamer's own fallback writes it.
-    config.stun_servers.emplace_back("stun://stun.l.google.com:19302");
-    return config;
-}
+auto get_default_webrtc_config() -> WebRTCConfig { return {}; }
 
 auto parse_webrtc_config(const std::string &json_content) -> std::expected<WebRTCConfig, ConfigError>
 {

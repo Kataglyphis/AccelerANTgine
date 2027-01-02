@@ -85,13 +85,10 @@ struct StreamConfig
     std::string input_path;
     std::string input_uri;
 
-    // Enable STUN/TURN
+    // Empty keeps the stream on the local network, with no outside lookup.
     std::vector<std::string> stun_servers;
     std::vector<std::string> turn_servers;
 };
-
-// The webrtcsink STUN server when the config names none.
-inline constexpr std::string_view kDefaultStunServer = "stun://stun.l.google.com:19302";
 
 // The gst-launch text a WebRTCStreamer runs for `config`: the source, conversion and webrtcsink with every setting.
 [[nodiscard]] KATAGLYPHIS_CPP_API auto webrtc_pipeline_description(const StreamConfig &config) -> std::string;
