@@ -84,6 +84,7 @@ A release needs no build:
 | The demo's model, fetched by checksum | [models/README.md](https://github.com/Kataglyphis/AccelerANTgine/blob/develop/models/README.md) |
 | Rules and commands for agents and contributors | [AGENTS.md](https://github.com/Kataglyphis/AccelerANTgine/blob/develop/AGENTS.md) |
 | Known work | [BACKLOG.md](https://github.com/Kataglyphis/AccelerANTgine/blob/develop/BACKLOG.md) |
+| What it does with your data | [PRIVACY.md](https://github.com/Kataglyphis/AccelerANTgine/blob/develop/PRIVACY.md) |
 | Changes | [CHANGELOG.md](https://github.com/Kataglyphis/AccelerANTgine/blob/develop/CHANGELOG.md) |
 
 ## Contributing and contact
