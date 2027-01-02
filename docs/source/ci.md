@@ -63,9 +63,13 @@ Files are kebab-case, one per platform and arch, with display names `<Platform> 
 | `linux-gpu-candidate.yml`, `windows-gpu-candidates.yml` | GPU package candidates, by hand and in a release, checked on the CPU of a clean runner |
 | `gpu-receipt.yml` | Files the receipt of a check on the owner's GPU, which a release needs ([how](execution_providers.rst)) |
 
-`retry-disk-refusal.yml` acts in the plain Linux, nightly and audit lanes only, never on `On request`, `release.yml`
-or a GPU candidate. Both Windows container callers request `submodules: 'true'`: their build inputs are
-direct submodules, while a recursive checkout follows ANTfrastructure's documentation cycle.
+`retry-disk-refusal.yml` lists every workflow that reaches `prepare-linux-ci-host`, `on-request.yml` and `release.yml`
+included, and a new one gets a row. The one exception is `linux-gpu-candidate.yml`: a GPU package is named after the
+run's attempt, so one job's re-run fails the checks of the other packages. After a refused GPU job, also inside a
+release or an on-request run, choose *Re-run all jobs*.
+
+Both Windows container callers request `submodules: 'true'`: their build inputs are direct submodules, while a
+recursive checkout follows ANTfrastructure's documentation cycle.
 
 Only the `on:` filters stay local, `script-suites` in `lint-gates.yml`, and the `[lint-gates]` table in
 `quality-report.toml`. Every Pester
